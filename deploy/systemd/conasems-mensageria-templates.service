@@ -1,0 +1,21 @@
+[Unit]
+Description=Conasems Mensageria - Sincronizacao de Templates
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+
+User=mensageria
+Group=mensageria
+
+WorkingDirectory=/opt/conasems.mensageria
+
+EnvironmentFile=/opt/conasems.mensageria/.env
+
+ExecStart=/opt/conasems.mensageria/venv/bin/python \
+    scripts/sincronizar_templates.py
+
+NoNewPrivileges=true
+PrivateTmp=true
+UMask=0077

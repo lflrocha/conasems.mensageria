@@ -1,0 +1,33 @@
+[Unit]
+Description=Conasems Mensageria - WhatsApp Webhooks
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+
+User=mensageria
+Group=mensageria
+
+WorkingDirectory=/opt/conasems.mensageria
+
+Environment=PYTHONUNBUFFERED=1
+EnvironmentFile=/opt/conasems.mensageria/.env
+
+ExecStart=/opt/conasems.mensageria/venv/bin/gunicorn \
+    --workers 2 \
+    --bind 127.0.0.1:8091 \
+    --timeout 30 \
+    --no-control-socket \
+    --error-logfile - \
+    conasems.mensageria.webhooks:app
+
+Restart=always
+RestartSec=5
+
+NoNewPrivileges=true
+PrivateTmp=true
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

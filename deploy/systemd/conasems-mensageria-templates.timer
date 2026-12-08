@@ -1,0 +1,11 @@
+[Unit]
+Description=Sincronizacao periodica dos templates
+
+[Timer]
+OnBootSec=30s
+OnUnitActiveSec=5min
+
+Unit=conasems-mensageria-templates.service
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,142 @@
+
+from .storage import get_connection
+
+
+SCHEMA = """
+
+CREATE TABLE IF NOT EXISTS contacts (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    wa_id TEXT NOT NULL UNIQUE,
+    phone TEXT,
+    name TEXT,
+    opt_in INTEGER NOT NULL DEFAULT 0,
+    opt_in_at TEXT,
+    opt_out_at TEXT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS messages (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    wamid TEXT NOT NULL UNIQUE,
+    contact_id INTEGER NOT NULL,
+    direction TEXT NOT NULL
+        CHECK(direction IN ('inbound', 'outbound')),
+    message_type TEXT,
+    template_name TEXT,
+    body TEXT,
+    status TEXT NOT NULL DEFAULT 'pending',
+    status_at TEXT,
+    event_at TEXT,
+    payload TEXT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+
+    FOREIGN KEY (contact_id)
+        REFERENCES contacts(id)
+);
+
+CREATE TABLE IF NOT EXISTS message_status (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    message_id INTEGER NOT NULL,
+    status TEXT NOT NULL,
+    event_at TEXT NOT NULL,
+    error_code TEXT,
+    error_message TEXT,
+    payload TEXT,
+    created_at TEXT NOT NULL,
+
+    FOREIGN KEY (message_id)
+        REFERENCES messages(id),
+
+    UNIQUE (message_id, status, event_at)
+);
+
+CREATE TABLE IF NOT EXISTS templates (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    meta_id TEXT NOT NULL UNIQUE,
+    name TEXT NOT NULL,
+    category TEXT,
+    language TEXT,
+    status TEXT,
+    components TEXT,
+    updated_at TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_messages_contact
+    ON messages(contact_id);
+
+CREATE INDEX IF NOT EXISTS idx_messages_status
+    ON messages(status);
+
+CREATE INDEX IF NOT EXISTS idx_messages_direction
+    ON messages(direction);
+
+CREATE INDEX IF NOT EXISTS idx_messages_created
+    ON messages(created_at);
+
+CREATE INDEX IF NOT EXISTS idx_message_status_message
+    ON message_status(message_id);
+
+CREATE INDEX IF NOT EXISTS idx_templates_name
+    ON templates(name);
+
+CREATE TABLE IF NOT EXISTS contact_consents (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    contact_id INTEGER NOT NULL,
+
+    action TEXT NOT NULL
+        CHECK(action IN ('opt_in', 'opt_out')),
+
+    source TEXT NOT NULL,
+    evidence TEXT,
+
+    created_at TEXT NOT NULL,
+
+    FOREIGN KEY (contact_id)
+        REFERENCES contacts(id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_contact_consents_contact
+    ON contact_consents(contact_id);
+
+CREATE INDEX IF NOT EXISTS idx_contacts_opt_in
+    ON contacts(opt_in);
+
+CREATE TABLE IF NOT EXISTS contact_aliases (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    contact_id INTEGER NOT NULL,
+    alias TEXT NOT NULL UNIQUE,
+    source TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+
+    FOREIGN KEY (contact_id)
+        REFERENCES contacts(id)
+        ON DELETE CASCADE
+);
+
+CREATE INDEX IF NOT EXISTS idx_contact_aliases_contact
+    ON contact_aliases(contact_id);
+
+CREATE INDEX IF NOT EXISTS idx_contacts_phone
+    ON contacts(phone);
+
+"""
+
+
+def initialize():
+
+    conn = get_connection()
+
+    try:
+
+        conn.execute("PRAGMA foreign_keys = ON")
+        conn.execute("PRAGMA journal_mode = WAL")
+
+        conn.executescript(SCHEMA)
+        conn.commit()
+
+    finally:
+
+        conn.close()
+

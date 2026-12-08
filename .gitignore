@@ -1,0 +1,48 @@
+# Credenciais
+.env
+.env.*
+!.env.example
+
+# Ambiente virtual
+venv/
+.venv/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+
+# Distribuicao
+build/
+dist/
+
+# Banco de dados
+data/
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+
+# Importacoes com dados pessoais
+imports/
+
+# Logs
+logs/
+*.log
+
+# Certificados e chaves
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Editores
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# macOS
+.DS_Store

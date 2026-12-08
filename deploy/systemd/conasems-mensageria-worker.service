@@ -1,0 +1,29 @@
+[Unit]
+Description=Conasems Mensageria - Event Worker
+After=network-online.target conasems-mensageria.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+
+User=mensageria
+Group=mensageria
+
+WorkingDirectory=/opt/conasems.mensageria
+
+Environment=PYTHONUNBUFFERED=1
+EnvironmentFile=/opt/conasems.mensageria/.env
+
+ExecStart=/opt/conasems.mensageria/venv/bin/python \
+    -m conasems.mensageria.worker
+
+Restart=always
+RestartSec=5
+TimeoutStopSec=30
+
+NoNewPrivileges=true
+PrivateTmp=true
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

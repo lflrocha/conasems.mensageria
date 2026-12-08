@@ -13,6 +13,7 @@ setup(
         "python-dotenv",
         "flask",
         "gunicorn",
+        "phonenumbers",
     ],
     zip_safe=False,
 )
