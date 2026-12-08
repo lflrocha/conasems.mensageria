@@ -112,6 +112,14 @@ def process_message(conn, message, contacts):
         timestamp
     ))
 
+    from .optout import process_opt_out
+
+    process_opt_out(
+        conn,
+        contact_id,
+        message
+    )
+
 
 def should_update_status(
     current,
