@@ -121,6 +121,49 @@ CREATE INDEX IF NOT EXISTS idx_contact_aliases_contact
 CREATE INDEX IF NOT EXISTS idx_contacts_phone
     ON contacts(phone);
 
+CREATE TABLE IF NOT EXISTS contact_conflicts (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+
+    phone_contact_id INTEGER NOT NULL,
+    wa_contact_id INTEGER NOT NULL,
+
+    phone TEXT NOT NULL,
+    wa_id TEXT NOT NULL,
+    wamid TEXT NOT NULL UNIQUE,
+
+    payload TEXT,
+
+    status TEXT NOT NULL DEFAULT 'pending'
+        CHECK(status IN (
+            'pending',
+            'resolved',
+            'ignored'
+        )),
+
+    resolution TEXT,
+    resolved_by TEXT,
+    resolved_at TEXT,
+
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_contact_conflicts_status
+    ON contact_conflicts(status);
+
+CREATE INDEX IF NOT EXISTS idx_contact_conflicts_phone
+    ON contact_conflicts(phone);
+
+CREATE INDEX IF NOT EXISTS idx_contact_conflicts_wa_id
+    ON contact_conflicts(wa_id);
+
+CREATE INDEX IF NOT EXISTS idx_contact_conflicts_phone_contact
+    ON contact_conflicts(phone_contact_id);
+
+CREATE INDEX IF NOT EXISTS idx_contact_conflicts_wa_contact
+    ON contact_conflicts(wa_contact_id);
+
+
 """
 
 

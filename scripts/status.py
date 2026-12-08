@@ -63,7 +63,18 @@ def main():
             SELECT COUNT(*) FROM messages
             WHERE direction = 'outbound'
               AND status = 'failed'
+        """,
+        
+        "Conflitos de identidade pendentes": """
+            SELECT COUNT(*) FROM contact_conflicts
+            WHERE status = 'pending'
+        """,
+
+        "Conflitos de identidade resolvidos": """
+            SELECT COUNT(*) FROM contact_conflicts
+            WHERE status = 'resolved'
         """
+
     }
 
     try:

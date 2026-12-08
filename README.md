@@ -1596,3 +1596,23 @@ Sistema institucional de comunicação e mensageria.
 
 Projeto em desenvolvimento.
 
+
+
+
+### Gerenciamento de conflitos de identidade
+
+O sistema registra conflitos quando o telefone informado
+e o WhatsApp ID retornado pela Meta pertencem a contatos
+diferentes.
+
+Contatos com conflitos pendentes são bloqueados para
+novos envios pelo Sender Service.
+
+A resolução exige análise administrativa e confirmação
+da identidade dos contatos.
+
+Scripts disponíveis:
+
+- scripts/listar_conflitos.py
+- scripts/resolver_conflito.py
+- scripts/unificar_contatos.py

@@ -6,6 +6,8 @@ from ..templates import Templates
 from ..storage import get_connection
 from ..exceptions import MensageriaError
 
+from .conflicts import ConflictService
+
 from .identity import (
     resolve_contact,
     get_or_create_identity,
@@ -58,8 +60,11 @@ class Sender:
             conn.execute("PRAGMA foreign_keys = ON")
             conn.execute("BEGIN IMMEDIATE")
 
+
             phone_id = resolve_contact(conn, phone)
             whatsapp_id = resolve_contact(conn, wa_id)
+
+            conflict_id = None
 
             if (
                 phone_id is not None
@@ -67,56 +72,65 @@ class Sender:
                 and phone_id != whatsapp_id
             ):
 
-                raise MensageriaError(
-                    f"Conflito de identidade: "
-                    f"telefone={phone}, wa_id={wa_id}, "
-                    f"wamid={wamid}. "
-                    "A Meta ja aceitou a mensagem. "
-                    "Nao reenvie automaticamente."
+                conflict_id = ConflictService.register(
+                    conn=conn,
+                    phone_contact_id=phone_id,
+                    wa_contact_id=whatsapp_id,
+                    phone=phone,
+                    wa_id=wa_id,
+                    wamid=wamid,
+                    payload=response
                 )
 
-            contact_id = (
-                phone_id
-                if phone_id is not None
-                else whatsapp_id
-            )
+                # Registra a mensagem no contato
+                # identificado pela resposta da Meta.
+                contact_id = whatsapp_id
 
-            if contact_id is None:
+            else:
 
-                contact_id = get_or_create_identity(
+                contact_id = (
+                    phone_id
+                    if phone_id is not None
+                    else whatsapp_id
+                )
+
+                if contact_id is None:
+
+                    contact_id = get_or_create_identity(
+                        conn,
+                        wa_id,
+                        source="meta_response"
+                    )
+
+                register_alias(
                     conn,
-                    wa_id,
-                    source="meta_response"
+                    contact_id,
+                    phone,
+                    source="meta_input"
                 )
 
-            register_alias(
-                conn,
-                contact_id,
-                phone,
-                source="meta_input"
-            )
+                register_alias(
+                    conn,
+                    contact_id,
+                    wa_id,
+                    source="meta_wa_id"
+                )
 
-            register_alias(
-                conn,
-                contact_id,
-                wa_id,
-                source="meta_wa_id"
-            )
+                conn.execute("""
+                    UPDATE contacts
+                    SET
+                        phone = ?,
+                        wa_id = ?,
+                        updated_at = ?
+                    WHERE id = ?
 
-            conn.execute("""
-                UPDATE contacts
-                SET
-                    phone = ?,
-                    wa_id = ?,
-                    updated_at = ?
-                WHERE id = ?
+                """, (
+                    phone,
+                    wa_id,
+                    timestamp,
+                    contact_id
+                ))
 
-            """, (
-                phone,
-                wa_id,
-                timestamp,
-                contact_id
-            ))
 
 
             conn.execute("""
@@ -175,14 +189,20 @@ class Sender:
 
         return {
             "wamid": wamid,
-            "phone": wa_id,
+            "phone": phone,
+            "wa_id": wa_id,
             "status": "accepted",
+            "identity_conflict": conflict_id is not None,
+            "conflict_id": conflict_id,
             "response": response
         }
+
 
     def send_text(self, phone, message):
 
         phone = self.api.normalize_phone(phone)
+
+        ConflictService().assert_can_send(phone)
 
         response = self.api.send_text(
             phone=phone,
@@ -196,6 +216,7 @@ class Sender:
             body=message
         )
 
+
     def send_template(
         self,
         phone,
@@ -206,6 +227,8 @@ class Sender:
     ):
 
         phone = self.api.normalize_phone(phone)
+        ConflictService().assert_can_send(phone)
+
 
         manager = Templates(self.api)
 
