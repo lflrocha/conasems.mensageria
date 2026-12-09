@@ -135,6 +135,23 @@ def main():
               AND action = 'opt_out'
         """, ids).fetchone()[0]
 
+        campaign_recipient = conn.execute("""
+            SELECT id
+            FROM campaign_recipients
+            WHERE contact_id IN (?, ?)
+            LIMIT 1
+        """, ids).fetchone()
+
+        if campaign_recipient:
+
+            raise ValueError(
+                "Unificacao bloqueada: um dos contatos "
+                "possui vinculo com campanhas. "
+                "Analise os destinatarios antes de unificar."
+            )
+
+
+
         # Transfere as mensagens.
 
         messages = conn.execute("""
