@@ -1616,3 +1616,46 @@ Scripts disponíveis:
 - scripts/listar_conflitos.py
 - scripts/resolver_conflito.py
 - scripts/unificar_contatos.py
+
+
+
+
+## Gerenciamento de campanhas
+
+O sistema permite cadastrar campanhas de mensageria,
+associando um template e seus destinatários.
+
+As campanhas são criadas inicialmente como rascunho.
+
+Tabelas:
+
+- campaigns
+- campaign_recipients
+
+Serviço:
+
+- services/campaigns.py
+
+Script administrativo:
+
+- scripts/campanhas.py
+
+Operações disponíveis:
+
+- criar
+- listar
+- detalhar
+- editar
+- cancelar
+- estatisticas
+
+A criação de campanhas não exige aprovação imediata
+do template, pois não realiza nenhum disparo.
+
+A aprovação do template, a validação de consentimento
+e a resolução de conflitos serão obrigatórias antes
+da execução de uma campanha.
+
+
+
+

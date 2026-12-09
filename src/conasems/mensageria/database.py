@@ -164,6 +164,104 @@ CREATE INDEX IF NOT EXISTS idx_contact_conflicts_wa_contact
     ON contact_conflicts(wa_contact_id);
 
 
+CREATE TABLE IF NOT EXISTS campaigns (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+
+    name TEXT NOT NULL,
+    description TEXT,
+
+    template_name TEXT NOT NULL,
+    language TEXT NOT NULL DEFAULT 'pt_BR',
+
+    status TEXT NOT NULL DEFAULT 'draft'
+        CHECK(status IN (
+            'draft',
+            'ready',
+            'scheduled',
+            'running',
+            'paused',
+            'completed',
+            'cancelled',
+            'failed'
+        )),
+
+    scheduled_at TEXT,
+    started_at TEXT,
+    finished_at TEXT,
+
+    created_by TEXT NOT NULL,
+
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_campaigns_status
+    ON campaigns(status);
+
+CREATE INDEX IF NOT EXISTS idx_campaigns_scheduled
+    ON campaigns(scheduled_at);
+
+
+CREATE TABLE IF NOT EXISTS campaign_recipients (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+
+    campaign_id INTEGER NOT NULL,
+    contact_id INTEGER NOT NULL,
+
+    parameters TEXT NOT NULL DEFAULT '[]',
+
+    status TEXT NOT NULL DEFAULT 'pending'
+        CHECK(status IN (
+            'pending',
+            'queued',
+            'processing',
+            'accepted',
+            'sent',
+            'delivered',
+            'read',
+            'failed',
+            'skipped',
+            'cancelled',
+            'uncertain'
+        )),
+
+    message_id INTEGER UNIQUE,
+
+    attempts INTEGER NOT NULL DEFAULT 0,
+
+    error_code TEXT,
+    error_message TEXT,
+
+    next_attempt_at TEXT,
+    last_attempt_at TEXT,
+
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+
+    UNIQUE(campaign_id, contact_id),
+
+    FOREIGN KEY (campaign_id)
+        REFERENCES campaigns(id),
+
+    FOREIGN KEY (contact_id)
+        REFERENCES contacts(id),
+
+    FOREIGN KEY (message_id)
+        REFERENCES messages(id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_campaign_recipients_campaign
+    ON campaign_recipients(campaign_id);
+
+CREATE INDEX IF NOT EXISTS idx_campaign_recipients_contact
+    ON campaign_recipients(contact_id);
+
+CREATE INDEX IF NOT EXISTS idx_campaign_recipients_status
+    ON campaign_recipients(campaign_id, status);
+
+CREATE INDEX IF NOT EXISTS idx_campaign_recipients_retry
+    ON campaign_recipients(status, next_attempt_at);
+
 """
 
 
