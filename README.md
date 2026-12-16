@@ -1733,3 +1733,48 @@ Testes automatizados:
 
     mpy scripts/testar_controle_campanhas.py
 
+
+
+
+### Modulo financeiro
+
+O sistema possui controle financeiro baseado
+em tarifas configuraveis e orcamentos autorizados.
+
+Os valores monetarios sao armazenados em
+milionesimos de real, utilizando numeros
+inteiros no SQLite e Decimal no Python.
+
+O modulo permite:
+
+- Cadastro de tarifas por categoria e vigencia.
+- Estimativas financeiras de campanhas.
+- Orcamento mensal da plataforma.
+- Orcamento individual por campanha.
+- Consulta de valores comprometidos e disponiveis.
+- Auditoria de alteracoes financeiras.
+
+Comandos administrativos:
+
+    mpy scripts/financeiro.py --help
+
+    mpy scripts/financeiro.py tarifas
+
+    mpy scripts/financeiro.py orcamentos
+
+    mpy scripts/financeiro.py historico
+
+Testes automatizados:
+
+    mpy scripts/testar_financeiro.py
+
+A estimativa financeira nao autoriza diretamente
+o envio de mensagens.
+
+A reserva financeira e o bloqueio efetivo
+dos disparos serao realizados pelo dispatcher
+apos a integracao financeira.
+
+As tarifas utilizadas nos testes sao ficticias.
+
+

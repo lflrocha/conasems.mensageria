@@ -1,5 +1,6 @@
 
 from .storage import get_connection
+from .financial_schema import FINANCIAL_SCHEMA
 
 
 SCHEMA = """
@@ -323,6 +324,8 @@ CREATE INDEX IF NOT EXISTS
 ON campaign_audit(campaign_id);
 
 """
+SCHEMA += FINANCIAL_SCHEMA
+
 
 
 def initialize():
