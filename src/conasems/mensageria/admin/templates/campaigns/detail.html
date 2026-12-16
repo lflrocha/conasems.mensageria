@@ -1,0 +1,352 @@
+
+{% extends "base.html" %}
+
+{% block title %}{{ campaign.name }}{% endblock %}
+
+{% block breadcrumb %}
+    Administração / Campanhas / Detalhes
+{% endblock %}
+
+{% block content %}
+
+<a href="{{ url_for('admin.campaigns') }}"
+   class="back-link">
+
+    ← Voltar para campanhas
+
+</a>
+
+<div class="page-heading heading-actions">
+
+    <div>
+
+        <h1>{{ campaign.name }}</h1>
+
+        <p>
+            Campanha #{{ campaign.id }}
+            · {{ campaign.template_name }}
+        </p>
+
+    </div>
+
+    <span class="status-label
+        status-{{ campaign.status }}">
+
+        {{ status_labels.get(
+            campaign.status,
+            campaign.status
+        ) }}
+
+    </span>
+
+</div>
+
+<div class="metrics-grid">
+
+    {% for label, value in [
+        ("Destinatários", total),
+        ("Entregues",
+            statistics.get("delivered", 0)
+            + statistics.get("read", 0)),
+        ("Lidas", statistics.get("read", 0)),
+        ("Falhas", statistics.get("failed", 0))
+    ] %}
+
+        <article class="metric-card">
+
+            <span class="metric-label">
+                {{ label }}
+            </span>
+
+            <strong class="metric-value">
+                {{ value }}
+            </strong>
+
+        </article>
+
+    {% endfor %}
+
+</div>
+
+<div class="dashboard-grid">
+
+    <section class="panel">
+
+        <h2>Informações da campanha</h2>
+
+        <dl class="detail-list">
+
+            <dt>Nome</dt>
+            <dd>{{ campaign.name }}</dd>
+
+            <dt>Descrição</dt>
+            <dd>{{ campaign.description or "—" }}</dd>
+
+            <dt>Template</dt>
+
+            <dd>
+
+                {% if template and has_permission(
+                    current_user,
+                    "templates.view"
+                ) %}
+
+                    <a class="table-link"
+                       href="{{ url_for(
+                           'admin.template_detail',
+                           template_id=template.id
+                       ) }}">
+
+                        {{ campaign.template_name }}
+
+                    </a>
+
+                {% else %}
+
+                    {{ campaign.template_name }}
+
+                {% endif %}
+
+            </dd>
+
+            <dt>Categoria atual</dt>
+
+            <dd>
+
+                {% if template %}
+
+                    <span class="status-label
+                        category-{{ template.category|lower }}">
+
+                        {{ category_labels.get(
+                            template.category,
+                            template.category
+                        ) }}
+
+                    </span>
+
+                {% else %}
+
+                    Não identificada
+
+                {% endif %}
+
+            </dd>
+
+            <dt>Idioma</dt>
+            <dd>{{ campaign.language }}</dd>
+
+            <dt>Criada por</dt>
+            <dd>{{ campaign.created_by or "—" }}</dd>
+
+            <dt>Criada em</dt>
+            <dd>{{ campaign.created_at | local_datetime }}</dd>
+
+            <dt>Agendamento</dt>
+            <dd>{{ campaign.scheduled_at | local_datetime }}</dd>
+
+            <dt>Início</dt>
+            <dd>{{ campaign.started_at | local_datetime }}</dd>
+
+            <dt>Encerramento</dt>
+            <dd>{{ campaign.finished_at | local_datetime }}</dd>
+
+        </dl>
+
+    </section>
+
+    <section class="panel">
+
+        {% if campaign.status == "draft" %}
+
+            <h2>Preparação da campanha</h2>
+
+            <div class="campaign-checklist">
+
+                <div class="checklist-item">
+
+                    <span class="checklist-icon done">✓</span>
+
+                    <div>
+
+                        <strong>Identificação</strong>
+
+                        <small>
+                            Campanha e template definidos.
+                        </small>
+
+                    </div>
+
+                </div>
+
+                <div class="checklist-item">
+
+                    <span class="checklist-icon">
+                        {% if total %}✓{% else %}2{% endif %}
+                    </span>
+
+                    <div>
+
+                        <strong>Destinatários</strong>
+
+                        <small>
+
+                            {% if total %}
+
+                                {{ total }} destinatários cadastrados.
+
+                            {% else %}
+
+                                Aguardando importação do CSV.
+
+                            {% endif %}
+
+                        </small>
+
+                    </div>
+
+                </div>
+
+                {% for number, label, description in [
+                    (3, "Variáveis", "Personalização da mensagem."),
+                    (4, "Revisão", "Validação dos destinatários."),
+                    (5, "Orçamento", "Estimativa e autorização financeira."),
+                    (6, "Agendamento", "Definição da data de envio.")
+                ] %}
+
+                    <div class="checklist-item">
+
+                        <span class="checklist-icon">
+                            {{ number }}
+                        </span>
+
+                        <div>
+
+                            <strong>{{ label }}</strong>
+
+                            <small>{{ description }}</small>
+
+                        </div>
+
+                    </div>
+
+                {% endfor %}
+
+            </div>
+
+        {% else %}
+
+            <h2>Situação operacional</h2>
+
+            <dl class="detail-list">
+
+                <dt>Na fila</dt>
+                <dd>{{ statistics.get("queued", 0) }}</dd>
+
+                <dt>Processando</dt>
+                <dd>{{ statistics.get("processing", 0) }}</dd>
+
+                <dt>Aceitas pela Meta</dt>
+                <dd>{{ statistics.get("accepted", 0) }}</dd>
+
+                <dt>Enviadas</dt>
+                <dd>{{ statistics.get("sent", 0) }}</dd>
+
+                <dt>Entregues e não lidas</dt>
+                <dd>{{ statistics.get("delivered", 0) }}</dd>
+
+                <dt>Lidas</dt>
+                <dd>{{ statistics.get("read", 0) }}</dd>
+
+                <dt>Falhas</dt>
+                <dd>{{ statistics.get("failed", 0) }}</dd>
+
+                <dt>Ignoradas</dt>
+                <dd>{{ statistics.get("skipped", 0) }}</dd>
+
+                <dt>Canceladas</dt>
+                <dd>{{ statistics.get("cancelled", 0) }}</dd>
+
+                <dt>Resultados incertos</dt>
+                <dd>{{ statistics.get("uncertain", 0) }}</dd>
+
+            </dl>
+
+        {% endif %}
+
+    </section>
+
+</div>
+
+<section class="panel section-spacing">
+
+    <h2>Distribuição dos destinatários</h2>
+
+    {% if total %}
+
+        <div class="table-responsive">
+
+            <table>
+
+                <thead>
+
+                    <tr>
+                        <th>Situação</th>
+                        <th>Destinatários</th>
+                        <th>Percentual</th>
+                    </tr>
+
+                </thead>
+
+                <tbody>
+
+                    {% for status, quantity in statistics.items() %}
+
+                        <tr>
+
+                            <td>
+
+                                <span class="status-label
+                                    status-{{ status }}">
+
+                                    {{ status_labels.get(
+                                        status,
+                                        status
+                                    ) }}
+
+                                </span>
+
+                            </td>
+
+                            <td>{{ quantity }}</td>
+
+                            <td>
+                                {{ "%.1f"|format(
+                                    quantity * 100 / total
+                                ) }}%
+                            </td>
+
+                        </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+    {% else %}
+
+        <div class="empty-state">
+
+            Nenhum destinatário associado à campanha.
+
+        </div>
+
+    {% endif %}
+
+</section>
+
+{% endblock %}
+

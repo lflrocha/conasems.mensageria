@@ -343,9 +343,24 @@
 
                         <tr>
 
-                            <td>{{ campaign.name }}</td>
 
-                            <td>{{ campaign.template_name }}</td>
+<td>
+
+    <a class="table-link"
+       href="{{ url_for(
+           'admin.campaign_detail',
+           campaign_id=campaign.id
+       ) }}">
+
+        {{ campaign.name }}
+
+    </a>
+
+</td>
+
+<td>{{ campaign.template_name }}</td>
+
+
 
                             <td>
 

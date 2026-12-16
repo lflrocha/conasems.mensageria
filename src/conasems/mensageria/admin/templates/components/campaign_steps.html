@@ -1,0 +1,50 @@
+
+<ol class="wizard-steps"
+    aria-label="Etapas da campanha">
+
+    {% set steps = [
+        "Identificação",
+        "Destinatários",
+        "Variáveis",
+        "Revisão",
+        "Orçamento",
+        "Agendamento"
+    ] %}
+
+    {% for label in steps %}
+
+        <li class="wizard-step
+            {% if loop.index < current_step %}
+                completed
+            {% elif loop.index == current_step %}
+                current
+            {% endif %}"
+
+            {% if loop.index == current_step %}
+                aria-current="step"
+            {% endif %}>
+
+            <span class="step-number">
+
+                {% if loop.index < current_step %}
+
+                    ✓
+
+                {% else %}
+
+                    {{ loop.index }}
+
+                {% endif %}
+
+            </span>
+
+            <span class="step-label">
+                {{ label }}
+            </span>
+
+        </li>
+
+    {% endfor %}
+
+</ol>
+

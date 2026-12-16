@@ -1,0 +1,229 @@
+
+{% extends "base.html" %}
+
+{% block title %}Campanhas{% endblock %}
+
+{% block breadcrumb %}
+    Administração / Campanhas
+{% endblock %}
+
+{% block content %}
+
+<div class="page-heading heading-actions">
+
+    <div>
+
+        <h1>Campanhas</h1>
+
+        <p>
+            Crie, organize e acompanhe campanhas
+            de mensageria.
+        </p>
+
+    </div>
+
+    {% if has_permission(
+        current_user,
+        "campaigns.create"
+    ) %}
+
+        <a class="btn btn-primary"
+           href="{{ url_for('admin.campaign_create') }}">
+
+            + Nova campanha
+
+        </a>
+
+    {% endif %}
+
+</div>
+
+<div class="metrics-grid">
+
+    {% for label, value in [
+        ("Total de campanhas", counters.total),
+        ("Rascunhos", counters.drafts),
+        ("Em operação", counters.active),
+        ("Concluídas", counters.completed)
+    ] %}
+
+        <article class="metric-card">
+
+            <span class="metric-label">
+                {{ label }}
+            </span>
+
+            <strong class="metric-value">
+                {{ value }}
+            </strong>
+
+        </article>
+
+    {% endfor %}
+
+</div>
+
+<section class="panel">
+
+    <form method="get" class="filter-bar">
+
+        <div class="filter-field grow">
+
+            <label for="search">Pesquisar</label>
+
+            <input
+                id="search"
+                name="search"
+                value="{{ search }}"
+                class="form-control"
+                placeholder="Nome ou template da campanha">
+
+        </div>
+
+        <div class="filter-field">
+
+            <label for="status">Situação</label>
+
+            <select
+                id="status"
+                name="status"
+                class="form-control">
+
+                <option value="">Todas</option>
+
+                {% for value in [
+                    "draft",
+                    "ready",
+                    "scheduled",
+                    "running",
+                    "paused",
+                    "completed",
+                    "cancelled",
+                    "failed"
+                ] %}
+
+                    <option value="{{ value }}"
+                        {% if status == value %}selected{% endif %}>
+
+                        {{ status_labels.get(value, value) }}
+
+                    </option>
+
+                {% endfor %}
+
+            </select>
+
+        </div>
+
+        <button class="btn btn-primary">
+            Filtrar
+        </button>
+
+        <a href="{{ url_for('admin.campaigns') }}"
+           class="btn btn-outline">
+
+            Limpar
+
+        </a>
+
+    </form>
+
+    <div class="table-responsive">
+
+        <table>
+
+            <thead>
+
+                <tr>
+                    <th>Campanha</th>
+                    <th>Destinatários</th>
+                    <th>Situação</th>
+                    <th>Criada em</th>
+                    <th>Ações</th>
+                </tr>
+
+            </thead>
+
+            <tbody>
+
+                {% for campaign in campaigns %}
+
+                    <tr>
+
+                        <td>
+
+                            <strong>
+                                {{ campaign.name }}
+                            </strong>
+
+                            <small class="table-secondary">
+                                {{ campaign.template_name }}
+                            </small>
+
+                        </td>
+
+                        <td>
+                            {{ campaign.recipients }}
+                        </td>
+
+                        <td>
+
+                            <span class="status-label
+                                status-{{ campaign.status }}">
+
+                                {{ status_labels.get(
+                                    campaign.status,
+                                    campaign.status
+                                ) }}
+
+                            </span>
+
+                        </td>
+
+                        <td class="date-cell">
+
+                            {{ campaign.created_at
+                               | local_datetime }}
+
+                        </td>
+
+                        <td>
+
+                            <a class="table-link"
+                               href="{{ url_for(
+                                   'admin.campaign_detail',
+                                   campaign_id=campaign.id
+                               ) }}">
+
+                                Detalhes
+
+                            </a>
+
+                        </td>
+
+                    </tr>
+
+                {% else %}
+
+                    <tr>
+
+                        <td colspan="5" class="empty-state">
+                            Nenhuma campanha encontrada.
+                        </td>
+
+                    </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+    {% include "components/pagination.html" %}
+
+</section>
+
+{% endblock %}
+

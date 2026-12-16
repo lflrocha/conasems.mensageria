@@ -1,0 +1,183 @@
+
+{% extends "base.html" %}
+
+{% block title %}Nova campanha{% endblock %}
+
+{% block breadcrumb %}
+    Administração / Campanhas / Nova campanha
+{% endblock %}
+
+{% block content %}
+
+<a class="back-link"
+   href="{{ url_for('admin.campaigns') }}">
+
+    ← Voltar para campanhas
+
+</a>
+
+<div class="page-heading">
+
+    <h1>Nova campanha</h1>
+
+    <p>
+        Configure uma campanha de comunicação
+        pelo WhatsApp.
+    </p>
+
+</div>
+
+{% set current_step = 1 %}
+
+{% include "components/campaign_steps.html" %}
+
+<section class="panel">
+
+    <h2>Identificação da campanha</h2>
+
+    <form method="post">
+
+        <input type="hidden"
+               name="csrf_token"
+               value="{{ csrf_token() }}">
+
+        <div class="form-group">
+
+            <label for="name">
+                Nome da campanha *
+            </label>
+
+            <input
+                id="name"
+                name="name"
+                class="form-control"
+                value="{{ campaign.name }}"
+                maxlength="200"
+                placeholder="Ex.: Insulinoterapia - Aula 8"
+                required
+                autofocus>
+
+            <p class="muted help-text">
+
+                Identificação interna da campanha.
+                Este nome não será enviado ao destinatário.
+
+            </p>
+
+        </div>
+
+        <div class="form-group">
+
+            <label for="description">
+                Descrição
+            </label>
+
+            <textarea
+                id="description"
+                name="description"
+                class="form-control"
+                maxlength="2000"
+                rows="4"
+                placeholder="Objetivo e público da campanha">{{ campaign.description }}</textarea>
+
+        </div>
+
+        <div class="form-group">
+
+            <label for="template_id">
+                Template de mensagem *
+            </label>
+
+            <select
+                id="template_id"
+                name="template_id"
+                class="form-control"
+                required>
+
+                <option value="">
+                    Selecione um template
+                </option>
+
+                {% for item in templates %}
+
+                    <option value="{{ item.id }}"
+
+                        {% if campaign.template_id
+                            == item.id|string %}
+                            selected
+                        {% endif %}>
+
+                        {{ item.name }}
+                        —
+                        {{ category_labels.get(
+                            item.category,
+                            item.category
+                        ) }}
+                        ({{ item.language }})
+
+                    </option>
+
+                {% endfor %}
+
+            </select>
+
+            <p class="muted help-text">
+
+                São apresentados somente os templates
+                aprovados na última sincronização.
+
+                <a class="table-link"
+                   href="{{ url_for('admin.templates') }}"
+                   target="_blank"
+                   rel="noopener">
+
+                    Consultar templates
+
+                </a>
+
+            </p>
+
+        </div>
+
+        {% if not templates %}
+
+            <div class="alert alert-warning">
+
+                Nenhum template aprovado está
+                disponível na base local.
+
+            </div>
+
+        {% endif %}
+
+        <div class="alert alert-info">
+
+            A campanha será salva como rascunho.
+            Nenhuma mensagem será enviada nesta etapa.
+
+        </div>
+
+        <div class="form-actions">
+
+            <a class="btn btn-outline"
+               href="{{ url_for('admin.campaigns') }}">
+
+                Cancelar
+
+            </a>
+
+            <button class="btn btn-primary"
+                    {% if not templates %}disabled{% endif %}>
+
+                Salvar rascunho
+
+            </button>
+
+        </div>
+
+    </form>
+
+</section>
+
+{% endblock %}
+

@@ -1361,3 +1361,198 @@ input[type="checkbox"] {
     border-left-color: var(--brand-green);
     color: var(--brand-green-dark);
 }
+
+
+
+/* =========================================
+   Assistente de campanhas
+   ========================================= */
+
+.wizard-steps {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    list-style: none;
+    padding: 24px 12px;
+    margin: 0 0 24px;
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+}
+
+.wizard-step {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 10px;
+}
+
+.wizard-step:not(:last-child)::after {
+    content: "";
+    position: absolute;
+    top: 17px;
+    left: calc(50% + 23px);
+    width: calc(100% - 46px);
+    height: 2px;
+    background: #dce0e9;
+}
+
+.step-number {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: #eef0f5;
+    color: var(--muted);
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.step-label {
+    font-size: 12px;
+    color: var(--muted);
+    overflow-wrap: anywhere;
+}
+
+.wizard-step.current .step-number {
+    background: var(--brand-blue);
+    color: white;
+}
+
+.wizard-step.current .step-label {
+    color: var(--brand-blue);
+    font-weight: 600;
+}
+
+.wizard-step.completed .step-number {
+    background: var(--brand-green-dark);
+    color: white;
+}
+
+.wizard-step.completed .step-label {
+    color: var(--brand-green-dark);
+}
+
+.wizard-step.completed::after {
+    background: var(--brand-green);
+}
+
+
+/* Preparacao de campanhas */
+
+.campaign-checklist {
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+    margin: 22px 0;
+}
+
+.checklist-item {
+    display: flex;
+    gap: 14px;
+    align-items: flex-start;
+}
+
+.checklist-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    background: #eef0f5;
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.checklist-icon.done {
+    background: #e8f4e9;
+    color: var(--brand-green-dark);
+}
+
+.checklist-item strong {
+    display: block;
+    font-size: 14px;
+}
+
+.checklist-item small {
+    display: block;
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.5;
+    margin-top: 4px;
+}
+
+
+/* Situacoes das campanhas */
+
+.status-draft {
+    background: #eef0f5;
+    color: #647084;
+}
+
+.status-ready {
+    background: #e8e9f6;
+    color: var(--brand-blue);
+}
+
+.status-scheduled {
+    background: #e1efff;
+    color: #18549b;
+}
+
+.status-running {
+    background: #e8f4e9;
+    color: var(--brand-green-dark);
+}
+
+.status-paused {
+    background: #fff1c2;
+    color: #664c00;
+}
+
+.status-completed {
+    background: #e8f4e9;
+    color: var(--brand-green-dark);
+}
+
+.status-cancelled,
+.status-skipped {
+    background: #eef0f5;
+    color: #647084;
+}
+
+.status-failed {
+    background: #fff0f0;
+    color: var(--danger);
+}
+
+
+/* Responsividade */
+
+@media (max-width: 760px) {
+
+    .wizard-steps {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        row-gap: 22px;
+    }
+
+    .wizard-step:nth-child(3)::after {
+        display: none;
+    }
+
+}
+
+@media (max-width: 380px) {
+
+    .step-label {
+        font-size: 10px;
+    }
+
+}
+
