@@ -9,6 +9,7 @@ from .sender import Sender
 from .recipients import RecipientService
 from .template_variables import TemplateVariables
 from .campaign_validation import CampaignValidationService
+from .campaign_status import CampaignStatusService
 
 
 class DispatchService:
@@ -414,7 +415,15 @@ class DispatchService:
                     "Destinatario fora do estado processing."
                 )
 
+            if message_id is not None:
+
+                CampaignStatusService.sync_message(
+                    conn,
+                    message_id
+                )
+
             conn.commit()
+
 
             return {
                 "recipient_id": recipient_id,

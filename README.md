@@ -1659,3 +1659,35 @@ da execução de uma campanha.
 
 
 
+### Sincronizacao dos status das campanhas
+
+Os status dos destinatarios das campanhas sao
+sincronizados automaticamente com a tabela messages.
+
+A sincronizacao ocorre:
+
+- Durante o processamento dos webhooks.
+- Ao finalizar um disparo pelo dispatcher.
+- Por meio de reconciliacao administrativa.
+
+Simular a sincronizacao de uma campanha:
+
+    mpy scripts/sincronizar_campanhas.py \
+      --campanha 1 --dry-run
+
+Sincronizar uma campanha:
+
+    mpy scripts/sincronizar_campanhas.py \
+      --campanha 1 --confirmar
+
+Sincronizar todas as campanhas:
+
+    mpy scripts/sincronizar_campanhas.py --confirmar
+
+A reconciliacao e idempotente e nao realiza
+novos disparos de mensagens.
+
+O status completed indica que o processamento
+da fila foi concluido, independentemente da
+confirmacao de entrega ou leitura das mensagens.
+

@@ -4,6 +4,7 @@ import json
 from datetime import datetime, timezone
 
 from .identity import get_or_create_identity
+from .campaign_status import CampaignStatusService
 
 from ..config import Config
 from ..storage import get_connection
@@ -263,6 +264,12 @@ def process_status(conn, status):
         serialize(status),
         timestamp
     ))
+
+    CampaignStatusService.sync_message(
+        conn,
+        row["id"]
+    )
+
 
 
 def process_payload(conn, payload):
