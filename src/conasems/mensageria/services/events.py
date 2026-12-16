@@ -8,6 +8,9 @@ from .campaign_status import CampaignStatusService
 
 from ..config import Config
 from ..storage import get_connection
+from .pricing import PricingService
+
+
 
 
 STATUS_ORDER = {
@@ -264,6 +267,28 @@ def process_status(conn, status):
         serialize(status),
         timestamp
     ))
+
+
+    status_row = conn.execute("""
+        SELECT id
+        FROM message_status
+
+        WHERE message_id = ?
+          AND status = ?
+          AND event_at = ?
+
+    """, (
+        row["id"],
+        current_status,
+        event_at
+    )).fetchone()
+
+    if status_row:
+
+        PricingService.process(
+            conn,
+            status_row["id"]
+        )
 
     CampaignStatusService.sync_message(
         conn,

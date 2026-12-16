@@ -174,5 +174,48 @@ CREATE TABLE IF NOT EXISTS financial_audit (
     created_at TEXT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS message_pricing (
+
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+
+    message_id INTEGER NOT NULL,
+    message_status_id INTEGER NOT NULL UNIQUE,
+
+    billable INTEGER CHECK (
+        billable IN (0, 1)
+    ),
+
+    pricing_model TEXT,
+    category TEXT,
+    pricing_type TEXT,
+    pricing_subtype TEXT,
+
+    event_at TEXT NOT NULL,
+    payload TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+
+    FOREIGN KEY (message_id)
+        REFERENCES messages(id),
+
+    FOREIGN KEY (message_status_id)
+        REFERENCES message_status(id)
+);
+
+
+CREATE INDEX IF NOT EXISTS
+    idx_message_pricing_message
+
+ON message_pricing(message_id, event_at);
+
+
+CREATE INDEX IF NOT EXISTS
+    idx_message_pricing_billable
+
+ON message_pricing(billable);
+
+
+
+
+
 """
 

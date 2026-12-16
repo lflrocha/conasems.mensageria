@@ -1822,3 +1822,44 @@ Testes:
     mpy scripts/testar_reserva_financeira.py
 
 
+
+
+### Reconciliacao financeira
+
+O sistema armazena as informacoes de tarifacao
+recebidas pelos webhooks da Meta.
+
+Os dados sao registrados na tabela message_pricing,
+preservando a classificacao original dos eventos.
+
+Classificacoes:
+
+- billable: mensagem identificada como cobravel.
+- free: mensagem identificada como gratuita.
+- unknown: informacoes insuficientes.
+- conflict: informacoes contraditorias.
+
+A classificacao de cobranca nao representa a
+confirmacao do valor monetario faturado.
+
+A confirmacao de custos exige referencia de cobranca,
+operador e justificativa.
+
+Comandos:
+
+    mpy scripts/reconciliar_financeiro.py \
+      sincronizar-pricing --dry-run
+
+    mpy scripts/reconciliar_financeiro.py \
+      sincronizar-pricing --confirmar
+
+    mpy scripts/reconciliar_financeiro.py pricing
+
+    mpy scripts/reconciliar_financeiro.py pendencias
+
+    mpy scripts/reconciliar_financeiro.py relatorio
+
+Testes:
+
+    mpy scripts/testar_reconciliacao_financeira.py
+
