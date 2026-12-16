@@ -189,6 +189,10 @@ CREATE TABLE IF NOT EXISTS campaigns (
     started_at TEXT,
     finished_at TEXT,
 
+    validated_at TEXT,
+    template_fingerprint TEXT,
+    validation_report TEXT,
+
     created_by TEXT NOT NULL,
 
     created_at TEXT NOT NULL,

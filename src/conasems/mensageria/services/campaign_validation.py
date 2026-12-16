@@ -1,0 +1,406 @@
+
+import json
+import hashlib
+
+from ..storage import get_connection
+from ..exceptions import MensageriaError
+from ..templates import Templates
+
+from .identity import now
+from .recipients import RecipientService
+from .template_variables import TemplateVariables
+
+
+class CampaignValidationService:
+
+    @staticmethod
+    def _fingerprint(template):
+
+        data = {
+            "name": template["name"],
+            "language": template["language"],
+            "category": template["category"],
+            "components": template["components"]
+        }
+
+        serialized = json.dumps(
+            data,
+            sort_keys=True,
+            ensure_ascii=False
+        )
+
+        return hashlib.sha256(
+            serialized.encode("utf-8")
+        ).hexdigest()
+
+    def _get_live_template(self, campaign_id):
+
+        conn = get_connection()
+
+        try:
+
+            campaign = RecipientService._get_campaign(
+                conn,
+                campaign_id
+            )
+
+        finally:
+
+            conn.close()
+
+        template = Templates().get(
+            campaign["template_name"],
+            campaign["language"]
+        )
+
+        if not template:
+
+            raise MensageriaError(
+                "Template nao encontrado na Meta."
+            )
+
+        return template
+
+    def _validate(self, conn, campaign_id, template):
+
+        campaign = RecipientService._get_campaign(
+            conn,
+            campaign_id
+        )
+
+        result = {
+            "campaign_id": campaign_id,
+            "campaign_name": campaign["name"],
+            "campaign_status": campaign["status"],
+            "template": template["name"],
+            "template_status": template["status"],
+            "template_category": template["category"],
+            "total": 0,
+            "eligible": 0,
+            "ineligible": 0,
+            "reasons": {},
+            "errors": [],
+            "warnings": [],
+            "valid": False
+        }
+
+        if campaign["status"] != "draft":
+
+            result["errors"].append(
+                "A campanha precisa estar em rascunho."
+            )
+
+        if (
+            template["name"] != campaign["template_name"]
+            or template["language"] != campaign["language"]
+        ):
+
+            result["errors"].append(
+                "Template diferente do configurado."
+            )
+
+        if template["status"] != "APPROVED":
+
+            result["errors"].append(
+                "Template nao aprovado pela Meta."
+            )
+
+        if template["category"] not in (
+            "UTILITY",
+            "MARKETING",
+            "AUTHENTICATION"
+        ):
+
+            result["errors"].append(
+                "Categoria do template desconhecida."
+            )
+
+        if template["category"] != "UTILITY":
+
+            result["warnings"].append(
+                "Template nao classificado como UTILITY."
+            )
+
+        try:
+
+            variables = TemplateVariables(template)
+
+        except MensageriaError as exc:
+
+            result["errors"].append(str(exc))
+
+            return result
+
+        rows = conn.execute("""
+            SELECT
+                r.id AS recipient_id,
+                r.status AS recipient_status,
+                r.parameters,
+                r.attempts,
+                r.message_id,
+                c.id,
+                c.name,
+                c.phone,
+                c.wa_id,
+                c.opt_in
+            FROM campaign_recipients r
+            JOIN contacts c
+                ON c.id = r.contact_id
+            WHERE r.campaign_id = ?
+            ORDER BY r.id
+        """, (campaign_id,))
+
+        for row in rows:
+
+            recipient = dict(row)
+
+            result["total"] += 1
+
+            reason = None
+
+            if (
+                recipient["recipient_status"] != "pending"
+                or recipient["attempts"] != 0
+                or recipient["message_id"] is not None
+            ):
+
+                reason = "invalid_recipient_status"
+
+            else:
+
+                eligible, reason = (
+                    RecipientService.eligibility(
+                        conn,
+                        recipient
+                    )
+                )
+
+                if eligible:
+
+                    try:
+
+                        parameters = json.loads(
+                            recipient["parameters"]
+                        )
+
+                        if not isinstance(parameters, list):
+
+                            raise MensageriaError(
+                                "Parametros invalidos."
+                            )
+
+                        variables.validate(parameters)
+
+                    except (
+                        ValueError,
+                        TypeError,
+                        MensageriaError
+                    ):
+
+                        reason = "invalid_parameters"
+
+            if reason:
+
+                result["ineligible"] += 1
+
+                result["reasons"][reason] = (
+                    result["reasons"].get(reason, 0) + 1
+                )
+
+            else:
+
+                result["eligible"] += 1
+
+        if not result["total"]:
+
+            result["errors"].append(
+                "Campanha sem destinatarios."
+            )
+
+        elif not result["eligible"]:
+
+            result["errors"].append(
+                "Nenhum destinatario elegivel."
+            )
+
+        if result["ineligible"]:
+
+            result["warnings"].append(
+                "Existem destinatarios nao elegiveis."
+            )
+
+        result["valid"] = not bool(result["errors"])
+
+        result["template_fingerprint"] = (
+            self._fingerprint(template)
+        )
+
+        return result
+
+    def validate(self, campaign_id):
+
+        template = self._get_live_template(campaign_id)
+
+        conn = get_connection()
+
+        try:
+
+            conn.execute("BEGIN")
+
+            return self._validate(
+                conn,
+                campaign_id,
+                template
+            )
+
+        finally:
+
+            conn.rollback()
+            conn.close()
+
+    def prepare(
+        self,
+        campaign_id,
+        allow_partial=False
+    ):
+
+        template = self._get_live_template(campaign_id)
+
+        conn = get_connection()
+
+        try:
+
+            conn.execute("PRAGMA foreign_keys = ON")
+            conn.execute("BEGIN IMMEDIATE")
+
+            result = self._validate(
+                conn,
+                campaign_id,
+                template
+            )
+
+            if not result["valid"]:
+
+                raise MensageriaError(
+                    "Campanha invalida: "
+                    + "; ".join(result["errors"])
+                )
+
+            if (
+                result["ineligible"]
+                and not allow_partial
+            ):
+
+                raise MensageriaError(
+                    "Existem destinatarios nao elegiveis. "
+                    "Corrija os problemas ou autorize "
+                    "explicitamente a preparacao parcial."
+                )
+
+            timestamp = now()
+
+            conn.execute("""
+                UPDATE campaigns
+                SET
+                    status = 'ready',
+                    validated_at = ?,
+                    template_fingerprint = ?,
+                    validation_report = ?,
+                    updated_at = ?
+                WHERE id = ?
+                  AND status = 'draft'
+            """, (
+                timestamp,
+                result["template_fingerprint"],
+                json.dumps(
+                    result,
+                    ensure_ascii=False
+                ),
+                timestamp,
+                campaign_id
+            ))
+
+            conn.commit()
+
+            result["campaign_status"] = "ready"
+            result["validated_at"] = timestamp
+
+            return result
+
+        except Exception:
+
+            conn.rollback()
+            raise
+
+        finally:
+
+            conn.close()
+
+    def reopen(self, campaign_id):
+
+        conn = get_connection()
+
+        try:
+
+            conn.execute("BEGIN IMMEDIATE")
+
+            campaign = RecipientService._get_campaign(
+                conn,
+                campaign_id
+            )
+
+            if campaign["status"] != "ready":
+
+                raise MensageriaError(
+                    "Somente campanhas ready "
+                    "podem retornar ao rascunho."
+                )
+
+            started = conn.execute("""
+                SELECT id
+                FROM campaign_recipients
+                WHERE campaign_id = ?
+                  AND (
+                      status != 'pending'
+                      OR attempts > 0
+                      OR message_id IS NOT NULL
+                  )
+                LIMIT 1
+            """, (campaign_id,)).fetchone()
+
+            if started:
+
+                raise MensageriaError(
+                    "Campanha ja possui processamento."
+                )
+
+            conn.execute("""
+                UPDATE campaigns
+                SET
+                    status = 'draft',
+                    validated_at = NULL,
+                    template_fingerprint = NULL,
+                    validation_report = NULL,
+                    updated_at = ?
+                WHERE id = ?
+            """, (
+                now(),
+                campaign_id
+            ))
+
+            conn.commit()
+
+            return {
+                "campaign_id": campaign_id,
+                "status": "draft"
+            }
+
+        except Exception:
+
+            conn.rollback()
+            raise
+
+        finally:
+
+            conn.close()
+
