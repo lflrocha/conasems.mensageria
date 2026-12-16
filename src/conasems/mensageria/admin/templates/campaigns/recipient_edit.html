@@ -1,0 +1,156 @@
+
+{% extends "base.html" %}
+
+{% block title %}Editar parâmetros{% endblock %}
+
+{% block breadcrumb %}
+    Administração / Campanhas / Editar destinatário
+{% endblock %}
+
+{% block content %}
+
+<a class="back-link"
+   href="{{ url_for(
+       'admin.campaign_recipient_detail',
+       campaign_id=campaign.id,
+       recipient_id=recipient.id
+   ) }}">
+
+    ← Voltar para destinatário
+
+</a>
+
+<div class="page-heading">
+
+    <h1>Editar parâmetros</h1>
+
+    <p>
+
+        {{ recipient.name or recipient.phone }}
+        · {{ campaign.name }}
+
+    </p>
+
+</div>
+
+<div class="dashboard-grid">
+
+    <section class="panel">
+
+        <h2>Personalização da mensagem</h2>
+
+        <form method="post">
+
+            <input type="hidden"
+                   name="csrf_token"
+                   value="{{ csrf_token() }}">
+
+            {% for number in positions %}
+
+                <div class="form-group">
+
+                    <label for="parameter_{{ number }}">
+
+                        Variável {{ "{{" ~ number ~ "}}" }}
+
+                    </label>
+
+                    <input
+                        id="parameter_{{ number }}"
+                        name="parameter_{{ number }}"
+                        class="form-control"
+                        value="{{ values.get(number, '') }}"
+                        maxlength="1000"
+                        required>
+
+                </div>
+
+            {% else %}
+
+                <p class="muted">
+
+                    O template não possui parâmetros
+                    de personalização.
+
+                </p>
+
+            {% endfor %}
+
+            <div class="alert alert-info">
+
+                As alterações serão aplicadas somente
+                a este destinatário nesta campanha.
+
+                O cadastro permanente do contato
+                não será modificado.
+
+            </div>
+
+            <div class="form-actions">
+
+                <a class="btn btn-outline"
+                   href="{{ url_for(
+                       'admin.campaign_recipient_detail',
+                       campaign_id=campaign.id,
+                       recipient_id=recipient.id
+                   ) }}">
+
+                    Cancelar
+
+                </a>
+
+                <button class="btn btn-primary"
+                        {% if not positions %}disabled{% endif %}>
+
+                    Salvar parâmetros
+
+                </button>
+
+            </div>
+
+        </form>
+
+    </section>
+
+    <section class="panel">
+
+        <h2>Template original</h2>
+
+        <div class="message-preview">
+
+            <div class="message-preview-header">
+
+                <img src="{{ url_for(
+                    'admin.static',
+                    filename='images/conasems-horizontal-negativo.png'
+                ) }}"
+                alt="Conasems"
+                class="preview-logo">
+
+            </div>
+
+            <div class="message-preview-content">
+
+                <article class="message-bubble">
+
+                    <div class="message-text">{{ body }}</div>
+
+                </article>
+
+            </div>
+
+        </div>
+
+        <p class="muted help-text">
+
+            Utilize o template original como referência
+            para identificar o conteúdo de cada variável.
+
+        </p>
+
+    </section>
+
+</div>
+
+{% endblock %}
+

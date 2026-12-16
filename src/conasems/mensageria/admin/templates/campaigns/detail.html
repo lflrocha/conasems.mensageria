@@ -223,16 +223,24 @@
 
                         <small>
 
+
                             {% if total %}
 
-                                {{ total }} destinatários cadastrados.
+                                <a class="table-link"
+                                   href="{{ url_for(
+                                       'admin.campaign_recipients',
+                                       campaign_id=campaign.id
+                                   ) }}">
+
+                                    {{ total }} destinatários cadastrados.
+
+                                </a>
 
                             {% else %}
 
                                 Aguardando importação do CSV.
 
                             {% endif %}
-
                         </small>
 
                     </div>
@@ -310,11 +318,28 @@
 
 </div>
 
+
 <section class="panel section-spacing">
 
-    <h2>Distribuição dos destinatários</h2>
+    <div class="heading-actions">
+
+        <h2>Distribuição dos destinatários</h2>
+
+        <a class="btn btn-outline"
+           href="{{ url_for(
+               'admin.campaign_recipients',
+               campaign_id=campaign.id
+           ) }}">
+
+            Consultar destinatários
+
+        </a>
+
+    </div>
 
     {% if total %}
+
+
 
         <div class="table-responsive">
 

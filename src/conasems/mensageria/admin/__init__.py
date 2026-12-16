@@ -10,6 +10,7 @@ from .views.messages import register_messages
 from .views.groups import register_groups
 from .views.campaigns import register_campaigns
 from .views.campaign_import import register_campaign_import
+from .views.campaign_recipients import register_campaign_recipients
 
 from .views.contact_management import (
     register_contact_management
@@ -189,6 +190,8 @@ def init_admin(app):
 
     csrf.init_app(app)
 
+    app.config["MAX_CONTENT_LENGTH"] = 55 * 1024 * 1024
+
     bp = Blueprint(
         "admin",
         __name__,
@@ -268,6 +271,8 @@ def init_admin(app):
     register_messages(bp)
     register_campaigns(bp)
     register_campaign_import(bp)
+    register_campaign_recipients(bp)
+
 
     bp.add_app_template_filter(
         local_datetime,

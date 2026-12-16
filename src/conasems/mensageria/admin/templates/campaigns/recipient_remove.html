@@ -1,0 +1,83 @@
+
+{% extends "base.html" %}
+
+{% block title %}Remover destinatário{% endblock %}
+
+{% block breadcrumb %}
+    Administração / Campanhas / Remover destinatário
+{% endblock %}
+
+{% block content %}
+
+<div class="page-heading">
+
+    <h1>Remover destinatário</h1>
+
+    <p>{{ campaign.name }}</p>
+
+</div>
+
+<section class="panel form-panel">
+
+    <h2>{{ recipient.name or recipient.phone }}</h2>
+
+    <p>{{ recipient.phone }}</p>
+
+    <div class="alert alert-warning">
+
+        Este destinatário será removido da campanha.
+
+        O contato permanecerá cadastrado na plataforma,
+        assim como seus consentimentos, grupos e
+        participações em outras campanhas.
+
+    </div>
+
+    <form method="post">
+
+        <input type="hidden"
+               name="csrf_token"
+               value="{{ csrf_token() }}">
+
+        <div class="form-group">
+
+            <label class="checkbox-label">
+
+                <input type="checkbox"
+                       name="confirm"
+                       value="yes"
+                       required>
+
+                Confirmo a remoção deste destinatário.
+
+            </label>
+
+        </div>
+
+        <div class="form-actions">
+
+            <a class="btn btn-outline"
+               href="{{ url_for(
+                   'admin.campaign_recipient_detail',
+                   campaign_id=campaign.id,
+                   recipient_id=recipient.id
+               ) }}">
+
+                Cancelar
+
+            </a>
+
+            <button class="btn btn-danger">
+
+                Remover destinatário
+
+            </button>
+
+        </div>
+
+    </form>
+
+</section>
+
+{% endblock %}
+

@@ -1,0 +1,420 @@
+
+{% extends "base.html" %}
+
+{% block title %}Destinatários{% endblock %}
+
+{% block breadcrumb %}
+    Administração / Campanhas / Destinatários
+{% endblock %}
+
+{% block content %}
+
+<a class="back-link"
+   href="{{ url_for(
+       'admin.campaign_detail',
+       campaign_id=campaign.id
+   ) }}">
+
+    ← Voltar para campanha
+
+</a>
+
+<div class="page-heading heading-actions">
+
+    <div>
+
+        <h1>Destinatários</h1>
+
+        <p>{{ campaign.name }}</p>
+
+    </div>
+
+    {% if campaign.status == "draft"
+        and has_permission(
+            current_user,
+            "campaigns.import"
+        ) %}
+
+        <a class="btn btn-primary"
+           href="{{ url_for(
+               'admin.campaign_import_upload',
+               campaign_id=campaign.id
+           ) }}">
+
+            + Importar destinatários
+
+        </a>
+
+    {% endif %}
+
+</div>
+
+<div class="metrics-grid">
+
+    {% for label, value in [
+        ("Total de destinatários", counters.total),
+        ("Elegíveis", counters.eligible),
+        ("Sem consentimento", counters.without_consent),
+        ("Outros impedimentos", counters.other_impediments)
+    ] %}
+
+        <article class="metric-card">
+
+            <span class="metric-label">
+                {{ label }}
+            </span>
+
+            <strong class="metric-value">
+
+                {{ value }}
+
+            </strong>
+
+        </article>
+
+    {% endfor %}
+
+</div>
+
+{% if counters.total %}
+
+    <section class="panel section-spacing">
+
+        <h2>Elegibilidade atual dos contatos</h2>
+
+        <div class="eligibility-track">
+
+            {% for key, css_class in [
+                ("eligible", "eligible"),
+                ("without_consent", "without-consent"),
+                ("other_impediments", "impediments")
+            ] %}
+
+                {% if counters[key] %}
+
+                    <progress
+                        class="eligibility-segment {{ css_class }}"
+                        value="{{ counters[key] }}"
+                        max="{{ counters.total }}"
+                        aria-label="{{ key }}">
+
+                    </progress>
+
+                {% endif %}
+
+            {% endfor %}
+
+        </div>
+
+        <div class="eligibility-legend">
+
+            <span class="legend-item">
+
+                <i class="legend-dot eligible"></i>
+
+                Elegíveis:
+                {{ "%.1f"|format(
+                    counters.eligible * 100 / counters.total
+                ) }}%
+
+            </span>
+
+            <span class="legend-item">
+
+                <i class="legend-dot without-consent"></i>
+
+                Sem consentimento:
+                {{ "%.1f"|format(
+                    counters.without_consent * 100 / counters.total
+                ) }}%
+
+            </span>
+
+            <span class="legend-item">
+
+                <i class="legend-dot impediments"></i>
+
+                Outros impedimentos:
+                {{ "%.1f"|format(
+                    counters.other_impediments * 100 / counters.total
+                ) }}%
+
+            </span>
+
+        </div>
+
+        <p class="muted help-text">
+
+            Os indicadores consideram a situação atual
+            dos contatos e não representam autorização
+            definitiva para envio.
+
+        </p>
+
+    </section>
+
+{% endif %}
+
+<section class="panel">
+
+    <form method="get" class="filter-bar">
+
+        <div class="filter-field grow">
+
+            <label for="search">
+                Pesquisar
+            </label>
+
+            <input id="search"
+                   name="search"
+                   class="form-control"
+                   value="{{ search }}"
+                   placeholder="Nome ou telefone">
+
+        </div>
+
+        <div class="filter-field">
+
+            <label for="status">
+                Situação do envio
+            </label>
+
+            <select id="status"
+                    name="status"
+                    class="form-control">
+
+                <option value="">Todas</option>
+
+                {% for value in statuses %}
+
+                    <option value="{{ value }}"
+                        {% if status == value %}selected{% endif %}>
+
+                        {{ status_labels.get(value, value) }}
+
+                    </option>
+
+                {% endfor %}
+
+            </select>
+
+        </div>
+
+        <div class="filter-field">
+
+            <label for="eligibility">
+                Elegibilidade
+            </label>
+
+            <select id="eligibility"
+                    name="eligibility"
+                    class="form-control">
+
+                <option value="">Todas</option>
+
+                {% for value, label in [
+                    ("eligible", "Elegíveis"),
+                    ("ineligible", "Não elegíveis")
+                ] %}
+
+                    <option value="{{ value }}"
+                        {% if eligibility == value %}selected{% endif %}>
+
+                        {{ label }}
+
+                    </option>
+
+                {% endfor %}
+
+                {% for value, label in reasons.items() %}
+
+                    <option value="{{ value }}"
+                        {% if eligibility == value %}selected{% endif %}>
+
+                        {{ label }}
+
+                    </option>
+
+                {% endfor %}
+
+            </select>
+
+        </div>
+
+        <button class="btn btn-primary">
+            Filtrar
+        </button>
+
+        <a class="btn btn-outline"
+           href="{{ url_for(
+               'admin.campaign_recipients',
+               campaign_id=campaign.id
+           ) }}">
+
+            Limpar
+
+        </a>
+
+    </form>
+
+    <div class="table-responsive">
+
+        <table>
+
+            <thead>
+
+                <tr>
+                    <th>ID</th>
+                    <th>Contato</th>
+                    <th>Telefone</th>
+                    <th>Elegibilidade</th>
+                    <th>Situação</th>
+                    <th>Ações</th>
+                </tr>
+
+            </thead>
+
+            <tbody>
+
+                {% for recipient in recipients %}
+
+                    <tr>
+
+                        <td>{{ recipient.id }}</td>
+
+                        <td>
+
+                            {% if has_permission(
+                                current_user,
+                                "contacts.view"
+                            ) %}
+
+                                <a class="table-link"
+                                   href="{{ url_for(
+                                       'admin.contact_detail',
+                                       contact_id=recipient.contact_id
+                                   ) }}">
+
+                                    {{ recipient.name or "Sem nome" }}
+
+                                </a>
+
+                            {% else %}
+
+                                {{ recipient.name or "Sem nome" }}
+
+                            {% endif %}
+
+                        </td>
+
+                        <td>
+
+                            {{ recipient.phone or "—" }}
+
+                        </td>
+
+                        <td>
+
+                            {% if recipient.eligible %}
+
+                                <span class="status-label status-positive">
+
+                                    Elegível
+
+                                </span>
+
+                            {% else %}
+
+                                <span class="status-label status-warning">
+
+                                    {{ reasons.get(
+                                        recipient.eligibility_reason,
+                                        recipient.eligibility_reason
+                                    ) }}
+
+                                </span>
+
+                            {% endif %}
+
+                        </td>
+
+                        <td>
+
+                            <span class="status-label
+                                status-{{ recipient.status }}">
+
+                                {{ status_labels.get(
+                                    recipient.status,
+                                    recipient.status
+                                ) }}
+
+                            </span>
+
+                        </td>
+
+                        <td>
+
+                            <div class="table-actions">
+
+                                <a class="table-link"
+                                   href="{{ url_for(
+                                       'admin.campaign_recipient_detail',
+                                       campaign_id=campaign.id,
+                                       recipient_id=recipient.id
+                                   ) }}">
+
+                                    Visualizar
+
+                                </a>
+
+                                {% if recipient.editable
+                                    and has_permission(
+                                        current_user,
+                                        "campaigns.edit"
+                                    ) %}
+
+                                    <a class="table-link"
+                                       href="{{ url_for(
+                                           'admin.campaign_recipient_edit',
+                                           campaign_id=campaign.id,
+                                           recipient_id=recipient.id
+                                       ) }}">
+
+                                        Editar
+
+                                    </a>
+
+                                {% endif %}
+
+                            </div>
+
+                        </td>
+
+                    </tr>
+
+                {% else %}
+
+                    <tr>
+
+                        <td colspan="6" class="empty-state">
+
+                            Nenhum destinatário encontrado.
+
+                        </td>
+
+                    </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+    {% include "components/pagination.html" %}
+
+</section>
+
+{% endblock %}
+

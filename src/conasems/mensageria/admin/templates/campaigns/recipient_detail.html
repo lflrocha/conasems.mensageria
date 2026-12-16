@@ -1,0 +1,308 @@
+
+{% extends "base.html" %}
+
+{% block title %}Detalhes do destinatário{% endblock %}
+
+{% block breadcrumb %}
+    Administração / Campanhas / Destinatário
+{% endblock %}
+
+{% block content %}
+
+<a class="back-link"
+   href="{{ url_for(
+       'admin.campaign_recipients',
+       campaign_id=campaign.id
+   ) }}">
+
+    ← Voltar para destinatários
+
+</a>
+
+<div class="page-heading heading-actions">
+
+    <div>
+
+        <h1>
+            {{ recipient.name or "Destinatário sem nome" }}
+        </h1>
+
+        <p>
+            {{ campaign.name }} · Destinatário #{{ recipient.id }}
+        </p>
+
+    </div>
+
+    {% if recipient.editable
+        and has_permission(
+            current_user,
+            "campaigns.edit"
+        ) %}
+
+        <a class="btn btn-primary"
+           href="{{ url_for(
+               'admin.campaign_recipient_edit',
+               campaign_id=campaign.id,
+               recipient_id=recipient.id
+           ) }}">
+
+            Editar parâmetros
+
+        </a>
+
+    {% endif %}
+
+</div>
+
+<div class="dashboard-grid">
+
+    <section class="panel">
+
+        <h2>Informações do destinatário</h2>
+
+        <dl class="detail-list">
+
+            <dt>Nome</dt>
+            <dd>{{ recipient.name or "—" }}</dd>
+
+            <dt>Telefone</dt>
+            <dd>{{ recipient.phone or "—" }}</dd>
+
+            <dt>Consentimento atual</dt>
+
+            <dd>
+
+                {{ "Autorizado"
+                    if recipient.opt_in
+                    else "Não autorizado" }}
+
+            </dd>
+
+            <dt>Elegibilidade atual</dt>
+
+            <dd>
+
+                {% if recipient.eligible %}
+
+                    <span class="status-label status-positive">
+                        Elegível
+                    </span>
+
+                {% else %}
+
+                    <span class="status-label status-warning">
+
+                        {{ reasons.get(
+                            recipient.eligibility_reason,
+                            recipient.eligibility_reason
+                        ) }}
+
+                    </span>
+
+                {% endif %}
+
+            </dd>
+
+            <dt>Situação do envio</dt>
+
+            <dd>
+
+                <span class="status-label
+                    status-{{ recipient.status }}">
+
+                    {{ status_labels.get(
+                        recipient.status,
+                        recipient.status
+                    ) }}
+
+                </span>
+
+            </dd>
+
+            <dt>Tentativas</dt>
+            <dd>{{ recipient.attempts }}</dd>
+
+            <dt>Última tentativa</dt>
+
+            <dd>
+                {{ recipient.last_attempt_at | local_datetime }}
+            </dd>
+
+        </dl>
+
+        {% if recipient.error_code or recipient.error_message %}
+
+            <div class="alert alert-warning">
+
+                {{ recipient.error_code or "" }}
+
+                {{ recipient.error_message or "" }}
+
+            </div>
+
+        {% endif %}
+
+        <div class="action-bar">
+
+            {% if has_permission(
+                current_user,
+                "contacts.view"
+            ) %}
+
+                <a class="btn btn-outline"
+                   href="{{ url_for(
+                       'admin.contact_detail',
+                       contact_id=recipient.contact_id
+                   ) }}">
+
+                    Consultar contato
+
+                </a>
+
+            {% endif %}
+
+            {% if recipient.message_id
+                and has_permission(
+                    current_user,
+                    "messages.view"
+                ) %}
+
+                <a class="btn btn-outline"
+                   href="{{ url_for(
+                       'admin.message_detail',
+                       message_id=recipient.message_id
+                   ) }}">
+
+                    Consultar envio
+
+                </a>
+
+            {% endif %}
+
+        </div>
+
+    </section>
+
+    <section class="panel">
+
+        <h2>Pré-visualização da mensagem</h2>
+
+        {% if preview is not none %}
+
+            <div class="message-preview">
+
+                <div class="message-preview-header">
+
+                    <img src="{{ url_for(
+                        'admin.static',
+                        filename='images/conasems-horizontal-negativo.png'
+                    ) }}"
+                    alt="Conasems"
+                    class="preview-logo">
+
+                </div>
+
+                <div class="message-preview-content">
+
+                    <article class="message-bubble">
+
+                        <div class="message-text">{{ preview }}</div>
+
+                    </article>
+
+                </div>
+
+            </div>
+
+            <p class="muted help-text">
+
+                Corpo da mensagem renderizado com
+                os parâmetros armazenados e a versão
+                atual do template.
+
+                Não constitui comprovante do conteúdo
+                efetivamente enviado.
+
+            </p>
+
+        {% else %}
+
+            <div class="alert alert-warning">
+
+                {{ preview_error or "Pré-visualização indisponível." }}
+
+            </div>
+
+        {% endif %}
+
+    </section>
+
+</div>
+
+<section class="panel section-spacing">
+
+    <h2>Parâmetros armazenados</h2>
+
+    <dl class="detail-list">
+
+        {% for value in recipient.parameters %}
+
+            <dt>
+
+                Variável {{ "{{" ~ loop.index ~ "}}" }}
+
+            </dt>
+
+            <dd>{{ value }}</dd>
+
+        {% else %}
+
+            <dt>Variáveis</dt>
+
+            <dd>
+                Este destinatário não possui parâmetros.
+            </dd>
+
+        {% endfor %}
+
+    </dl>
+
+</section>
+
+{% if recipient.editable
+    and has_permission(
+        current_user,
+        "campaigns.edit"
+    ) %}
+
+    <section class="panel">
+
+        <h2>Remover destinatário</h2>
+
+        <p>
+
+            Esta operação removerá somente o vínculo
+            com esta campanha.
+
+            O cadastro do contato, seus grupos e seu
+            histórico serão preservados.
+
+        </p>
+
+        <a class="btn btn-danger-outline"
+           href="{{ url_for(
+               'admin.campaign_recipient_remove',
+               campaign_id=campaign.id,
+               recipient_id=recipient.id
+           ) }}">
+
+            Remover da campanha
+
+        </a>
+
+    </section>
+
+{% endif %}
+
+{% endblock %}
+
