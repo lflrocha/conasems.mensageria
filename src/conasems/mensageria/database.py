@@ -266,6 +266,41 @@ CREATE INDEX IF NOT EXISTS idx_campaign_recipients_status
 CREATE INDEX IF NOT EXISTS idx_campaign_recipients_retry
     ON campaign_recipients(status, next_attempt_at);
 
+CREATE TABLE IF NOT EXISTS dispatch_audit (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+
+    campaign_id INTEGER NOT NULL,
+    recipient_id INTEGER NOT NULL,
+
+    action TEXT NOT NULL,
+
+    previous_status TEXT,
+    new_status TEXT,
+
+    operator TEXT NOT NULL,
+    reason TEXT NOT NULL,
+
+    details TEXT,
+
+    created_at TEXT NOT NULL,
+
+    FOREIGN KEY (campaign_id)
+        REFERENCES campaigns(id),
+
+    FOREIGN KEY (recipient_id)
+        REFERENCES campaign_recipients(id)
+);
+
+CREATE INDEX IF NOT EXISTS
+    idx_dispatch_audit_campaign
+ON dispatch_audit(campaign_id);
+
+CREATE INDEX IF NOT EXISTS
+    idx_dispatch_audit_recipient
+ON dispatch_audit(recipient_id);
+
+
+
 """
 
 

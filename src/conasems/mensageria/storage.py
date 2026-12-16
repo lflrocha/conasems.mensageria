@@ -12,29 +12,35 @@ from dotenv import load_dotenv
 load_dotenv()
 
 
-DB_PATH = Path(
-    os.getenv(
-        "MENSAGERIA_DB_PATH",
-        "./data/mensageria.db"
-    )
-).resolve()
+
+def get_db_path():
+
+    return Path(
+        os.getenv(
+            "MENSAGERIA_DB_PATH",
+            "./data/mensageria.db"
+        )
+    ).resolve()
 
 
 def get_connection():
 
-    DB_PATH.parent.mkdir(
+    db_path = get_db_path()
+
+    db_path.parent.mkdir(
         parents=True,
         exist_ok=True
     )
 
     connection = sqlite3.connect(
-        str(DB_PATH),
+        str(db_path),
         timeout=30
     )
 
     connection.row_factory = sqlite3.Row
 
     return connection
+
 
 
 def init_db():

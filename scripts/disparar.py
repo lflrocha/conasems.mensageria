@@ -15,6 +15,9 @@ from conasems.mensageria.services.dispatch import (
 )
 
 
+
+
+
 load_dotenv()
 
 
@@ -138,5 +141,17 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+
+    try:
+
+        with dispatch_lock():
+
+            main()
+
+    except MensageriaError as exc:
+
+        raise SystemExit(
+            f"Erro: {exc}"
+        )
+
 
