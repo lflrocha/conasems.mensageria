@@ -113,8 +113,12 @@ def main():
                 ensure_ascii=False
             ))
 
+
             if (
-                result["status"] == "uncertain"
+                result["status"] in (
+                    "uncertain",
+                    "financial_block"
+                )
                 or result.get("identity_conflict")
             ):
 

@@ -11,6 +11,13 @@ from .template_variables import TemplateVariables
 from .campaign_validation import CampaignValidationService
 from .campaign_status import CampaignStatusService
 
+from .financial_reservation import (
+    FinancialReservationService,
+    FinancialBlockError
+)
+
+from .campaign_control import CampaignControlService
+
 
 class DispatchService:
 
@@ -235,6 +242,63 @@ class DispatchService:
 
             variables.validate(parameters)
 
+
+            try:
+
+                reservation = (
+                    FinancialReservationService.reserve(
+                        conn,
+                        recipient,
+                        template
+                    )
+                )
+
+            except FinancialBlockError as exc:
+
+                campaign = RecipientService._get_campaign(
+                    conn,
+                    recipient["campaign_id"]
+                )
+
+                conn.execute("""
+                    UPDATE campaigns
+                    SET
+                        status = 'paused',
+                        updated_at = ?
+                    WHERE id = ?
+                      AND status IN (
+                          'scheduled',
+                          'running'
+                      )
+                """, (
+                    now(),
+                    recipient["campaign_id"]
+                ))
+
+                CampaignControlService._audit(
+                    conn=conn,
+                    campaign=campaign,
+                    action="financial_block",
+                    new_status="paused",
+                    operator="system",
+                    reason=str(exc),
+                    details={
+                        "recipient_id": recipient_id,
+                        "category": template["category"]
+                    }
+                )
+
+                conn.commit()
+
+                return {
+                    "recipient_id": recipient_id,
+                    "campaign_id": recipient["campaign_id"],
+                    "status": "financial_block",
+                    "reason": str(exc)
+                }
+
+
+
             cursor = conn.execute("""
                 UPDATE campaign_recipients
                 SET
@@ -279,6 +343,7 @@ class DispatchService:
             conn.commit()
 
             recipient["parameters"] = parameters
+            recipient["financial_reservation"] = reservation
             recipient["status"] = "processing"
 
             return recipient
@@ -335,9 +400,23 @@ class DispatchService:
 
                 return False, "phone_changed"
 
-            return RecipientService.eligibility(
-                conn,
-                contact
+            eligible, reason = (
+                RecipientService.eligibility(
+                    conn,
+                    contact
+                )
+            )
+
+            if not eligible:
+
+                return False, reason
+
+            return (
+                FinancialReservationService
+                .validate_reservation(
+                    conn,
+                    recipient["recipient_id"]
+                )
             )
 
         finally:
@@ -415,6 +494,19 @@ class DispatchService:
                     "Destinatario fora do estado processing."
                 )
 
+
+
+            financial = (
+                FinancialReservationService.settle(
+                    conn=conn,
+                    recipient_id=recipient_id,
+                    recipient_status=status,
+                    message_id=message_id,
+                    notes=error_message,
+                    required=True
+                )
+            )
+
             if message_id is not None:
 
                 CampaignStatusService.sync_message(
@@ -424,13 +516,13 @@ class DispatchService:
 
             conn.commit()
 
-
             return {
                 "recipient_id": recipient_id,
                 "status": status,
                 "message_id": message_id,
                 "wamid": wamid,
-                "error_code": error_code
+                "error_code": error_code,
+                "financial": financial,
             }
 
         except Exception:
@@ -539,7 +631,12 @@ class DispatchService:
 
             return None
 
+
         recipient_id = recipient["recipient_id"]
+
+        if recipient["status"] == "financial_block":
+
+            return recipient
 
         if recipient["status"] == "skipped":
 
@@ -573,44 +670,7 @@ class DispatchService:
                 language=recipient["language"]
             )
 
-            result = self.finish(
-                recipient_id=recipient_id,
-                status="accepted",
-                wamid=response["wamid"]
-            )
-
-            if response.get("identity_conflict"):
-
-                conn = get_connection()
-
-                try:
-
-                    conn.execute("""
-                        UPDATE campaigns
-                        SET
-                            status = 'paused',
-                            updated_at = ?
-                        WHERE id = ?
-                          AND status = 'running'
-                    """, (
-                        now(),
-                        campaign_id
-                    ))
-
-                    conn.commit()
-
-                finally:
-
-                    conn.close()
-
-                result["identity_conflict"] = True
-
         except Exception as exc:
-
-            # Nao sabemos com seguranca se a Meta
-            # recebeu ou aceitou a solicitacao.
-            #
-            # Nunca reenviar automaticamente.
 
             result = self.finish(
                 recipient_id=recipient_id,
@@ -622,7 +682,50 @@ class DispatchService:
                 )
             )
 
+            self.update_campaign(campaign_id)
+
+            return result
+
+        # Se a gravacao falhar depois da resposta da Meta,
+        # preserva processing e a reserva financeira.
+        #
+        # A recuperacao administrativa tratara o caso.
+        # Nunca executa um segundo envio.
+
+        result = self.finish(
+            recipient_id=recipient_id,
+            status="accepted",
+            wamid=response["wamid"]
+        )
+
+        if response.get("identity_conflict"):
+
+            conn = get_connection()
+
+            try:
+
+                conn.execute("""
+                    UPDATE campaigns
+                    SET
+                        status = 'paused',
+                        updated_at = ?
+                    WHERE id = ?
+                      AND status = 'running'
+                """, (
+                    now(),
+                    campaign_id
+                ))
+
+                conn.commit()
+
+            finally:
+
+                conn.close()
+
+            result["identity_conflict"] = True
+
         self.update_campaign(campaign_id)
 
         return result
+
 

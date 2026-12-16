@@ -1778,3 +1778,47 @@ apos a integracao financeira.
 As tarifas utilizadas nos testes sao ficticias.
 
 
+
+
+### Reserva financeira dos disparos
+
+Cada disparo de campanha exige autorizacao
+financeira antes da chamada a API da Meta.
+
+A reserva ocorre na mesma transacao que altera
+o destinatario de queued para processing.
+
+Sao obrigatorios:
+
+- Tarifa vigente.
+- Orcamento mensal autorizado.
+- Orcamento autorizado da campanha.
+- Saldo suficiente nos dois orcamentos.
+
+Em caso de insuficiencia financeira, a campanha
+e pausada e o destinatario permanece na fila.
+
+Estados financeiros:
+
+- reserved: valor reservado antes do envio.
+- estimated: custo estimado apos aceitacao.
+- uncertain: resultado financeiro desconhecido.
+- released: reserva liberada antes do envio.
+- confirmed: custo reconciliado.
+
+Resultados incertos nao liberam automaticamente
+o orcamento comprometido.
+
+Consultas:
+
+    mpy scripts/registros_financeiros.py
+
+    mpy scripts/registros_financeiros.py --campanha 1
+
+    mpy scripts/registros_financeiros.py --mes 2026-12
+
+Testes:
+
+    mpy scripts/testar_reserva_financeira.py
+
+

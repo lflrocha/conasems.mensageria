@@ -16,6 +16,10 @@ from ..exceptions import MensageriaError
 from .dispatch_lock import dispatch_lock
 from .campaign_status import CampaignStatusService
 
+from .financial_reservation import (
+    FinancialReservationService
+)
+
 
 class RecoveryService:
 
@@ -253,6 +257,14 @@ class RecoveryService:
                         "Estado do destinatario alterado."
                     )
 
+                FinancialReservationService.settle(
+                    conn=conn,
+                    recipient_id=recipient["id"],
+                    recipient_status="uncertain",
+                    notes="Tentativa interrompida."
+                )
+
+
                 paused = conn.execute("""
                     UPDATE campaigns
 
@@ -435,6 +447,16 @@ class RecoveryService:
                     recipient_id
                 ))
 
+                FinancialReservationService.settle(
+                    conn=conn,
+                    recipient_id=recipient_id,
+                    recipient_status="uncertain",
+                    notes=(
+                        "Ocorrencia encerrada sem reenvio. "
+                        "Custo pendente de reconciliacao."
+                    )
+                )
+
                 action = "close_without_retry"
 
                 details = {
@@ -540,6 +562,14 @@ class RecoveryService:
                 CampaignStatusService.sync_message(
                     conn,
                     message_id
+                )
+
+                FinancialReservationService.settle(
+                    conn=conn,
+                    recipient_id=recipient_id,
+                    recipient_status=new_status,
+                    message_id=message_id,
+                    notes=reason
                 )
 
                 action = "link_existing_message"
