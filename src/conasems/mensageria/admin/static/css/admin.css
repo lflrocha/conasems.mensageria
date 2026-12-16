@@ -1,0 +1,739 @@
+
+:root {
+
+    /* Paleta oficial - Brandbook CONASEMS 2026 */
+
+    --brand-blue: #2B2F79;
+    --brand-green: #429545;
+    --brand-yellow: #F8C947;
+
+    /* Cores auxiliares da interface */
+
+    --brand-blue-dark: #21245f;
+    --brand-green-dark: #28712c;
+
+    --background: #f5f6fa;
+    --surface: #ffffff;
+
+    --text: #263244;
+    --muted: #647084;
+    --border: #e1e5ec;
+
+    --danger: #a82d2d;
+
+    --font-body:
+        "Poppins",
+        system-ui,
+        -apple-system,
+        sans-serif;
+
+    --font-heading:
+        "Helvetica Neue Condensed Bold",
+        "Helvetica Neue",
+        "Arial Narrow",
+        Arial,
+        sans-serif;
+
+    --radius: 10px;
+    --sidebar-width: 250px;
+
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: var(--font-body);
+    font-size: 14px;
+    line-height: 1.6;
+    color: var(--text);
+    background: var(--background);
+}
+
+h1,
+h2,
+h3 {
+    font-family: var(--font-heading);
+    color: var(--brand-blue);
+    line-height: 1.2;
+    font-weight: 700;
+    margin-top: 0;
+}
+
+a {
+    color: var(--brand-blue);
+    text-decoration: none;
+}
+
+button,
+input {
+    font: inherit;
+}
+
+button {
+    cursor: pointer;
+}
+
+:focus-visible {
+    outline: 3px solid var(--brand-blue);
+    outline-offset: 3px;
+}
+
+.muted {
+    color: var(--muted);
+}
+
+.positive {
+    color: var(--brand-green-dark);
+}
+
+
+/* =========================================
+   Botoes e formularios
+   ========================================= */
+
+.btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 42px;
+    padding: 10px 20px;
+    border: 1px solid transparent;
+    border-radius: 7px;
+    font-weight: 600;
+    transition: background-color .15s;
+}
+
+.btn-primary {
+    background: var(--brand-blue);
+    color: white;
+}
+
+.btn-primary:hover {
+    background: var(--brand-blue-dark);
+}
+
+.btn-outline {
+    background: white;
+    color: var(--brand-blue);
+    border-color: var(--border);
+}
+
+.btn-outline:hover {
+    background: var(--background);
+}
+
+.btn-block {
+    width: 100%;
+}
+
+.form-group {
+    margin-bottom: 22px;
+}
+
+.form-group label {
+    display: block;
+    margin-bottom: 7px;
+    font-weight: 600;
+}
+
+.form-control {
+    width: 100%;
+    min-height: 46px;
+    padding: 10px 14px;
+    border: 1px solid #b9c1cf;
+    border-radius: 7px;
+    background: white;
+    color: var(--text);
+}
+
+.form-control:focus {
+    outline: 2px solid var(--brand-blue);
+    outline-offset: 1px;
+}
+
+.alert {
+    margin-bottom: 20px;
+    padding: 13px 16px;
+    border-radius: 6px;
+    border-left: 4px solid;
+}
+
+.alert-danger {
+    background: #fff0f0;
+    color: var(--danger);
+}
+
+.alert-warning {
+    background: #fff5d5;
+    color: #664c00;
+}
+
+.field-error {
+    display: block;
+    color: var(--danger);
+    margin-top: 6px;
+}
+
+
+/* =========================================
+   Tela de login
+   ========================================= */
+
+.login-layout {
+    min-height: 100vh;
+    display: grid;
+    grid-template-columns: minmax(320px, 43%) 1fr;
+    background: white;
+}
+
+.login-brand {
+    position: relative;
+    overflow: hidden;
+    min-height: 100vh;
+    padding: 48px;
+    background: var(--brand-blue);
+    color: white;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+}
+
+.brand-wordmark {
+    font-family: var(--font-heading);
+    font-size: 26px;
+    font-weight: 700;
+    letter-spacing: 1px;
+}
+
+.login-brand > .brand-wordmark {
+    position: absolute;
+    top: 48px;
+    left: 48px;
+}
+
+.login-presentation {
+    position: relative;
+    z-index: 1;
+    max-width: 440px;
+    padding-bottom: 100px;
+}
+
+.login-presentation h1 {
+    color: white;
+    font-size: clamp(38px, 4vw, 64px);
+    margin-bottom: 16px;
+}
+
+.login-presentation p {
+    font-size: 17px;
+}
+
+.brand-slogan {
+    margin-top: 48px;
+    line-height: 1.4;
+}
+
+.brand-slogan strong {
+    display: block;
+    font-weight: 800;
+}
+
+.brand-pattern {
+    display: grid;
+    grid-template-columns: repeat(3, 72px);
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    pointer-events: none;
+}
+
+.brand-pattern span {
+    display: block;
+    width: 72px;
+    height: 72px;
+    border-radius: 0 36px 0 0;
+}
+
+.brand-pattern span:nth-child(1) {
+    background: transparent;
+}
+
+.brand-pattern span:nth-child(2) {
+    background: var(--brand-green);
+    transform: rotate(180deg);
+}
+
+.brand-pattern span:nth-child(3) {
+    background: var(--brand-yellow);
+    transform: rotate(270deg);
+}
+
+.brand-pattern span:nth-child(4) {
+    background: var(--brand-green);
+}
+
+.brand-pattern span:nth-child(5) {
+    background: var(--brand-yellow);
+    transform: rotate(90deg);
+}
+
+.brand-pattern span:nth-child(6) {
+    background: var(--brand-green);
+}
+
+.login-content {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 48px;
+}
+
+.login-form-wrapper {
+    width: 100%;
+    max-width: 440px;
+}
+
+.eyebrow {
+    color: var(--brand-blue);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 1.4px;
+    text-transform: uppercase;
+    margin-bottom: 20px;
+}
+
+.login-form-wrapper h2 {
+    font-size: 34px;
+    margin-bottom: 8px;
+}
+
+.login-form-wrapper form {
+    margin-top: 32px;
+}
+
+.login-footer {
+    font-size: 12px;
+    color: var(--muted);
+    text-align: center;
+    margin-top: 32px;
+}
+
+
+/* =========================================
+   Estrutura administrativa
+   ========================================= */
+
+.admin-layout {
+    min-height: 100vh;
+    display: grid;
+    grid-template-columns: var(--sidebar-width) 1fr;
+}
+
+.sidebar {
+    background: var(--brand-blue);
+    color: white;
+    display: flex;
+    flex-direction: column;
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    overflow-y: auto;
+}
+
+.sidebar-brand {
+    padding: 26px 25px;
+    border-bottom:
+        1px solid rgba(255, 255, 255, .18);
+}
+
+.product-name {
+    display: block;
+    font-size: 15px;
+}
+
+.sidebar nav {
+    padding: 20px 12px;
+}
+
+.nav-heading {
+    padding: 8px 14px;
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    color: #d1d2e6;
+}
+
+.nav-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 4px;
+    padding: 12px 14px;
+    border-radius: 6px;
+    color: white;
+    border-left: 4px solid transparent;
+}
+
+.nav-item svg {
+    width: 18px;
+    height: 18px;
+    stroke: currentColor;
+    stroke-width: 1.5;
+    fill: none;
+}
+
+.nav-item.active {
+    background: rgba(255, 255, 255, .12);
+    border-left-color: var(--brand-yellow);
+    font-weight: 600;
+}
+
+.nav-item.pending {
+    color: #bdc0dc;
+    cursor: default;
+}
+
+.sidebar-footer {
+    margin-top: auto;
+    padding: 24px;
+    font-size: 12px;
+    color: white;
+}
+
+.sidebar-footer strong {
+    display: block;
+}
+
+.admin-main {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.topbar {
+    min-height: 75px;
+    background: white;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 30px;
+    gap: 18px;
+}
+
+.breadcrumb {
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.account {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+.account-details {
+    text-align: right;
+}
+
+.account-details small {
+    display: block;
+    color: var(--muted);
+    font-size: 11px;
+}
+
+.content {
+    flex: 1;
+    padding: 30px;
+}
+
+.page-heading {
+    margin-bottom: 28px;
+}
+
+.page-heading h1 {
+    font-size: 32px;
+    margin-bottom: 6px;
+}
+
+.page-heading p {
+    margin: 0;
+    color: var(--muted);
+}
+
+.admin-footer {
+    padding: 18px 30px;
+    font-size: 12px;
+    color: var(--muted);
+}
+
+
+/* =========================================
+   Dashboard
+   ========================================= */
+
+.metrics-grid {
+    display: grid;
+    grid-template-columns:
+        repeat(auto-fit, minmax(190px, 1fr));
+    gap: 18px;
+    margin-bottom: 24px;
+}
+
+.metric-card,
+.panel {
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 22px;
+}
+
+.metric-label {
+    font-size: 12px;
+    color: var(--muted);
+}
+
+.metric-value {
+    display: block;
+    font-size: 30px;
+    font-weight: 700;
+    color: var(--brand-blue);
+    margin: 8px 0 4px;
+    font-variant-numeric: tabular-nums;
+}
+
+.metric-value.positive {
+    color: var(--brand-green-dark);
+}
+
+.metric-card small {
+    font-size: 11px;
+    color: var(--muted);
+}
+
+.dashboard-grid {
+    display: grid;
+    grid-template-columns: 1.4fr 1fr;
+    gap: 18px;
+    margin-bottom: 24px;
+}
+
+.panel h2 {
+    font-size: 19px;
+    margin-bottom: 20px;
+}
+
+.indicator-list {
+    margin: 0;
+}
+
+.indicator-list > div {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 15px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--border);
+}
+
+.indicator-list > div:last-child {
+    border-bottom: none;
+}
+
+.indicator-list dd {
+    margin: 0;
+    font-weight: 600;
+}
+
+.status-label {
+    display: inline-block;
+    padding: 4px 10px;
+    border-radius: 5px;
+    background: #eef0f5;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.status-positive,
+.status-completed {
+    background: #e8f4e9;
+    color: var(--brand-green-dark);
+}
+
+.status-warning,
+.status-paused {
+    background: #fff1c2;
+    color: #664c00;
+}
+
+.status-running,
+.status-scheduled {
+    background: #e8e9f6;
+    color: var(--brand-blue);
+}
+
+.status-cancelled,
+.status-failed {
+    background: #fff0f0;
+    color: var(--danger);
+}
+
+.table-responsive {
+    overflow-x: auto;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+}
+
+th {
+    font-size: 12px;
+    background: #f1f2f8;
+    color: var(--brand-blue);
+}
+
+th,
+td {
+    padding: 13px 14px;
+    border-bottom: 1px solid var(--border);
+}
+
+
+/* =========================================
+   Responsividade
+   ========================================= */
+
+@media (max-width: 1000px) {
+
+    .dashboard-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .content {
+        padding: 22px;
+    }
+
+}
+
+@media (max-width: 760px) {
+
+    .login-layout {
+        grid-template-columns: 1fr;
+    }
+
+    .login-brand {
+        min-height: 230px;
+        padding: 26px;
+    }
+
+    .login-brand > .brand-wordmark {
+        position: static;
+        margin-bottom: 26px;
+    }
+
+    .login-presentation {
+        padding-bottom: 15px;
+    }
+
+    .login-presentation h1 {
+        font-size: 36px;
+    }
+
+    .login-presentation p {
+        font-size: 14px;
+    }
+
+    .brand-slogan {
+        display: none;
+    }
+
+    .brand-pattern {
+        opacity: .4;
+        grid-template-columns:
+            repeat(3, 36px);
+    }
+
+    .brand-pattern span {
+        width: 36px;
+        height: 36px;
+        border-radius: 0 18px 0 0;
+    }
+
+    .login-content {
+        padding: 32px 24px;
+    }
+
+    .admin-layout {
+        grid-template-columns: 1fr;
+    }
+
+    .sidebar {
+        position: relative;
+        height: auto;
+    }
+
+    .sidebar-brand {
+        padding: 18px 24px;
+    }
+
+    .sidebar nav {
+        display: flex;
+        overflow-x: auto;
+        padding: 10px;
+    }
+
+    .nav-heading,
+    .sidebar-footer {
+        display: none;
+    }
+
+    .nav-item {
+        flex-shrink: 0;
+        margin-bottom: 0;
+    }
+
+    .topbar {
+        padding: 15px;
+    }
+
+    .breadcrumb {
+        display: none;
+    }
+
+    .account {
+        margin-left: auto;
+    }
+
+    .content {
+        padding: 18px;
+    }
+
+    .metrics-grid {
+        grid-template-columns:
+            repeat(2, minmax(0, 1fr));
+        gap: 12px;
+    }
+
+    .metric-card {
+        padding: 16px;
+    }
+
+    .metric-value {
+        font-size: 24px;
+    }
+
+}
+
+@media (max-width: 380px) {
+
+    .metrics-grid {
+        grid-template-columns: 1fr;
+    }
+
+}
+

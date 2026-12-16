@@ -18,6 +18,9 @@ from .storage import (
     save_event,
 )
 
+from .admin import init_admin
+
+
 load_dotenv()
 
 
@@ -52,6 +55,7 @@ app.config["MAX_CONTENT_LENGTH"] = 2 * 1024 * 1024
 
 init_db()
 
+init_admin(app)
 
 def validate_signature(payload, signature):
 

@@ -1,0 +1,132 @@
+
+import os
+
+from flask import render_template
+
+from ...storage import get_connection
+
+from ...services.finance import FinanceService
+from ...services.money import format_brl
+
+from ..permissions import permission_required
+
+
+def register_dashboard(bp):
+
+    @bp.get("/")
+    @permission_required("dashboard.view")
+    def dashboard():
+
+        conn = get_connection()
+
+        try:
+
+            conn.execute("BEGIN")
+
+            counters = conn.execute("""
+
+                SELECT
+
+                    (
+                        SELECT COUNT(*)
+                        FROM messages
+                        WHERE direction = 'outbound'
+                    ) AS sent,
+
+                    (
+                        SELECT COUNT(*)
+                        FROM messages
+                        WHERE direction = 'outbound'
+                          AND status IN (
+                              'delivered',
+                              'read'
+                          )
+                    ) AS delivered,
+
+                    (
+                        SELECT COUNT(*)
+                        FROM messages
+                        WHERE direction = 'outbound'
+                          AND status = 'read'
+                    ) AS read_count,
+
+                    (
+                        SELECT COUNT(*)
+                        FROM messages
+                        WHERE direction = 'outbound'
+                          AND status = 'failed'
+                    ) AS failed,
+
+                    (
+                        SELECT COUNT(*)
+                        FROM contacts
+                    ) AS contacts,
+
+                    (
+                        SELECT COUNT(*)
+                        FROM campaigns
+                        WHERE status IN (
+                            'scheduled',
+                            'running'
+                        )
+                    ) AS active_campaigns,
+
+                    (
+                        SELECT COUNT(*)
+                        FROM webhook_events
+                        WHERE processing_error
+                            IS NOT NULL
+                    ) AS event_errors
+
+            """).fetchone()
+
+            month = FinanceService.today()[:7]
+
+            committed = (
+                FinanceService.committed(
+                    conn,
+                    month=month
+                )
+            )
+
+            campaigns = conn.execute("""
+                SELECT
+                    c.id,
+                    c.name,
+                    c.status,
+                    COUNT(r.id) AS recipients
+
+                FROM campaigns c
+
+                LEFT JOIN campaign_recipients r
+                    ON r.campaign_id = c.id
+
+                GROUP BY c.id
+
+                ORDER BY c.id DESC
+
+                LIMIT 10
+
+            """).fetchall()
+
+            return render_template(
+                "dashboard/index.html",
+                counters=dict(counters),
+                campaigns=[
+                    dict(row)
+                    for row in campaigns
+                ],
+                committed=format_brl(committed),
+                dispatcher_enabled=(
+                    os.getenv(
+                        "MENSAGERIA_DISPATCHER_ENABLED",
+                        "false"
+                    ).lower() == "true"
+                )
+            )
+
+        finally:
+
+            conn.rollback()
+            conn.close()
+

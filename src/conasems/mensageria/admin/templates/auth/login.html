@@ -1,0 +1,142 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1">
+
+    <title>Entrar | Conasems Mensageria</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('admin.static',
+                           filename='css/admin.css') }}">
+</head>
+
+<body class="login-page">
+
+    <main class="login-layout">
+
+        <section class="login-brand">
+
+            <div class="brand-wordmark">
+                CONASEMS
+            </div>
+
+            <div class="login-presentation">
+
+                <h1>Mensageria</h1>
+
+                <p>
+                    Plataforma de comunicação institucional
+                    e relacionamento com a rede.
+                </p>
+
+                <p class="brand-slogan">
+                    Somos a voz dos
+                    <strong>municípios no SUS</strong>
+                </p>
+
+            </div>
+
+            <div class="brand-pattern" aria-hidden="true">
+                <span></span>
+                <span></span>
+                <span></span>
+                <span></span>
+                <span></span>
+                <span></span>
+            </div>
+
+        </section>
+
+        <section class="login-content">
+
+            <div class="login-form-wrapper">
+
+                <div class="eyebrow">
+                    Área administrativa
+                </div>
+
+                <h2>Acesse sua conta</h2>
+
+                <p class="muted">
+                    Informe suas credenciais institucionais.
+                </p>
+
+                {% for category, message in
+                    get_flashed_messages(with_categories=true) %}
+
+                    <div class="alert alert-{{ category }}"
+                         role="alert">
+                        {{ message }}
+                    </div>
+
+                {% endfor %}
+
+                <form method="post">
+
+                    {{ form.hidden_tag() }}
+
+                    <div class="form-group">
+
+                        <label for="username">
+                            Usuário
+                        </label>
+
+                        {{ form.username(
+                            class="form-control",
+                            autocomplete="username",
+                            autofocus=true,
+                            required=true
+                        ) }}
+
+                        {% for error in form.username.errors %}
+                            <small class="field-error">
+                                {{ error }}
+                            </small>
+                        {% endfor %}
+
+                    </div>
+
+                    <div class="form-group">
+
+                        <label for="password">
+                            Senha
+                        </label>
+
+                        {{ form.password(
+                            class="form-control",
+                            autocomplete="current-password",
+                            required=true
+                        ) }}
+
+                        {% for error in form.password.errors %}
+                            <small class="field-error">
+                                {{ error }}
+                            </small>
+                        {% endfor %}
+
+                    </div>
+
+                    {{ form.submit(
+                        class="btn btn-primary btn-block"
+                    ) }}
+
+                </form>
+
+                <footer class="login-footer">
+                    Acesso restrito a usuários autorizados.
+                </footer>
+
+            </div>
+
+        </section>
+
+    </main>
+
+</body>
+</html>
+

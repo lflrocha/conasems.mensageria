@@ -1,0 +1,258 @@
+
+{% extends "base.html" %}
+
+{% block title %}Visão geral{% endblock %}
+
+{% block content %}
+
+    <div class="page-heading">
+
+        <h1>Visão geral</h1>
+
+        <p>
+            Acompanhe a operação de mensageria do Conasems.
+        </p>
+
+    </div>
+
+    <div class="metrics-grid">
+
+        <article class="metric-card">
+
+            <span class="metric-label">
+                Mensagens registradas
+            </span>
+
+            <strong class="metric-value">
+                {{ counters.sent }}
+            </strong>
+
+            <small>Mensagens de saída</small>
+
+        </article>
+
+        <article class="metric-card">
+
+            <span class="metric-label">
+                Mensagens entregues
+            </span>
+
+            <strong class="metric-value positive">
+                {{ counters.delivered }}
+            </strong>
+
+            <small>Inclui mensagens lidas</small>
+
+        </article>
+
+        <article class="metric-card">
+
+            <span class="metric-label">
+                Campanhas ativas
+            </span>
+
+            <strong class="metric-value">
+                {{ counters.active_campaigns }}
+            </strong>
+
+            <small>Agendadas ou em andamento</small>
+
+        </article>
+
+        {% if has_permission(
+            current_user,
+            "finance.view"
+        ) %}
+
+            <article class="metric-card">
+
+                <span class="metric-label">
+                    Comprometimento mensal
+                </span>
+
+                <strong class="metric-value">
+                    {{ committed }}
+                </strong>
+
+                <small>Registros financeiros atuais</small>
+
+            </article>
+
+        {% endif %}
+
+    </div>
+
+    <div class="dashboard-grid">
+
+        <section class="panel">
+
+            <h2>Indicadores de mensagens</h2>
+
+            <dl class="indicator-list">
+
+                <div>
+                    <dt>Mensagens de saída</dt>
+                    <dd>{{ counters.sent }}</dd>
+                </div>
+
+                <div>
+                    <dt>Entregues</dt>
+                    <dd>{{ counters.delivered }}</dd>
+                </div>
+
+                <div>
+                    <dt>Lidas</dt>
+                    <dd>{{ counters.read_count }}</dd>
+                </div>
+
+                <div>
+                    <dt>Com falha</dt>
+                    <dd>{{ counters.failed }}</dd>
+                </div>
+
+                <div>
+                    <dt>Contatos cadastrados</dt>
+                    <dd>{{ counters.contacts }}</dd>
+                </div>
+
+            </dl>
+
+        </section>
+
+        <section class="panel">
+
+            <h2>Situação operacional</h2>
+
+            <dl class="indicator-list">
+
+                <div>
+
+                    <dt>Interface administrativa</dt>
+
+                    <dd class="positive">Disponível</dd>
+
+                </div>
+
+                <div>
+
+                    <dt>Dispatcher — configuração</dt>
+
+                    <dd>
+
+                        {% if dispatcher_enabled %}
+
+                            <span class="status-label status-positive">
+                                Habilitado
+                            </span>
+
+                        {% else %}
+
+                            <span class="status-label status-warning">
+                                Desabilitado
+                            </span>
+
+                        {% endif %}
+
+                    </dd>
+
+                </div>
+
+                <div>
+
+                    <dt>Eventos com erro</dt>
+
+                    <dd>{{ counters.event_errors }}</dd>
+
+                </div>
+
+            </dl>
+
+        </section>
+
+    </div>
+
+    {% if has_permission(
+        current_user,
+        "campaigns.view"
+    ) %}
+
+        <section class="panel">
+
+            <h2>Campanhas recentes</h2>
+
+            <div class="table-responsive">
+
+                <table>
+
+                    <thead>
+
+                        <tr>
+                            <th>ID</th>
+                            <th>Campanha</th>
+                            <th>Destinatários</th>
+                            <th>Situação</th>
+                        </tr>
+
+                    </thead>
+
+                    <tbody>
+
+                        {% set statuses = {
+                            "draft": "Rascunho",
+                            "ready": "Preparada",
+                            "scheduled": "Agendada",
+                            "running": "Em andamento",
+                            "paused": "Pausada",
+                            "completed": "Concluída",
+                            "cancelled": "Cancelada",
+                            "failed": "Com falha"
+                        } %}
+
+                        {% for campaign in campaigns %}
+
+                            <tr>
+
+                                <td>{{ campaign.id }}</td>
+
+                                <td>{{ campaign.name }}</td>
+
+                                <td>{{ campaign.recipients }}</td>
+
+                                <td>
+
+                                    <span class="status-label
+                                        status-{{ campaign.status }}">
+
+                                        {{ statuses.get(
+                                            campaign.status,
+                                            campaign.status
+                                        ) }}
+
+                                    </span>
+
+                                </td>
+
+                            </tr>
+
+                        {% else %}
+
+                            <tr>
+                                <td colspan="4">
+                                    Nenhuma campanha cadastrada.
+                                </td>
+                            </tr>
+
+                        {% endfor %}
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        </section>
+
+    {% endif %}
+
+{% endblock %}
+
