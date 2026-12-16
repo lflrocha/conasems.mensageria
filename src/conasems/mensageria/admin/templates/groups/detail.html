@@ -1,0 +1,243 @@
+
+{% extends "base.html" %}
+
+{% block title %}{{ group.name }}{% endblock %}
+
+{% block breadcrumb %}
+    Administração / Contatos / Grupos / Detalhes
+{% endblock %}
+
+{% block content %}
+
+<a href="{{ url_for('admin.groups') }}"
+   class="back-link">
+
+    ← Voltar para grupos
+
+</a>
+
+<div class="page-heading heading-actions">
+
+    <div>
+
+        <h1>{{ group.name }}</h1>
+
+        <p>{{ group.description or "Grupo de contatos" }}</p>
+
+    </div>
+
+    <div class="action-bar">
+
+        {% if has_permission(
+            current_user,
+            "groups.manage"
+        ) %}
+
+            <a class="btn btn-outline"
+               href="{{ url_for(
+                   'admin.group_edit',
+                   group_id=group.id
+               ) }}">
+
+                Editar grupo
+
+            </a>
+
+            <a class="btn btn-primary"
+               href="{{ url_for(
+                   'admin.group_add_members',
+                   group_id=group.id
+               ) }}">
+
+                + Adicionar contatos
+
+            </a>
+
+        {% endif %}
+
+    </div>
+
+</div>
+
+<section class="panel section-spacing">
+
+    <form method="get" class="filter-bar">
+
+        <div class="filter-field grow">
+
+            <label for="search">
+                Pesquisar contatos no grupo
+            </label>
+
+            <input
+                id="search"
+                name="search"
+                value="{{ search }}"
+                class="form-control"
+                placeholder="Nome ou telefone">
+
+        </div>
+
+        <button class="btn btn-primary">
+            Filtrar
+        </button>
+
+        <a class="btn btn-outline"
+           href="{{ url_for(
+               'admin.group_detail',
+               group_id=group.id
+           ) }}">
+
+            Limpar
+
+        </a>
+
+    </form>
+
+    <div class="table-responsive">
+
+        <table>
+
+            <thead>
+                <tr>
+                    <th>Nome</th>
+                    <th>Telefone</th>
+                    <th>Consentimento</th>
+                    <th>Ações</th>
+                </tr>
+            </thead>
+
+            <tbody>
+
+                {% for contact in contacts %}
+
+                    <tr>
+
+                        <td>
+
+                            <a class="table-link"
+                               href="{{ url_for(
+                                   'admin.contact_detail',
+                                   contact_id=contact.id
+                               ) }}">
+
+                                {{ contact.name or "Sem nome" }}
+
+                            </a>
+
+                        </td>
+
+                        <td>
+                            {{ contact.phone or contact.wa_id }}
+                        </td>
+
+                        <td>
+
+                            {% if contact.opt_in %}
+
+                                <span class="status-label status-positive">
+                                    Autorizado
+                                </span>
+
+                            {% else %}
+
+                                <span class="status-label">
+                                    Não autorizado
+                                </span>
+
+                            {% endif %}
+
+                        </td>
+
+                        <td>
+
+                            {% if has_permission(
+                                current_user,
+                                "groups.manage"
+                            ) %}
+
+                                <form method="post"
+                                      action="{{ url_for(
+                                          'admin.group_remove_member',
+                                          group_id=group.id,
+                                          contact_id=contact.id
+                                      ) }}">
+
+                                    <input type="hidden"
+                                           name="csrf_token"
+                                           value="{{ csrf_token() }}">
+
+                                    <button class="btn btn-outline btn-sm">
+                                        Remover do grupo
+                                    </button>
+
+                                </form>
+
+                            {% else %}
+
+                                —
+
+                            {% endif %}
+
+                        </td>
+
+                    </tr>
+
+                {% else %}
+
+                    <tr>
+                        <td colspan="4" class="empty-state">
+                            Nenhum contato encontrado.
+                        </td>
+                    </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+    {% include "components/pagination.html" %}
+
+</section>
+
+<section class="panel">
+
+    <h2>Informações do grupo</h2>
+
+    <dl class="detail-list">
+
+        <dt>Criado por</dt>
+        <dd>{{ group.created_by }}</dd>
+
+        <dt>Data de criação</dt>
+        <dd>{{ group.created_at | local_datetime }}</dd>
+
+        <dt>Última atualização cadastral</dt>
+        <dd>{{ group.updated_at | local_datetime }}</dd>
+
+    </dl>
+
+    {% if has_permission(
+        current_user,
+        "groups.delete"
+    ) %}
+
+        <a class="btn btn-danger-outline"
+           href="{{ url_for(
+               'admin.group_delete',
+               group_id=group.id
+           ) }}">
+
+            Excluir grupo
+
+        </a>
+
+    {% endif %}
+
+</section>
+
+{% endblock %}
+

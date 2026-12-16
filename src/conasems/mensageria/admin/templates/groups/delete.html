@@ -1,0 +1,71 @@
+
+{% extends "base.html" %}
+
+{% block title %}Excluir grupo{% endblock %}
+
+{% block content %}
+
+<div class="page-heading">
+
+    <h1>Excluir grupo</h1>
+
+</div>
+
+<section class="panel form-panel">
+
+    <h2>{{ group.name }}</h2>
+
+    <div class="alert alert-warning">
+
+        Esta operação excluirá o grupo e seus vínculos.
+
+        Os contatos, consentimentos, campanhas e
+        mensagens não serão excluídos.
+
+    </div>
+
+    <form method="post">
+
+        <input type="hidden"
+               name="csrf_token"
+               value="{{ csrf_token() }}">
+
+        <div class="form-group">
+
+            <label class="checkbox-label">
+
+                <input type="checkbox"
+                       name="confirm"
+                       value="yes"
+                       required>
+
+                Confirmo a exclusão deste grupo.
+
+            </label>
+
+        </div>
+
+        <div class="form-actions">
+
+            <a class="btn btn-outline"
+               href="{{ url_for(
+                   'admin.group_detail',
+                   group_id=group.id
+               ) }}">
+
+                Cancelar
+
+            </a>
+
+            <button class="btn btn-danger">
+                Excluir grupo
+            </button>
+
+        </div>
+
+    </form>
+
+</section>
+
+{% endblock %}
+

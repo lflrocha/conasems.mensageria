@@ -1,0 +1,150 @@
+
+{% extends "base.html" %}
+
+{% block title %}Grupos de contatos{% endblock %}
+
+{% block breadcrumb %}
+    Administração / Contatos / Grupos
+{% endblock %}
+
+{% block content %}
+
+<div class="page-heading heading-actions">
+
+    <div>
+
+        <h1>Grupos de contatos</h1>
+
+        <p>
+            Organize contatos em grupos reutilizáveis.
+        </p>
+
+    </div>
+
+    {% if has_permission(
+        current_user,
+        "groups.manage"
+    ) %}
+
+        <a class="btn btn-primary"
+           href="{{ url_for('admin.group_create') }}">
+
+            + Novo grupo
+
+        </a>
+
+    {% endif %}
+
+</div>
+
+{% include "components/contact_tabs.html" %}
+
+<section class="panel">
+
+    <form method="get" class="filter-bar">
+
+        <div class="filter-field grow">
+
+            <label for="search">
+                Pesquisar grupos
+            </label>
+
+            <input
+                id="search"
+                name="search"
+                class="form-control"
+                value="{{ search }}"
+                placeholder="Nome ou descrição">
+
+        </div>
+
+        <button class="btn btn-primary">
+            Filtrar
+        </button>
+
+        <a href="{{ url_for('admin.groups') }}"
+           class="btn btn-outline">
+            Limpar
+        </a>
+
+    </form>
+
+    <div class="table-responsive">
+
+        <table>
+
+            <thead>
+                <tr>
+                    <th>Grupo</th>
+                    <th>Contatos</th>
+                    <th>Com consentimento</th>
+                    <th>Ações</th>
+                </tr>
+            </thead>
+
+            <tbody>
+
+                {% for group in groups %}
+
+                    <tr>
+
+                        <td>
+
+                            <strong>
+                                {{ group.name }}
+                            </strong>
+
+                            {% if group.description %}
+
+                                <small class="table-secondary">
+                                    {{ group.description }}
+                                </small>
+
+                            {% endif %}
+
+                        </td>
+
+                        <td>{{ group.members }}</td>
+
+                        <td class="positive">
+                            {{ group.authorized }}
+                        </td>
+
+                        <td>
+
+                            <a class="table-link"
+                               href="{{ url_for(
+                                   'admin.group_detail',
+                                   group_id=group.id
+                               ) }}">
+
+                                Detalhes
+
+                            </a>
+
+                        </td>
+
+                    </tr>
+
+                {% else %}
+
+                    <tr>
+                        <td colspan="4" class="empty-state">
+                            Nenhum grupo encontrado.
+                        </td>
+                    </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+    {% include "components/pagination.html" %}
+
+</section>
+
+{% endblock %}
+

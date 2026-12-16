@@ -1,0 +1,163 @@
+
+{% extends "base.html" %}
+
+{% block title %}Adicionar contatos{% endblock %}
+
+{% block breadcrumb %}
+    Administração / Contatos / Grupos / Adicionar
+{% endblock %}
+
+{% block content %}
+
+<a class="back-link"
+   href="{{ url_for(
+       'admin.group_detail',
+       group_id=group.id
+   ) }}">
+
+    ← Voltar para o grupo
+
+</a>
+
+<div class="page-heading">
+
+    <h1>Adicionar contatos</h1>
+
+    <p>Grupo: {{ group.name }}</p>
+
+</div>
+
+<section class="panel">
+
+    <form method="get" class="filter-bar">
+
+        <div class="filter-field grow">
+
+            <label for="search">
+                Pesquisar contatos disponíveis
+            </label>
+
+            <input
+                id="search"
+                name="search"
+                value="{{ search }}"
+                class="form-control"
+                placeholder="Nome ou telefone">
+
+        </div>
+
+        <button class="btn btn-primary">
+            Pesquisar
+        </button>
+
+    </form>
+
+    <p class="muted help-text">
+
+        Selecione os contatos desta página e confirme
+        a inclusão antes de navegar para outra página.
+        Os contatos já vinculados não são exibidos.
+
+    </p>
+
+    <form method="post">
+
+        <input type="hidden"
+               name="csrf_token"
+               value="{{ csrf_token() }}">
+
+        <div class="table-responsive">
+
+            <table>
+
+                <thead>
+                    <tr>
+                        <th>Selecionar</th>
+                        <th>Nome</th>
+                        <th>Telefone</th>
+                        <th>Consentimento</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    {% for contact in contacts %}
+
+                        <tr>
+
+                            <td>
+
+                                <input
+                                    type="checkbox"
+                                    name="contact_id"
+                                    value="{{ contact.id }}"
+                                    aria-label="Selecionar contato {{ contact.id }}">
+
+                            </td>
+
+                            <td>
+                                {{ contact.name or "Sem nome" }}
+                            </td>
+
+                            <td>
+                                {{ contact.phone or contact.wa_id }}
+                            </td>
+
+                            <td>
+
+                                {% if contact.opt_in %}
+
+                                    <span class="status-label status-positive">
+                                        Autorizado
+                                    </span>
+
+                                {% else %}
+
+                                    <span class="status-label">
+                                        Não autorizado
+                                    </span>
+
+                                {% endif %}
+
+                            </td>
+
+                        </tr>
+
+                    {% else %}
+
+                        <tr>
+
+                            <td colspan="4" class="empty-state">
+                                Nenhum contato disponível.
+                            </td>
+
+                        </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+        {% if contacts %}
+
+            <div class="form-actions">
+
+                <button class="btn btn-primary">
+                    Adicionar selecionados
+                </button>
+
+            </div>
+
+        {% endif %}
+
+    </form>
+
+    {% include "components/pagination.html" %}
+
+</section>
+
+{% endblock %}
+

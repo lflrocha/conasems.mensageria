@@ -16,11 +16,35 @@
 
 </a>
 
-<div class="page-heading">
 
-    <h1>{{ contact.name or "Contato sem nome" }}</h1>
+<div class="page-heading heading-actions">
 
-    <p>Contato #{{ contact.id }}</p>
+    <div>
+
+        <h1>
+            {{ contact.name or "Contato sem nome" }}
+        </h1>
+
+        <p>Contato #{{ contact.id }}</p>
+
+    </div>
+
+    {% if has_permission(
+        current_user,
+        "contacts.manage"
+    ) %}
+
+        <a class="btn btn-outline"
+           href="{{ url_for(
+               'admin.contact_edit',
+               contact_id=contact.id
+           ) }}">
+
+            Editar contato
+
+        </a>
+
+    {% endif %}
 
 </div>
 
@@ -80,10 +104,51 @@
             <dt>Mensagens enviadas</dt>
             <dd>{{ counters.get("outbound", 0) }}</dd>
 
-            <dt>Mensagens recebidas</dt>
+
+	                <dt>Mensagens recebidas</dt>
             <dd>{{ counters.get("inbound", 0) }}</dd>
 
         </dl>
+
+        <div class="action-bar section-spacing">
+
+            {% if not contact.opt_in
+                and has_permission(
+                    current_user,
+                    "contacts.consent.grant"
+                ) %}
+
+                <a class="btn btn-primary"
+                   href="{{ url_for(
+                       'admin.contact_authorize',
+                       contact_id=contact.id
+                   ) }}">
+
+                    Registrar autorização
+
+                </a>
+
+            {% endif %}
+
+            {% if contact.opt_in
+                and has_permission(
+                    current_user,
+                    "contacts.consent.revoke"
+                ) %}
+
+                <a class="btn btn-danger-outline"
+                   href="{{ url_for(
+                       'admin.contact_revoke',
+                       contact_id=contact.id
+                   ) }}">
+
+                    Revogar autorização
+
+                </a>
+
+            {% endif %}
+
+        </div>
 
         <a href="{{ url_for(
             'admin.messages',
@@ -95,6 +160,9 @@
         </a>
 
     </section>
+
+
+
 
 </div>
 
@@ -212,6 +280,143 @@
     </div>
 
 </section>
+
+
+{% if has_permission(current_user, "groups.view") %}
+
+    <section class="panel section-spacing">
+
+        <h2>Grupos associados</h2>
+
+        <div class="group-tags">
+
+            {% for group in groups %}
+
+                <a class="group-tag"
+                   href="{{ url_for(
+                       'admin.group_detail',
+                       group_id=group.id
+                   ) }}">
+
+                    {{ group.name }}
+
+                </a>
+
+            {% else %}
+
+                <p class="muted">
+                    Este contato não pertence a nenhum grupo.
+                </p>
+
+            {% endfor %}
+
+        </div>
+
+    </section>
+
+{% endif %}
+
+{% if has_permission(current_user, "campaigns.view") %}
+
+    <section class="panel section-spacing">
+
+        <h2>Histórico de campanhas</h2>
+
+        <div class="table-responsive">
+
+            <table>
+
+                <thead>
+
+                    <tr>
+                        <th>Campanha</th>
+                        <th>Template</th>
+                        <th>Situação do envio</th>
+                        <th>Mensagem</th>
+                    </tr>
+
+                </thead>
+
+                <tbody>
+
+                    {% for campaign in campaigns %}
+
+                        <tr>
+
+                            <td>{{ campaign.name }}</td>
+
+                            <td>{{ campaign.template_name }}</td>
+
+                            <td>
+
+                                <span class="status-label
+                                    status-{{ campaign.recipient_status }}">
+
+                                    {{ status_labels.get(
+                                        campaign.recipient_status,
+                                        campaign.recipient_status
+                                    ) }}
+
+                                </span>
+
+                            </td>
+
+                            <td>
+
+                                {% if campaign.message_id
+                                    and has_permission(
+                                        current_user,
+                                        "messages.view"
+                                    ) %}
+
+                                    <a class="table-link"
+                                       href="{{ url_for(
+                                           'admin.message_detail',
+                                           message_id=campaign.message_id
+                                       ) }}">
+
+                                        Visualizar
+
+                                    </a>
+
+                                {% else %}
+
+                                    —
+
+                                {% endif %}
+
+                            </td>
+
+                        </tr>
+
+                    {% else %}
+
+                        <tr>
+
+                            <td colspan="4" class="empty-state">
+
+                                Nenhuma campanha associada.
+
+                            </td>
+
+                        </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+        <p class="muted help-text">
+            Exibindo até 100 campanhas recentes.
+        </p>
+
+    </section>
+
+{% endif %}
+
 
 {% endblock %}
 

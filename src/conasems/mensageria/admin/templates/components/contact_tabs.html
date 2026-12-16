@@ -1,0 +1,29 @@
+
+<nav class="section-tabs"
+     aria-label="Seções de contatos">
+
+    <a
+        href="{{ url_for('admin.contacts') }}"
+        class="{% if request.endpoint.startswith('admin.contact') %}active{% endif %}">
+
+        Contatos
+
+    </a>
+
+    {% if has_permission(
+        current_user,
+        "groups.view"
+    ) %}
+
+        <a
+            href="{{ url_for('admin.groups') }}"
+            class="{% if request.endpoint.startswith('admin.group') %}active{% endif %}">
+
+            Grupos
+
+        </a>
+
+    {% endif %}
+
+</nav>
+

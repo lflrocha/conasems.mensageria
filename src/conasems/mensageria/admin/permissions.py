@@ -48,7 +48,14 @@ ROLE_PERMISSIONS = {
         "finance.approve_budget",
         "finance.reconcile",
 
-        "occurrences.view"
+        "occurrences.view",
+        "groups.view",
+        "groups.manage",
+        "groups.delete"
+
+        "contacts.consent.grant",
+        "contacts.consent.revoke",
+
     },
 
     "operator": {
@@ -70,7 +77,11 @@ ROLE_PERMISSIONS = {
 
         "finance.view",
 
-        "occurrences.view"
+        "occurrences.view",
+        "groups.view",
+        "groups.manage"
+        "contacts.consent.revoke",
+
     },
 
     "viewer": {

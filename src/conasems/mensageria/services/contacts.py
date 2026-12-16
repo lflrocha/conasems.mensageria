@@ -9,6 +9,7 @@ from .identity import (
     resolve_contact,
     get_or_create_identity,
     register_alias,
+    brazilian_candidates,
 )
 
 from ..exceptions import (
@@ -77,30 +78,95 @@ class ContactService:
     @staticmethod
     def _upsert(conn, phone, name=None):
 
+        name = (name or "").strip() or None
+
+        if name and len(name) > 200:
+
+            raise MensageriaError(
+                "Nome excede 200 caracteres."
+            )
+
         existing_id = resolve_contact(
             conn,
             phone
         )
 
-        contact_id = get_or_create_identity(
-            conn,
-            identifier=phone,
-            name=name,
-            source="import"
-        )
+        candidates = set()
 
-        conn.execute("""
-            UPDATE contacts
-            SET
-                phone = ?,
-                updated_at = ?
-            WHERE id = ?
+        for identifier in brazilian_candidates(phone):
 
-        """, (
-            phone,
-            now(),
-            contact_id
-        ))
+            candidate_id = resolve_contact(
+                conn,
+                identifier
+            )
+
+            if candidate_id is not None:
+
+                candidates.add(candidate_id)
+
+        if candidates - {existing_id}:
+
+            raise MensageriaError(
+                "Possivel duplicidade de identidade. "
+                "Verifique os contatos existentes."
+            )
+
+        if existing_id is None:
+
+            contact_id = get_or_create_identity(
+                conn,
+                identifier=phone,
+                name=name,
+                source="import"
+            )
+
+        else:
+
+            contact_id = existing_id
+
+            conn.execute("""
+                UPDATE contacts
+
+                SET
+                    name = CASE
+
+                        WHEN name IS NULL
+                          OR TRIM(name) = ''
+
+                        THEN ?
+
+                        ELSE name
+
+                    END,
+
+                    phone = CASE
+
+                        WHEN phone IS NULL
+                          OR TRIM(phone) = ''
+
+                        THEN ?
+
+                        ELSE phone
+
+                    END,
+
+                    updated_at = ?
+
+                WHERE id = ?
+
+            """, (
+                name,
+                phone,
+                now(),
+                contact_id
+            ))
+
+            register_alias(
+                conn,
+                contact_id,
+                phone,
+                source="import"
+            )
 
         row = conn.execute("""
             SELECT *

@@ -184,6 +184,50 @@ def register_contacts(bp):
 
             """, (contact_id,)).fetchall()
 
+
+            groups = conn.execute("""
+                SELECT
+                    g.id,
+                    g.name,
+                    m.created_at AS membership_at
+
+                FROM contact_group_members m
+
+                JOIN contact_groups g
+                    ON g.id = m.group_id
+
+                WHERE m.contact_id = ?
+
+                ORDER BY g.name
+
+            """, (contact_id,)).fetchall()
+
+            campaigns = conn.execute("""
+                SELECT
+
+                    c.id,
+                    c.name,
+                    c.template_name,
+                    c.created_at,
+
+                    r.status AS recipient_status,
+
+                    r.message_id
+
+                FROM campaign_recipients r
+
+                JOIN campaigns c
+                    ON c.id = r.campaign_id
+
+                WHERE r.contact_id = ?
+
+                ORDER BY c.id DESC
+
+                LIMIT 100
+
+            """, (contact_id,)).fetchall()
+
+
             return render_template(
                 "contacts/detail.html",
                 contact=dict(contact),
@@ -194,6 +238,14 @@ def register_contacts(bp):
                 consents=[
                     dict(row)
                     for row in consents
+                ],
+                groups=[
+                    dict(row)
+                    for row in groups
+                ],
+                campaigns=[
+                    dict(row)
+                    for row in campaigns
                 ],
                 counters={
                     row["direction"]: row["total"]

@@ -95,10 +95,16 @@
 
             {% if endpoint %}
 
-                {% set active =
-                    request.endpoint
-                    and request.endpoint.startswith(prefix)
-                %}
+		{% set active =
+		    request.endpoint
+		    and (
+		        request.endpoint.startswith(prefix)
+		        or (
+		            endpoint == "admin.contacts"
+		            and request.endpoint.startswith("admin.group")
+		        )
+		    )
+		%}
 
                 <a
                     href="{{ url_for(endpoint) }}"

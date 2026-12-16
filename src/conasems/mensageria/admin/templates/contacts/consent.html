@@ -1,0 +1,152 @@
+
+{% extends "base.html" %}
+
+{% block title %}
+
+    {{ "Registrar autorização"
+       if authorized else "Revogar autorização" }}
+
+{% endblock %}
+
+{% block breadcrumb %}
+    Administração / Contatos / Consentimento
+{% endblock %}
+
+{% block content %}
+
+<a class="back-link"
+   href="{{ url_for(
+       'admin.contact_detail',
+       contact_id=contact.id
+   ) }}">
+
+    ← Voltar para o contato
+
+</a>
+
+<div class="page-heading">
+
+    <h1>
+
+        {{ "Registrar autorização"
+           if authorized else "Revogar autorização" }}
+
+    </h1>
+
+    <p>
+        {{ contact.name or contact.phone or contact.wa_id }}
+    </p>
+
+</div>
+
+<section class="panel form-panel">
+
+    {% if authorized %}
+
+        <div class="alert alert-warning">
+
+            Registre a autorização somente quando houver
+            evidência de que o contato concordou em
+            receber mensagens do Conasems.
+
+        </div>
+
+    {% else %}
+
+        <div class="alert alert-warning">
+
+            A revogação impedirá novos disparos
+            autorizados pela plataforma para este contato.
+
+        </div>
+
+    {% endif %}
+
+    <form method="post">
+
+        <input type="hidden"
+               name="csrf_token"
+               value="{{ csrf_token() }}">
+
+        <div class="form-group">
+
+            <label for="source">
+                Origem *
+            </label>
+
+            <input
+                id="source"
+                name="source"
+                class="form-control"
+                value="{{ values.source }}"
+                maxlength="200"
+                required
+                placeholder="Ex.: formulário de inscrição">
+
+        </div>
+
+        <div class="form-group">
+
+            <label for="evidence">
+
+                {{ "Evidência da autorização"
+                   if authorized else "Motivo ou evidência da revogação" }} *
+
+            </label>
+
+            <textarea
+                id="evidence"
+                name="evidence"
+                class="form-control"
+                rows="5"
+                maxlength="2000"
+                required>{{ values.evidence }}</textarea>
+
+        </div>
+
+        <div class="form-group">
+
+            <label class="checkbox-label">
+
+                <input
+                    type="checkbox"
+                    name="confirm"
+                    value="yes"
+                    required>
+
+                Confirmo que as informações
+                registradas são verdadeiras.
+
+            </label>
+
+        </div>
+
+        <div class="form-actions">
+
+            <a class="btn btn-outline"
+               href="{{ url_for(
+                   'admin.contact_detail',
+                   contact_id=contact.id
+               ) }}">
+
+                Cancelar
+
+            </a>
+
+            <button class="btn
+                {{ 'btn-primary'
+                   if authorized else 'btn-danger' }}">
+
+                {{ "Registrar autorização"
+                   if authorized else "Revogar autorização" }}
+
+            </button>
+
+        </div>
+
+    </form>
+
+</section>
+
+{% endblock %}
+

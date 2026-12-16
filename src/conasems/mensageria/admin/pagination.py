@@ -24,7 +24,7 @@ def get_pagination(default=25, maximum=100):
     return page, per_page
 
 
-def pagination_data(total, page, per_page):
+def pagination_data(total, page, per_page, **route_params):
 
     pages = max(
         1,
@@ -36,6 +36,9 @@ def pagination_data(total, page, per_page):
     def page_url(number):
 
         params = dict(arguments)
+
+        params.update(route_params)
+
         params["page"] = number
 
         return url_for(

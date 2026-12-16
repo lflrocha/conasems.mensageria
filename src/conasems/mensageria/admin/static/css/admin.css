@@ -1207,3 +1207,157 @@ select.form-control {
 
 }
 
+
+
+/* =========================================
+   Grupos e formularios administrativos
+   ========================================= */
+
+.heading-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 20px;
+}
+
+.action-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.section-tabs {
+    display: flex;
+    gap: 24px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 24px;
+}
+
+.section-tabs a {
+    display: inline-block;
+    padding: 12px 5px;
+    color: var(--muted);
+    font-size: 14px;
+    font-weight: 500;
+    border-bottom: 3px solid transparent;
+}
+
+.section-tabs a.active {
+    color: var(--brand-blue);
+    border-bottom-color: var(--brand-blue);
+    font-weight: 600;
+}
+
+.section-tabs a:hover {
+    color: var(--brand-blue);
+}
+
+.form-panel {
+    max-width: 760px;
+}
+
+textarea.form-control {
+    font: inherit;
+    resize: vertical;
+    min-height: 100px;
+}
+
+.form-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 24px;
+}
+
+.btn-danger {
+    background: var(--danger);
+    color: white;
+}
+
+.btn-danger-outline {
+    color: var(--danger);
+    background: white;
+    border-color: #deb6b6;
+}
+
+.btn-danger-outline:hover {
+    background: #fff0f0;
+}
+
+.checkbox-label {
+    display: flex !important;
+    align-items: center;
+    gap: 10px;
+}
+
+input[type="checkbox"] {
+    width: 18px;
+    height: 18px;
+    accent-color: var(--brand-blue);
+}
+
+.group-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.group-tag {
+    display: inline-flex;
+    align-items: center;
+    padding: 8px 14px;
+    background: #e8e9f6;
+    border: 1px solid #d8daeb;
+    border-radius: 6px;
+    color: var(--brand-blue);
+    font-size: 12px;
+    font-weight: 500;
+}
+
+.group-tag:hover {
+    background: #dcdff0;
+}
+
+@media (max-width: 760px) {
+
+    .heading-actions {
+        align-items: flex-start;
+    }
+
+    .action-bar {
+        width: 100%;
+    }
+
+    .action-bar .btn {
+        flex: 1;
+    }
+
+    .form-actions .btn {
+        flex: 1;
+    }
+
+}
+
+
+/* Formularios de contatos */
+
+.alert-info {
+    background: #e8e9f6;
+    border-left-color: var(--brand-blue);
+    color: var(--brand-blue);
+}
+
+.form-control[readonly] {
+    background: #f1f2f5;
+    color: var(--muted);
+    cursor: default;
+}
+
+.alert-success {
+    background: #e8f4e9;
+    border-left-color: var(--brand-green);
+    color: var(--brand-green-dark);
+}

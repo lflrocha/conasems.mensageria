@@ -7,7 +7,11 @@ from zoneinfo import ZoneInfo
 from .views.contacts import register_contacts
 from .views.templates import register_templates
 from .views.messages import register_messages
+from .views.groups import register_groups
 
+from .views.contact_management import (
+    register_contact_management
+)
 
 from datetime import timedelta
 
@@ -256,8 +260,11 @@ def init_admin(app):
     register_dashboard(bp)
 
     register_contacts(bp)
+    register_contact_management(bp)
+    register_groups(bp)
     register_templates(bp)
     register_messages(bp)
+
 
     bp.add_app_template_filter(
         local_datetime,

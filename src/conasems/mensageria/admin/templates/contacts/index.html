@@ -9,16 +9,39 @@
 
 {% block content %}
 
-<div class="page-heading">
 
-    <h1>Contatos</h1>
 
-    <p>
-        Consulte os contatos cadastrados e seus
-        consentimentos para recebimento de mensagens.
-    </p>
+<div class="page-heading heading-actions">
+
+    <div>
+
+        <h1>Contatos</h1>
+
+        <p>
+            Consulte os contatos cadastrados e seus
+            consentimentos para recebimento de mensagens.
+        </p>
+
+    </div>
+
+    {% if has_permission(
+        current_user,
+        "contacts.manage"
+    ) %}
+
+        <a class="btn btn-primary"
+           href="{{ url_for('admin.contact_create') }}">
+
+            + Novo contato
+
+        </a>
+
+    {% endif %}
 
 </div>
+
+
+{% include "components/contact_tabs.html" %}
 
 <div class="metrics-grid">
 
