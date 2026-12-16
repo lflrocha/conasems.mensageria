@@ -26,17 +26,29 @@
 
         <aside class="sidebar">
 
-            <div class="sidebar-brand">
+<div class="sidebar-brand">
 
-                <span class="brand-wordmark">
-                    CONASEMS
-                </span>
+    <a href="{{ url_for('admin.dashboard') }}"
+       aria-label="Conasems Mensageria">
 
-                <span class="product-name">
-                    Mensageria
-                </span>
+        <img
+            src="{{ url_for('admin.static',
+                            filename='images/conasems-horizontal-negativo.png') }}"
+            alt="Conasems"
+            class="brand-logo">
 
-            </div>
+    </a>
+
+    <span class="product-name">
+        Mensageria
+    </span>
+
+</div>
+
+
+
+
+
 
             <nav aria-label="Menu principal">
 

@@ -737,3 +737,79 @@ td {
 
 }
 
+
+/* =========================================
+   Marca institucional CONASEMS
+   Brandbook 2026
+   ========================================= */
+
+:root {
+    --sidebar-width: 330px;
+}
+
+.brand-logo {
+    display: block;
+    width: 280px;
+    height: auto;
+    object-fit: contain;
+}
+
+.login-logo {
+    position: absolute;
+    top: 48px;
+    left: 48px;
+    right: 24px;
+    z-index: 2;
+}
+
+.sidebar-brand {
+    padding: 30px 25px 24px;
+}
+
+.sidebar-brand .product-name {
+    margin-top: 14px;
+    font-size: 19px;
+    font-weight: 400;
+    letter-spacing: .5px;
+    color: #ffffff;
+}
+
+@media (max-width: 900px) {
+
+    .login-layout {
+        grid-template-columns: 1fr;
+    }
+
+    .login-brand {
+        min-height: 260px;
+        padding: 24px;
+    }
+
+    .login-logo {
+        position: static;
+        margin-bottom: 32px;
+    }
+
+    .login-presentation {
+        padding-bottom: 15px;
+    }
+
+    .brand-slogan {
+        display: none;
+    }
+
+    .brand-logo {
+        max-width: 100%;
+    }
+
+    .admin-layout {
+        grid-template-columns: 1fr;
+    }
+
+    .sidebar {
+        position: relative;
+        height: auto;
+    }
+
+}
+
