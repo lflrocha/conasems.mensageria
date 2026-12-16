@@ -9,6 +9,7 @@ from .views.templates import register_templates
 from .views.messages import register_messages
 from .views.groups import register_groups
 from .views.campaigns import register_campaigns
+from .views.campaign_import import register_campaign_import
 
 from .views.contact_management import (
     register_contact_management
@@ -266,6 +267,7 @@ def init_admin(app):
     register_templates(bp)
     register_messages(bp)
     register_campaigns(bp)
+    register_campaign_import(bp)
 
     bp.add_app_template_filter(
         local_datetime,

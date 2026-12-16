@@ -1556,3 +1556,78 @@ input[type="checkbox"] {
 
 }
 
+
+
+/* =========================================
+   Importacao de destinatarios
+   ========================================= */
+
+.upload-area {
+    border: 2px dashed #b6bfd5;
+    background: #f8f9fc;
+    border-radius: 10px;
+    padding: 38px 24px;
+    text-align: center;
+    color: var(--brand-blue);
+}
+
+.upload-area h3 {
+    font-size: 18px;
+    margin: 12px 0 6px;
+}
+
+.upload-area label {
+    display: block;
+    font-size: 13px;
+    margin-top: 24px;
+    margin-bottom: 10px;
+}
+
+.upload-area input[type="file"] {
+    max-width: 100%;
+    font-size: 13px;
+    color: var(--muted);
+}
+
+.upload-area input::file-selector-button {
+    background: var(--brand-blue);
+    color: white;
+    border: 0;
+    border-radius: 6px;
+    padding: 12px 18px;
+    margin-right: 12px;
+    font: inherit;
+    cursor: pointer;
+}
+
+.mapping-field {
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 18px;
+    margin: 20px 0;
+    min-width: 0;
+}
+
+.mapping-field legend {
+    color: var(--brand-blue);
+    font-weight: 600;
+    font-size: 14px;
+    padding: 0 8px;
+}
+
+.mapping-field .form-group:last-child {
+    margin-bottom: 0;
+}
+
+@media (max-width: 760px) {
+
+    .upload-area {
+        padding: 24px 12px;
+    }
+
+    .mapping-field {
+        padding: 12px;
+    }
+
+}
+

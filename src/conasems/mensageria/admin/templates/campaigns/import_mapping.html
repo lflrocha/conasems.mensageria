@@ -1,0 +1,375 @@
+
+{% extends "base.html" %}
+
+{% block title %}Configurar variáveis{% endblock %}
+
+{% block breadcrumb %}
+    Administração / Campanhas / Variáveis
+{% endblock %}
+
+{% block content %}
+
+<div class="page-heading">
+
+    <h1>Configurar variáveis</h1>
+
+    <p>{{ campaign.name }}</p>
+
+</div>
+
+{% set current_step = 3 %}
+{% include "components/campaign_steps.html" %}
+
+<section class="panel section-spacing">
+
+    <h2>Arquivo carregado</h2>
+
+    <p>
+        <strong>{{ info.total }}</strong>
+        registros identificados no CSV.
+    </p>
+
+    <div class="group-tags">
+
+        {% for field in info.fields %}
+
+            <span class="group-tag">{{ field }}</span>
+
+        {% endfor %}
+
+    </div>
+
+    <h3 class="subsection-heading">
+        Amostra dos registros
+    </h3>
+
+    <div class="table-responsive">
+
+        <table>
+
+            <thead>
+                <tr>
+
+                    {% for field in info.fields %}
+
+                        <th>{{ field }}</th>
+
+                    {% endfor %}
+
+                </tr>
+            </thead>
+
+            <tbody>
+
+                {% for row in info.preview %}
+
+                    <tr>
+
+                        {% for field in info.fields %}
+
+                            <td class="break-text">
+                                {{ row.get(field, "") }}
+                            </td>
+
+                        {% endfor %}
+
+                    </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+</section>
+
+<form method="post">
+
+    <input type="hidden"
+           name="csrf_token"
+           value="{{ csrf_token() }}">
+
+    <div class="dashboard-grid">
+
+        <section class="panel">
+
+            <h2>Mapeamento de parâmetros</h2>
+
+            {% for number in template.positions %}
+
+                <fieldset class="mapping-field">
+
+                    <legend>
+
+                        Variável
+                        {{ "{{" ~ number ~ "}}" }}
+
+                    </legend>
+
+                    <div class="form-group">
+
+                        <label for="mode_{{ number }}">
+                            Origem do conteúdo
+                        </label>
+
+                        <select
+                            id="mode_{{ number }}"
+                            name="mode_{{ number }}"
+                            class="form-control">
+
+                            <option value="column"
+                                {% if values.get(
+                                    "mode_" ~ number
+                                ) != "fixed" %}selected{% endif %}>
+
+                                Coluna do CSV
+
+                            </option>
+
+                            <option value="fixed"
+                                {% if values.get(
+                                    "mode_" ~ number
+                                ) == "fixed" %}selected{% endif %}>
+
+                                Valor fixo
+
+                            </option>
+
+                        </select>
+
+                    </div>
+
+                    <div class="form-group">
+
+                        <label for="column_{{ number }}">
+                            Coluna do CSV
+                        </label>
+
+                        <select
+                            id="column_{{ number }}"
+                            name="column_{{ number }}"
+                            class="form-control">
+
+                            <option value="">
+                                Selecione uma coluna
+                            </option>
+
+                            {% for field in info.fields %}
+
+                                <option value="{{ field }}"
+                                    {% if values.get(
+                                        "column_" ~ number
+                                    ) == field %}selected{% endif %}>
+
+                                    {{ field }}
+
+                                </option>
+
+                            {% endfor %}
+
+                        </select>
+
+                    </div>
+
+                    <div class="form-group">
+
+                        <label for="fixed_{{ number }}">
+                            Valor fixo
+                        </label>
+
+                        <input
+                            id="fixed_{{ number }}"
+                            name="fixed_{{ number }}"
+                            class="form-control"
+                            maxlength="1000"
+                            value="{{ values.get(
+                                'fixed_' ~ number, ''
+                            ) }}">
+
+                    </div>
+
+                </fieldset>
+
+            {% else %}
+
+                <p class="muted">
+                    Este template não possui
+                    variáveis de personalização.
+                </p>
+
+            {% endfor %}
+
+        </section>
+
+        <section class="panel">
+
+            <h2>Conteúdo do template</h2>
+
+            <div class="message-preview">
+
+                <div class="message-preview-header">
+
+                    <img src="{{ url_for(
+                        'admin.static',
+                        filename='images/conasems-horizontal-negativo.png'
+                    ) }}"
+                    alt="Conasems"
+                    class="preview-logo">
+
+                </div>
+
+                <div class="message-preview-content">
+
+                    <article class="message-bubble">
+
+                        <div class="message-text">{{ template.body }}</div>
+
+                    </article>
+
+                </div>
+
+            </div>
+
+            <p class="muted help-text">
+
+                Associe cada variável à coluna
+                correspondente ou informe um valor fixo
+                para todos os destinatários.
+
+            </p>
+
+        </section>
+
+    </div>
+
+    <section class="panel section-spacing">
+
+        <h2>Organização dos contatos</h2>
+
+        <div class="form-group">
+
+            <label for="group_mode">
+                Vinculação a grupos
+            </label>
+
+            <select id="group_mode"
+                    name="group_mode"
+                    class="form-control">
+
+                <option value="none">
+                    Vincular somente à campanha
+                </option>
+
+                {% if has_permission(
+                    current_user, "groups.manage"
+                ) %}
+
+                    <option value="existing"
+                        {% if values.get("group_mode")
+                            == "existing" %}selected{% endif %}>
+
+                        Adicionar a grupo existente
+
+                    </option>
+
+                    <option value="new"
+                        {% if values.get("group_mode")
+                            == "new" %}selected{% endif %}>
+
+                        Criar um novo grupo
+
+                    </option>
+
+                {% endif %}
+
+            </select>
+
+        </div>
+
+        {% if has_permission(
+            current_user, "groups.manage"
+        ) %}
+
+            <div class="form-group">
+
+                <label for="group_id">
+                    Grupo existente
+                </label>
+
+                <select id="group_id"
+                        name="group_id"
+                        class="form-control">
+
+                    <option value="">
+                        Selecione um grupo
+                    </option>
+
+                    {% for group in groups %}
+
+                        <option value="{{ group.id }}"
+                            {% if values.get("group_id")
+                                == group.id|string %}selected{% endif %}>
+
+                            {{ group.name }}
+
+                        </option>
+
+                    {% endfor %}
+
+                </select>
+
+            </div>
+
+            <div class="form-group">
+
+                <label for="new_group_name">
+                    Nome do novo grupo
+                </label>
+
+                <input id="new_group_name"
+                       name="new_group_name"
+                       class="form-control"
+                       maxlength="150"
+                       value="{{ values.get(
+                           'new_group_name', ''
+                       ) }}">
+
+            </div>
+
+        {% endif %}
+
+        <p class="muted help-text">
+
+            A vinculação a grupos não altera
+            as autorizações dos contatos.
+
+        </p>
+
+    </section>
+
+    <div class="form-actions">
+
+        <a class="btn btn-outline"
+           href="{{ url_for(
+               'admin.campaign_import_upload',
+               campaign_id=campaign.id
+           ) }}">
+
+            Substituir arquivo
+
+        </a>
+
+        <button class="btn btn-primary">
+
+            Validar importação
+
+        </button>
+
+    </div>
+
+</form>
+
+{% endblock %}
+

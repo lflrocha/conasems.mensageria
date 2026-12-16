@@ -159,9 +159,41 @@
 
         {% if campaign.status == "draft" %}
 
+
+
             <h2>Preparação da campanha</h2>
 
+            {% if has_permission(
+                current_user,
+                "campaigns.import"
+            ) %}
+
+                <div class="action-bar section-spacing">
+
+                    <a class="btn btn-primary"
+                       href="{{ url_for(
+                           'admin.campaign_import_upload',
+                           campaign_id=campaign.id
+                       ) }}">
+
+                        {% if total %}
+
+                            Importar mais destinatários
+
+                        {% else %}
+
+                            Importar destinatários
+
+                        {% endif %}
+
+                    </a>
+
+                </div>
+
+            {% endif %}
+
             <div class="campaign-checklist">
+
 
                 <div class="checklist-item">
 

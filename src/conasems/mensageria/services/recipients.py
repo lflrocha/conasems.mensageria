@@ -1,4 +1,4 @@
-
+import hashlib
 import csv
 import json
 
@@ -19,6 +19,8 @@ from .identity import (
 )
 
 from .template_variables import TemplateVariables
+from .admin_users import AdminUserService
+from .groups import GroupService
 
 
 class RecipientService:
@@ -182,7 +184,12 @@ class RecipientService:
         campaign_id,
         filename,
         mappings,
-        dry_run=False
+        dry_run=False,
+        actor=None,
+        group_id=None,
+        new_group_name=None,
+        expected_report=None,
+        expected_template_fingerprint=None
     ):
 
         result = {
@@ -191,6 +198,9 @@ class RecipientService:
             "inserted": 0,
             "updated": 0,
             "new_contacts": 0,
+            "existing_contacts": 0,
+            "group_id": None,
+            "group_added": 0,
             "duplicates": 0,
             "invalid": 0,
             "eligible": 0,
@@ -222,9 +232,42 @@ class RecipientService:
                 campaign
             )
 
+            if template["status"] != "APPROVED":
+
+                raise MensageriaError(
+                    "O template nao esta aprovado."
+                )
+
+
+
+            if expected_template_fingerprint is not None:
+
+                payload = {
+                    "name": template["name"],
+                    "language": template["language"],
+                    "category": template["category"],
+                    "status": template["status"],
+                    "components": template["components"]
+                }
+
+                fingerprint = hashlib.sha256(
+                    json.dumps(
+                        payload,
+                        sort_keys=True,
+                        ensure_ascii=False
+                    ).encode("utf-8")
+                ).hexdigest()
+
+                if fingerprint != expected_template_fingerprint:
+
+                    raise MensageriaError(
+                        "Template modificado desde a validacao."
+                    )
+
             variables = TemplateVariables(template)
 
             if len(mappings) != variables.count:
+
 
                 raise MensageriaError(
                     f"O template exige {variables.count} "
@@ -303,28 +346,72 @@ class RecipientService:
 
                         result["invalid"] += 1
 
-                        result["errors"].append({
-                            "line": reader.line_num,
-                            "error": str(exc)
-                        })
+                        if len(result["errors"]) < 200:
+
+                            result["errors"].append({
+                                "line": reader.line_num,
+                                "error": str(exc)
+                            })
 
                         continue
 
-                    existing_id = resolve_contact(
-                        conn,
-                        phone
-                    )
 
-                    if existing_id in seen:
 
-                        result["duplicates"] += 1
+                    conn.execute("SAVEPOINT import_contact")
+
+                    try:
+
+                        existing_id = resolve_contact(
+                            conn,
+                            phone
+                        )
+
+                        if existing_id in seen:
+
+                            conn.execute(
+                                "RELEASE import_contact"
+                            )
+
+                            result["duplicates"] += 1
+                            continue
+
+                        saved = ContactService._upsert(
+                            conn,
+                            phone,
+                            name
+                        )
+
+                    except (
+                        InvalidPhoneError,
+                        MensageriaError
+                    ) as exc:
+
+                        conn.execute(
+                            "ROLLBACK TO import_contact"
+                        )
+
+                        conn.execute(
+                            "RELEASE import_contact"
+                        )
+
+                        result["invalid"] += 1
+
+                        if len(result["errors"]) < 200:
+
+                            result["errors"].append({
+                                "line": reader.line_num,
+                                "error": str(exc)
+                            })
+
                         continue
 
-                    saved = ContactService._upsert(
-                        conn,
-                        phone,
-                        name
-                    )
+                    else:
+
+                        conn.execute(
+                            "RELEASE import_contact"
+                        )
+
+
 
                     contact = saved["contact"]
                     contact_id = contact["id"]
@@ -334,9 +421,12 @@ class RecipientService:
                     if saved["created"]:
 
                         result["new_contacts"] += 1
+                    else:
+
+                        result["existing_contacts"] += 1
 
                     existing = conn.execute("""
-                        SELECT id, status
+                        SELECT id, status, attempts, message_id
                         FROM campaign_recipients
                         WHERE campaign_id = ?
                           AND contact_id = ?
@@ -345,11 +435,11 @@ class RecipientService:
                         contact_id
                     )).fetchone()
 
-                    if (
-                        existing
-                        and existing["status"] != "pending"
+                    if existing and (
+                        existing["status"] != "pending"
+                        or existing["attempts"] != 0
+                        or existing["message_id"] is not None
                     ):
-
                         raise MensageriaError(
                             "Destinatario fora do estado pending."
                         )
@@ -428,6 +518,169 @@ class RecipientService:
                 campaign_id
             ))
 
+
+            if group_id is not None and new_group_name:
+
+                raise MensageriaError(
+                    "Selecione um grupo existente "
+                    "ou informe um novo grupo."
+                )
+
+            if group_id is not None or new_group_name:
+
+                if not actor:
+
+                    raise MensageriaError(
+                        "Informe o operador responsavel."
+                    )
+
+                if not seen:
+
+                    raise MensageriaError(
+                        "Nenhum contato valido para "
+                        "associar ao grupo."
+                    )
+
+                if new_group_name:
+
+                    name, description = (
+                        GroupService.validate(
+                            new_group_name,
+                            ""
+                        )
+                    )
+
+                    exists = conn.execute("""
+                        SELECT id
+                        FROM contact_groups
+                        WHERE name = ?
+                    """, (name,)).fetchone()
+
+                    if exists:
+
+                        raise MensageriaError(
+                            "Ja existe um grupo "
+                            "com esse nome."
+                        )
+
+                    timestamp = now()
+
+                    cursor = conn.execute("""
+                        INSERT INTO contact_groups (
+                            name,
+                            description,
+                            created_by,
+                            created_at,
+                            updated_at
+                        )
+                        VALUES (?, ?, ?, ?, ?)
+                    """, (
+                        name,
+                        description,
+                        actor["username"],
+                        timestamp,
+                        timestamp
+                    ))
+
+                    group_id = cursor.lastrowid
+
+                    GroupService._audit(
+                        conn,
+                        actor,
+                        "group.create",
+                        {
+                            "group_id": group_id,
+                            "campaign_id": campaign_id
+                        }
+                    )
+
+                else:
+
+                    GroupService._get(
+                        conn,
+                        group_id
+                    )
+
+                added = 0
+                timestamp = now()
+
+                for contact_id in sorted(seen):
+
+                    cursor = conn.execute("""
+                        INSERT INTO contact_group_members (
+                            group_id,
+                            contact_id,
+                            added_by,
+                            created_at
+                        )
+                        VALUES (?, ?, ?, ?)
+
+                        ON CONFLICT(
+                            group_id,
+                            contact_id
+                        )
+                        DO NOTHING
+                    """, (
+                        group_id,
+                        contact_id,
+                        actor["username"],
+                        timestamp
+                    ))
+
+                    added += cursor.rowcount
+
+                result["group_id"] = group_id
+                result["group_added"] = added
+
+            comparison_fields = (
+                "total",
+                "inserted",
+                "updated",
+                "new_contacts",
+                "existing_contacts",
+                "duplicates",
+                "invalid",
+                "eligible",
+                "without_consent",
+                "identity_conflict",
+                "possible_duplicate",
+                "missing_phone",
+                "invalid_phone",
+                "group_added"
+            )
+
+            if expected_report is not None:
+
+                if any(
+                    result[key]
+                    != expected_report.get(key)
+
+                    for key in comparison_fields
+                ):
+
+                    raise MensageriaError(
+                        "Os dados mudaram desde a "
+                        "pre-validacao. Valide novamente."
+                    )
+
+            if actor and not dry_run:
+
+                AdminUserService.audit(
+                    conn,
+                    action="campaign.import_recipients",
+                    outcome="success",
+                    user_id=actor["id"],
+                    username=actor["username"],
+                    details={
+                        "campaign_id": campaign_id,
+                        "group_id": result["group_id"],
+                        **{
+                            key: result[key]
+                            for key in comparison_fields
+                        }
+                    }
+                )
+
             if dry_run:
 
                 conn.rollback()
@@ -437,6 +690,8 @@ class RecipientService:
                 conn.commit()
 
             return result
+
+
 
         except Exception:
 
@@ -687,4 +942,3 @@ class RecipientService:
         finally:
 
             conn.close()
-

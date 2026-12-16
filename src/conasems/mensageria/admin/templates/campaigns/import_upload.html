@@ -1,0 +1,142 @@
+
+{% extends "base.html" %}
+
+{% block title %}Importar destinatários{% endblock %}
+
+{% block breadcrumb %}
+    Administração / Campanhas / Importar
+{% endblock %}
+
+{% block content %}
+
+<a class="back-link"
+   href="{{ url_for(
+       'admin.campaign_detail',
+       campaign_id=campaign.id
+   ) }}">
+    ← Voltar para a campanha
+</a>
+
+<div class="page-heading">
+    <h1>Importar destinatários</h1>
+    <p>{{ campaign.name }}</p>
+</div>
+
+{% set current_step = 2 %}
+{% include "components/campaign_steps.html" %}
+
+<section class="panel">
+
+    <h2>Arquivo de destinatários</h2>
+
+    <form method="post"
+          enctype="multipart/form-data">
+
+        <input type="hidden"
+               name="csrf_token"
+               value="{{ csrf_token() }}">
+
+        <div class="upload-area">
+
+            <svg width="48" height="48"
+                 viewBox="0 0 24 24"
+                 fill="none"
+                 stroke="currentColor"
+                 stroke-width="1.5"
+                 aria-hidden="true">
+
+                <path d="M12 16V3m-5 5 5-5 5 5"/>
+                <path d="M4 16v4h16v-4"/>
+
+            </svg>
+
+            <h3>Selecione o arquivo CSV</h3>
+
+            <p class="muted">
+                Até 50 MiB e 250 mil registros.
+            </p>
+
+            <label for="csv">
+                Arquivo de destinatários
+            </label>
+
+            <input type="file"
+                   id="csv"
+                   name="csv"
+                   accept=".csv,text/csv"
+                   required>
+
+        </div>
+
+        <h2 class="subsection-heading">
+            Estrutura do arquivo
+        </h2>
+
+        <p>
+            O arquivo deve conter a coluna
+            <strong>telefone</strong>.
+            A coluna <strong>nome</strong> é opcional.
+        </p>
+
+        <p>
+            Outras colunas poderão ser utilizadas
+            na personalização das mensagens.
+        </p>
+
+        <pre class="code-preview">nome;telefone;curso
+Maria da Silva;61999999999;Insulinoterapia
+João Santos;61988888888;Insulinoterapia</pre>
+
+        <dl class="detail-list">
+
+            <dt>Template</dt>
+            <dd>{{ template.template }}</dd>
+
+            <dt>Categoria</dt>
+            <dd>
+                {{ category_labels.get(
+                    template.category,
+                    template.category
+                ) }}
+            </dd>
+
+            <dt>Variáveis</dt>
+            <dd>{{ template.variables }}</dd>
+
+        </dl>
+
+        <div class="alert alert-info">
+
+            Os contatos ainda não cadastrados
+            serão incluídos automaticamente.
+
+            A importação não concede consentimento
+            para recebimento de mensagens.
+
+        </div>
+
+        <div class="form-actions">
+
+            <a class="btn btn-outline"
+               href="{{ url_for(
+                   'admin.campaign_detail',
+                   campaign_id=campaign.id
+               ) }}">
+                Voltar
+            </a>
+
+            <button class="btn btn-primary"
+                    type="submit">
+
+                Carregar arquivo e continuar
+
+            </button>
+
+        </div>
+
+    </form>
+
+</section>
+
+{% endblock %}
+

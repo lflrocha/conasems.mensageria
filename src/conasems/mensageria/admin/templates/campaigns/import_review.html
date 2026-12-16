@@ -1,0 +1,303 @@
+
+{% extends "base.html" %}
+
+{% block title %}Revisar importação{% endblock %}
+
+{% block breadcrumb %}
+    Administração / Campanhas / Revisão
+{% endblock %}
+
+{% block content %}
+
+<div class="page-heading">
+
+    <h1>Revisar importação</h1>
+
+    <p>{{ campaign.name }}</p>
+
+</div>
+
+{% set current_step = 4 %}
+{% include "components/campaign_steps.html" %}
+
+<div class="metrics-grid">
+
+    {% for label, value in [
+        ("Registros no CSV", report.total),
+        ("Novos contatos", report.new_contacts),
+        ("Contatos existentes", report.existing_contacts),
+        ("Elegíveis para envio", report.eligible)
+    ] %}
+
+        <article class="metric-card">
+
+            <span class="metric-label">
+                {{ label }}
+            </span>
+
+            <strong class="metric-value">
+                {{ value }}
+            </strong>
+
+        </article>
+
+    {% endfor %}
+
+</div>
+
+<div class="dashboard-grid">
+
+    <section class="panel">
+
+        <h2>Resultado da importação</h2>
+
+        <dl class="detail-list">
+
+            <dt>Novos destinatários</dt>
+            <dd>{{ report.inserted }}</dd>
+
+            <dt>Destinatários atualizados</dt>
+            <dd>{{ report.updated }}</dd>
+
+            <dt>Duplicados no CSV</dt>
+            <dd>{{ report.duplicates }}</dd>
+
+            <dt>Registros inválidos</dt>
+            <dd>{{ report.invalid }}</dd>
+
+            <dt>Sem consentimento</dt>
+            <dd>{{ report.without_consent }}</dd>
+
+            <dt>Conflitos de identidade</dt>
+            <dd>{{ report.identity_conflict }}</dd>
+
+            <dt>Possíveis duplicidades</dt>
+            <dd>{{ report.possible_duplicate }}</dd>
+
+            <dt>Telefone ausente</dt>
+            <dd>{{ report.missing_phone }}</dd>
+
+            <dt>Telefone inválido</dt>
+            <dd>{{ report.invalid_phone }}</dd>
+
+            <dt>Novos vínculos com grupo</dt>
+            <dd>{{ report.group_added }}</dd>
+
+        </dl>
+
+        <p class="muted help-text">
+
+            Os indicadores de elegibilidade
+            referem-se aos destinatários desta importação,
+            não ao total acumulado da campanha.
+
+        </p>
+
+    </section>
+
+    <section class="panel">
+
+        <h2>Pré-visualização da mensagem</h2>
+
+        {% if preview %}
+
+            <div class="message-preview">
+
+                <div class="message-preview-header">
+
+                    <img src="{{ url_for(
+                        'admin.static',
+                        filename='images/conasems-horizontal-negativo.png'
+                    ) }}"
+                    alt="Conasems"
+                    class="preview-logo">
+
+                </div>
+
+                <div class="message-preview-content">
+
+                    <article class="message-bubble">
+
+                        <div class="message-text">{{ preview }}</div>
+
+                    </article>
+
+                </div>
+
+            </div>
+
+            <p class="muted help-text">
+                Exemplo do corpo da mensagem com os
+                parâmetros de um registro da amostra.
+                Não representa autorização de envio.
+            </p>
+
+        {% else %}
+
+            <p class="muted">
+                Pré-visualização indisponível.
+            </p>
+
+        {% endif %}
+
+    </section>
+
+</div>
+
+{% if report.errors %}
+
+    <section class="panel section-spacing">
+
+        <h2>Registros com problemas</h2>
+
+        <p class="muted">
+            Exibindo até 200 ocorrências.
+        </p>
+
+        <div class="table-responsive">
+
+            <table>
+
+                <thead>
+                    <tr>
+                        <th>Linha do CSV</th>
+                        <th>Problema</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    {% for error in report.errors %}
+
+                        <tr>
+                            <td>{{ error.line }}</td>
+                            <td class="break-text">
+                                {{ error.error }}
+                            </td>
+                        </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </section>
+
+{% endif %}
+
+<section class="panel">
+
+    <h2>Confirmar importação</h2>
+
+    <div class="alert alert-info">
+
+        Esta operação cadastrará os contatos
+        inexistentes e vinculará os destinatários
+        válidos à campanha.
+
+        Nenhuma mensagem será enviada.
+
+    </div>
+
+    {% if report.invalid or report.duplicates %}
+
+        <div class="alert alert-warning">
+
+            Os registros inválidos e duplicados
+            serão ignorados.
+
+        </div>
+
+    {% endif %}
+
+    {% if report.without_consent %}
+
+        <div class="alert alert-warning">
+
+            Existem {{ report.without_consent }}
+            contatos sem consentimento.
+
+            Eles poderão ser cadastrados, mas não
+            estarão elegíveis para disparo.
+
+        </div>
+
+    {% endif %}
+
+    <form method="post"
+          action="{{ url_for(
+              'admin.campaign_import_confirm',
+              campaign_id=campaign.id
+          ) }}">
+
+        <input type="hidden"
+               name="csrf_token"
+               value="{{ csrf_token() }}">
+
+        <input type="hidden"
+               name="ticket"
+               value="{{ ticket }}">
+
+        <label class="checkbox-label">
+
+            <input type="checkbox"
+                   name="confirm"
+                   value="yes"
+                   required>
+
+            Confirmo a importação dos registros válidos.
+
+        </label>
+
+        <div class="form-actions">
+
+            <a class="btn btn-outline"
+               href="{{ url_for(
+                   'admin.campaign_import_mapping',
+                   campaign_id=campaign.id
+               ) }}">
+
+                Revisar configurações
+
+            </a>
+
+            <button class="btn btn-primary"
+                    {% if not (
+                        report.inserted + report.updated
+                    ) %}disabled{% endif %}>
+
+                Confirmar importação
+
+            </button>
+
+        </div>
+
+    </form>
+
+    <form method="post"
+          action="{{ url_for(
+              'admin.campaign_import_cancel',
+              campaign_id=campaign.id
+          ) }}">
+
+        <input type="hidden"
+               name="csrf_token"
+               value="{{ csrf_token() }}">
+
+        <div class="form-actions">
+
+            <button class="btn btn-danger-outline">
+                Cancelar importação
+            </button>
+
+        </div>
+
+    </form>
+
+</section>
+
+{% endblock %}
+
