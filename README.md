@@ -1691,3 +1691,45 @@ O status completed indica que o processamento
 da fila foi concluido, independentemente da
 confirmacao de entrega ou leitura das mensagens.
 
+
+
+
+
+### Controle operacional de campanhas
+
+O sistema permite pausar, retomar, cancelar
+e finalizar campanhas.
+
+Todas as operacoes exigem identificacao do
+operador, justificativa e confirmacao explicita.
+
+O controle operacional utiliza o mesmo lock
+exclusivo do dispatcher e da recuperacao.
+
+A retomada exige:
+
+- Template aprovado pela Meta.
+- Configuracao do template inalterada.
+- Ausencia de resultados incertos.
+- Ausencia de disparos em processamento.
+- Revalidacao dos destinatarios.
+
+O cancelamento afeta somente destinatarios
+que ainda nao foram processados.
+
+Mensagens enviadas permanecem associadas
+as respectivas campanhas.
+
+As intervencoes sao registradas na tabela
+campaign_audit.
+
+Comandos:
+
+    mpy scripts/controlar_campanha.py --help
+
+    mpy scripts/controlar_campanha.py historico
+
+Testes automatizados:
+
+    mpy scripts/testar_controle_campanhas.py
+
