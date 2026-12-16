@@ -8,10 +8,20 @@ from ..storage import get_db_path
 from ..exceptions import MensageriaError
 
 
+class DispatchLockBusy(MensageriaError):
+
+    pass
+
+
 @contextmanager
 def dispatch_lock():
 
     db_path = get_db_path()
+
+    db_path.parent.mkdir(
+        parents=True,
+        exist_ok=True
+    )
 
     lock_path = db_path.parent / "dispatcher.lock"
 
@@ -32,7 +42,7 @@ def dispatch_lock():
 
         except BlockingIOError as exc:
 
-            raise MensageriaError(
+            raise DispatchLockBusy(
                 "Dispatcher ou recuperacao em execucao."
             ) from exc
 

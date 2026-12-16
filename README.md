@@ -1863,3 +1863,68 @@ Testes:
 
     mpy scripts/testar_reconciliacao_financeira.py
 
+
+
+
+
+
+
+### Dispatcher continuo
+
+O dispatcher realiza o processamento automatico
+das campanhas agendadas.
+
+O processo utiliza os servicos existentes de
+validacao operacional, controle financeiro,
+reserva financeira e registro de mensagens.
+
+Configuracoes:
+
+    MENSAGERIA_DISPATCHER_ENABLED=false
+    MENSAGERIA_DISPATCHER_INTERVAL=2
+    MENSAGERIA_DISPATCHER_RATE=1
+    MENSAGERIA_DISPATCHER_RECOVERY_TIMEOUT=300
+
+O dispatcher utiliza lock exclusivo durante
+cada operacao de disparo.
+
+Campanhas em andamento possuem prioridade sobre
+campanhas ainda nao iniciadas.
+
+Tentativas interrompidas bloqueiam o processamento
+ate a realizacao da recuperacao administrativa.
+
+Nao existe reenvio automatico de resultados
+incertos.
+
+Servico systemd:
+
+    conasems-mensageria-dispatcher.service
+
+Consulta operacional:
+
+    mpy scripts/status_dispatcher.py
+
+Execucao manual do processo:
+
+    mpy -m conasems.mensageria.dispatcher
+
+Testes:
+
+    mpy scripts/testar_dispatcher.py
+
+Logs:
+
+    sudo journalctl \
+      -u conasems-mensageria-dispatcher \
+      -f
+
+O servico permanece desabilitado ate a homologacao.
+
+Nao executar o script disparar.py simultaneamente
+com o dispatcher continuo.
+
+O reinicio automatico do servico permanece
+desabilitado nesta fase.
+
+
