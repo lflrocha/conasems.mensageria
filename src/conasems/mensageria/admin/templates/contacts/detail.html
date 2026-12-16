@@ -1,0 +1,217 @@
+
+{% extends "base.html" %}
+
+{% block title %}Detalhes do contato{% endblock %}
+
+{% block breadcrumb %}
+    Administração / Contatos / Detalhes
+{% endblock %}
+
+{% block content %}
+
+<a href="{{ url_for('admin.contacts') }}"
+   class="back-link">
+
+    ← Voltar para contatos
+
+</a>
+
+<div class="page-heading">
+
+    <h1>{{ contact.name or "Contato sem nome" }}</h1>
+
+    <p>Contato #{{ contact.id }}</p>
+
+</div>
+
+<div class="dashboard-grid">
+
+    <section class="panel">
+
+        <h2>Informações cadastrais</h2>
+
+        <dl class="detail-list">
+
+            <dt>Nome</dt>
+            <dd>{{ contact.name or "Não informado" }}</dd>
+
+            <dt>Telefone</dt>
+            <dd>{{ contact.phone or "Não informado" }}</dd>
+
+            <dt>WhatsApp ID</dt>
+            <dd>{{ contact.wa_id }}</dd>
+
+            <dt>Cadastrado em</dt>
+            <dd>{{ contact.created_at }}</dd>
+
+            <dt>Última atualização</dt>
+            <dd>{{ contact.updated_at }}</dd>
+
+        </dl>
+
+    </section>
+
+    <section class="panel">
+
+        <h2>Consentimento</h2>
+
+        {% if contact.opt_in %}
+
+            <span class="status-label status-positive">
+                Autorizado
+            </span>
+
+        {% else %}
+
+            <span class="status-label status-warning">
+                Não autorizado
+            </span>
+
+        {% endif %}
+
+        <dl class="detail-list">
+
+            <dt>Último opt-in</dt>
+            <dd>{{ contact.opt_in_at or "Não registrado" }}</dd>
+
+            <dt>Último opt-out</dt>
+            <dd>{{ contact.opt_out_at or "Não registrado" }}</dd>
+
+            <dt>Mensagens enviadas</dt>
+            <dd>{{ counters.get("outbound", 0) }}</dd>
+
+            <dt>Mensagens recebidas</dt>
+            <dd>{{ counters.get("inbound", 0) }}</dd>
+
+        </dl>
+
+        <a href="{{ url_for(
+            'admin.messages',
+            contact_id=contact.id
+        ) }}" class="btn btn-outline">
+
+            Consultar mensagens
+
+        </a>
+
+    </section>
+
+</div>
+
+<section class="panel section-spacing">
+
+    <h2>Histórico de consentimentos</h2>
+
+    <div class="table-responsive">
+
+        <table>
+
+            <thead>
+
+                <tr>
+                    <th>Operação</th>
+                    <th>Origem</th>
+                    <th>Evidência</th>
+                    <th>Data</th>
+                </tr>
+
+            </thead>
+
+            <tbody>
+
+                {% for consent in consents %}
+
+                    <tr>
+
+                        <td>
+
+                            {% if consent.action == "opt_in" %}
+
+                                <span class="status-label status-positive">
+                                    Autorização
+                                </span>
+
+                            {% else %}
+
+                                <span class="status-label status-warning">
+                                    Revogação
+                                </span>
+
+                            {% endif %}
+
+                        </td>
+
+                        <td>{{ consent.source }}</td>
+
+                        <td class="break-text">
+                            {{ consent.evidence or "—" }}
+                        </td>
+
+                        <td>{{ consent.created_at }}</td>
+
+                    </tr>
+
+                {% else %}
+
+                    <tr>
+                        <td colspan="4" class="empty-state">
+                            Nenhum consentimento registrado.
+                        </td>
+                    </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+</section>
+
+<section class="panel">
+
+    <h2>Identificadores associados</h2>
+
+    <div class="table-responsive">
+
+        <table>
+
+            <thead>
+                <tr>
+                    <th>Identificador</th>
+                    <th>Origem</th>
+                    <th>Data de cadastro</th>
+                </tr>
+            </thead>
+
+            <tbody>
+
+                {% for alias in aliases %}
+
+                    <tr>
+                        <td>{{ alias.alias }}</td>
+                        <td>{{ alias.source }}</td>
+                        <td>{{ alias.created_at }}</td>
+                    </tr>
+
+                {% else %}
+
+                    <tr>
+                        <td colspan="3" class="empty-state">
+                            Nenhum identificador adicional.
+                        </td>
+                    </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+</section>
+
+{% endblock %}
+

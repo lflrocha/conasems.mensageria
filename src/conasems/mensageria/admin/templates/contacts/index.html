@@ -1,0 +1,218 @@
+
+{% extends "base.html" %}
+
+{% block title %}Contatos{% endblock %}
+
+{% block breadcrumb %}
+    Administração / Contatos
+{% endblock %}
+
+{% block content %}
+
+<div class="page-heading">
+
+    <h1>Contatos</h1>
+
+    <p>
+        Consulte os contatos cadastrados e seus
+        consentimentos para recebimento de mensagens.
+    </p>
+
+</div>
+
+<div class="metrics-grid">
+
+    <article class="metric-card">
+
+        <span class="metric-label">
+            Total de contatos
+        </span>
+
+        <strong class="metric-value">
+            {{ counters.total }}
+        </strong>
+
+    </article>
+
+    <article class="metric-card">
+
+        <span class="metric-label">
+            Com consentimento
+        </span>
+
+        <strong class="metric-value positive">
+            {{ counters.authorized }}
+        </strong>
+
+    </article>
+
+    <article class="metric-card">
+
+        <span class="metric-label">
+            Sem consentimento
+        </span>
+
+        <strong class="metric-value">
+            {{ counters.unauthorized }}
+        </strong>
+
+    </article>
+
+</div>
+
+<section class="panel">
+
+    <form method="get" class="filter-bar">
+
+        <div class="filter-field grow">
+
+            <label for="search">
+                Pesquisar
+            </label>
+
+            <input
+                id="search"
+                name="search"
+                class="form-control"
+                value="{{ search }}"
+                placeholder="Nome ou telefone">
+
+        </div>
+
+        <div class="filter-field">
+
+            <label for="opt_in">
+                Consentimento
+            </label>
+
+            <select
+                id="opt_in"
+                name="opt_in"
+                class="form-control">
+
+                <option value="">
+                    Todos
+                </option>
+
+                <option value="1"
+                    {% if opt_in == "1" %}selected{% endif %}>
+                    Autorizado
+                </option>
+
+                <option value="0"
+                    {% if opt_in == "0" %}selected{% endif %}>
+                    Não autorizado
+                </option>
+
+            </select>
+
+        </div>
+
+        <button type="submit"
+                class="btn btn-primary">
+
+            Filtrar
+
+        </button>
+
+        <a href="{{ url_for('admin.contacts') }}"
+           class="btn btn-outline">
+
+            Limpar
+
+        </a>
+
+    </form>
+
+    <div class="table-responsive">
+
+        <table>
+
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Nome</th>
+                    <th>Telefone</th>
+                    <th>Consentimento</th>
+                    <th>Ações</th>
+                </tr>
+            </thead>
+
+            <tbody>
+
+                {% for contact in contacts %}
+
+                    <tr>
+
+                        <td>{{ contact.id }}</td>
+
+                        <td>
+                            <strong>
+                                {{ contact.name or "Não informado" }}
+                            </strong>
+                        </td>
+
+                        <td>
+                            {{ contact.phone or contact.wa_id }}
+                        </td>
+
+                        <td>
+
+                            {% if contact.opt_in %}
+
+                                <span class="status-label status-positive">
+                                    Autorizado
+                                </span>
+
+                            {% else %}
+
+                                <span class="status-label">
+                                    Não autorizado
+                                </span>
+
+                            {% endif %}
+
+                        </td>
+
+                        <td>
+
+                            <a class="table-link"
+                               href="{{ url_for(
+                                   'admin.contact_detail',
+                                   contact_id=contact.id
+                               ) }}">
+
+                                Detalhes
+
+                            </a>
+
+                        </td>
+
+                    </tr>
+
+                {% else %}
+
+                    <tr>
+
+                        <td colspan="5" class="empty-state">
+
+                            Nenhum contato encontrado.
+
+                        </td>
+
+                    </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+    {% include "components/pagination.html" %}
+
+</section>
+
+{% endblock %}
+

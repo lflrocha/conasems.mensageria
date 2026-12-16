@@ -813,3 +813,397 @@ td {
 
 }
 
+
+
+/* =========================================
+   Componentes de listagens administrativas
+   ========================================= */
+
+.nav-item:not(.pending):hover {
+    background: rgba(255, 255, 255, .10);
+}
+
+.filter-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    align-items: flex-end;
+    margin-bottom: 24px;
+}
+
+.filter-field {
+    min-width: 150px;
+    flex: 0 1 180px;
+}
+
+.filter-field.grow {
+    flex: 1 1 240px;
+}
+
+.filter-field label {
+    display: block;
+    margin-bottom: 6px;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.filter-bar .btn {
+    min-height: 46px;
+}
+
+select.form-control {
+    font: inherit;
+    cursor: pointer;
+}
+
+.table-link {
+    color: var(--brand-blue);
+    font-weight: 600;
+    font-size: 13px;
+}
+
+.table-link:hover {
+    text-decoration: underline;
+}
+
+.table-secondary {
+    display: block;
+    color: var(--muted);
+    font-size: 11px;
+    margin-top: 3px;
+}
+
+.table-responsive tbody tr:hover {
+    background: #f8f9fc;
+}
+
+.empty-state {
+    padding: 40px 20px;
+    text-align: center;
+    color: var(--muted);
+}
+
+.break-text {
+    overflow-wrap: anywhere;
+    word-break: break-word;
+}
+
+.date-cell {
+    white-space: nowrap;
+    font-size: 12px;
+}
+
+.pagination-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 14px;
+    padding-top: 20px;
+    font-size: 12px;
+}
+
+.pagination-controls {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.btn-sm {
+    padding: 6px 12px;
+    min-height: 34px;
+    font-size: 12px;
+}
+
+.page-number {
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.back-link {
+    display: inline-block;
+    font-size: 13px;
+    margin-bottom: 20px;
+    font-weight: 600;
+}
+
+.back-link:hover {
+    text-decoration: underline;
+}
+
+.section-spacing {
+    margin-bottom: 24px;
+}
+
+.subsection-heading {
+    margin-top: 28px;
+}
+
+.detail-list {
+    display: grid;
+    grid-template-columns: 150px minmax(0, 1fr);
+    gap: 14px;
+    margin: 20px 0;
+}
+
+.detail-list dt {
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.detail-list dd {
+    margin: 0;
+    font-weight: 500;
+    overflow-wrap: anywhere;
+}
+
+
+/* =========================================
+   Categorias e status
+   ========================================= */
+
+.category-utility {
+    background: #e8f4e9;
+    color: #28712c;
+}
+
+.category-marketing {
+    background: #fff1c2;
+    color: #664c00;
+}
+
+.category-authentication {
+    background: #e8e9f6;
+    color: var(--brand-blue);
+}
+
+.status-approved,
+.status-delivered {
+    background: #e8f4e9;
+    color: #28712c;
+}
+
+.status-read {
+    background: #e1efff;
+    color: #18549b;
+}
+
+.status-accepted,
+.status-sent,
+.status-processing {
+    background: #e8e9f6;
+    color: var(--brand-blue);
+}
+
+.status-pending,
+.status-uncertain,
+.status-queued {
+    background: #fff1c2;
+    color: #664c00;
+}
+
+.status-rejected,
+.status-disabled {
+    background: #fff0f0;
+    color: var(--danger);
+}
+
+.direction-outbound {
+    color: var(--brand-blue);
+    font-weight: 500;
+    white-space: nowrap;
+}
+
+.direction-inbound {
+    color: var(--brand-green-dark);
+    font-weight: 500;
+    white-space: nowrap;
+}
+
+
+/* =========================================
+   Pre-visualizacao de mensagens
+   ========================================= */
+
+.message-preview {
+    background: #e9ebe4;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+}
+
+.message-preview-header {
+    background: var(--brand-blue);
+    padding: 22px;
+}
+
+.preview-logo {
+    display: block;
+    width: 280px;
+    max-width: 100%;
+    height: auto;
+}
+
+.message-preview-content {
+    padding: 24px 16px;
+}
+
+.message-bubble {
+    background: white;
+    border-radius: 0 10px 10px 10px;
+    padding: 15px;
+    max-width: 95%;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, .07);
+    overflow-wrap: anywhere;
+}
+
+.message-header {
+    font-weight: 700;
+    margin-bottom: 12px;
+}
+
+.message-text {
+    white-space: pre-wrap;
+    font-size: 14px;
+    line-height: 1.65;
+}
+
+.message-footer {
+    color: var(--muted);
+    font-size: 12px;
+    margin-top: 12px;
+}
+
+.message-preview-button {
+    color: var(--brand-blue);
+    border-top: 1px solid var(--border);
+    padding: 10px 6px;
+    margin-top: 8px;
+    text-align: center;
+    font-weight: 600;
+    font-size: 13px;
+}
+
+.message-media-placeholder {
+    background: var(--background);
+    color: var(--muted);
+    text-align: center;
+    padding: 24px 10px;
+    border-radius: 6px;
+    margin-bottom: 12px;
+}
+
+.help-text {
+    margin: 12px 0 0;
+    font-size: 12px;
+}
+
+.code-preview {
+    background: #f4f5f8;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 16px;
+    overflow-x: auto;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    font-size: 12px;
+    max-height: 500px;
+}
+
+
+/* =========================================
+   Historico de eventos
+   ========================================= */
+
+.timeline {
+    padding: 10px 6px;
+}
+
+.timeline-item {
+    display: flex;
+    gap: 18px;
+    position: relative;
+    padding-bottom: 24px;
+}
+
+.timeline-item:not(:last-child)::before {
+    content: "";
+    position: absolute;
+    left: 6px;
+    top: 16px;
+    bottom: 0;
+    border-left: 2px solid var(--border);
+}
+
+.timeline-marker {
+    width: 14px;
+    height: 14px;
+    flex-shrink: 0;
+    background: var(--brand-blue);
+    border-radius: 50%;
+    margin-top: 5px;
+}
+
+.marker-delivered {
+    background: var(--brand-green);
+}
+
+.marker-read {
+    background: #18549b;
+}
+
+.marker-failed {
+    background: var(--danger);
+}
+
+.marker-uncertain {
+    background: var(--brand-yellow);
+}
+
+.timeline-content {
+    min-width: 0;
+}
+
+.timeline-content small {
+    display: block;
+    color: var(--muted);
+    font-size: 12px;
+    margin-top: 4px;
+}
+
+
+/* =========================================
+   Responsividade complementar
+   ========================================= */
+
+@media (max-width: 760px) {
+
+    .filter-field,
+    .filter-field.grow {
+        flex: 1 1 100%;
+    }
+
+    .filter-bar .btn {
+        flex: 1;
+    }
+
+    .detail-list {
+        grid-template-columns: 1fr;
+        gap: 5px;
+    }
+
+    .detail-list dd {
+        margin-bottom: 12px;
+    }
+
+    .pagination-bar {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .message-bubble {
+        max-width: 100%;
+    }
+
+}
+

@@ -1,0 +1,43 @@
+
+<div class="pagination-bar">
+
+    <span class="muted">
+
+        Exibindo {{ pagination.first }}
+        a {{ pagination.last }}
+        de {{ pagination.total }} registros
+
+    </span>
+
+    <nav class="pagination-controls"
+         aria-label="Paginação">
+
+        {% if pagination.previous_url %}
+
+            <a class="btn btn-outline btn-sm"
+               href="{{ pagination.previous_url }}">
+                Anterior
+            </a>
+
+        {% endif %}
+
+        <span class="page-number">
+
+            Página {{ pagination.page }}
+            de {{ pagination.pages }}
+
+        </span>
+
+        {% if pagination.next_url %}
+
+            <a class="btn btn-outline btn-sm"
+               href="{{ pagination.next_url }}">
+                Próxima
+            </a>
+
+        {% endif %}
+
+    </nav>
+
+</div>
+

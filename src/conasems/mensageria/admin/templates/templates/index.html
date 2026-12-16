@@ -1,0 +1,238 @@
+
+{% extends "base.html" %}
+
+{% block title %}Templates{% endblock %}
+
+{% block breadcrumb %}
+    Administração / Templates
+{% endblock %}
+
+{% block content %}
+
+<div class="page-heading">
+
+    <h1>Templates</h1>
+
+    <p>
+        Consulte os modelos de mensagens
+        sincronizados com a Meta.
+    </p>
+
+</div>
+
+<div class="metrics-grid">
+
+    {% for label, value in [
+        ("Total de templates", counters.total),
+        ("Aprovados", counters.approved),
+        ("Pendentes", counters.pending),
+        ("Rejeitados", counters.rejected)
+    ] %}
+
+        <article class="metric-card">
+
+            <span class="metric-label">
+                {{ label }}
+            </span>
+
+            <strong class="metric-value">
+                {{ value }}
+            </strong>
+
+        </article>
+
+    {% endfor %}
+
+</div>
+
+<section class="panel">
+
+    <form method="get" class="filter-bar">
+
+        <div class="filter-field grow">
+
+            <label for="search">
+                Pesquisar
+            </label>
+
+            <input
+                id="search"
+                name="search"
+                class="form-control"
+                value="{{ search }}"
+                placeholder="Nome do template">
+
+        </div>
+
+        <div class="filter-field">
+
+            <label for="category">
+                Categoria
+            </label>
+
+            <select
+                id="category"
+                name="category"
+                class="form-control">
+
+                <option value="">Todas</option>
+
+                {% for value, label in category_labels.items() %}
+
+                    <option value="{{ value }}"
+                        {% if category == value %}selected{% endif %}>
+
+                        {{ label }}
+
+                    </option>
+
+                {% endfor %}
+
+            </select>
+
+        </div>
+
+        <div class="filter-field">
+
+            <label for="status">
+                Situação
+            </label>
+
+            <select
+                id="status"
+                name="status"
+                class="form-control">
+
+                <option value="">Todas</option>
+
+                {% for value in statuses %}
+
+                    <option value="{{ value }}"
+                        {% if status == value %}selected{% endif %}>
+
+                        {{ status_labels.get(value, value) }}
+
+                    </option>
+
+                {% endfor %}
+
+            </select>
+
+        </div>
+
+        <button type="submit"
+                class="btn btn-primary">
+
+            Filtrar
+
+        </button>
+
+        <a href="{{ url_for('admin.templates') }}"
+           class="btn btn-outline">
+
+            Limpar
+
+        </a>
+
+    </form>
+
+    <div class="table-responsive">
+
+        <table>
+
+            <thead>
+
+                <tr>
+                    <th>Nome</th>
+                    <th>Categoria</th>
+                    <th>Idioma</th>
+                    <th>Situação</th>
+                    <th>Ações</th>
+                </tr>
+
+            </thead>
+
+            <tbody>
+
+                {% for template in templates %}
+
+                    <tr>
+
+                        <td>
+
+                            <strong class="break-text">
+                                {{ template.name }}
+                            </strong>
+
+                        </td>
+
+                        <td>
+
+                            <span class="status-label
+                                category-{{ template.category|lower }}">
+
+                                {{ category_labels.get(
+                                    template.category,
+                                    template.category
+                                ) }}
+
+                            </span>
+
+                        </td>
+
+                        <td>{{ template.language }}</td>
+
+                        <td>
+
+                            <span class="status-label
+                                status-{{ template.status|lower }}">
+
+                                {{ status_labels.get(
+                                    template.status,
+                                    template.status
+                                ) }}
+
+                            </span>
+
+                        </td>
+
+                        <td>
+
+                            <a class="table-link"
+                               href="{{ url_for(
+                                   'admin.template_detail',
+                                   template_id=template.id
+                               ) }}">
+
+                                Visualizar
+
+                            </a>
+
+                        </td>
+
+                    </tr>
+
+                {% else %}
+
+                    <tr>
+
+                        <td colspan="5" class="empty-state">
+                            Nenhum template encontrado.
+                        </td>
+
+                    </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+    {% include "components/pagination.html" %}
+
+</section>
+
+{% endblock %}
+

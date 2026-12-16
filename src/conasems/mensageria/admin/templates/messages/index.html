@@ -1,0 +1,279 @@
+
+{% extends "base.html" %}
+
+{% block title %}Mensagens{% endblock %}
+
+{% block breadcrumb %}
+    Administração / Mensagens
+{% endblock %}
+
+{% block content %}
+
+<div class="page-heading">
+
+    <h1>Mensagens</h1>
+
+    <p>
+        Acompanhe as mensagens enviadas e
+        recebidas pela plataforma.
+    </p>
+
+</div>
+
+<div class="metrics-grid">
+
+    {% for label, value in [
+        ("Total de mensagens", counters.total),
+        ("Mensagens de saída", counters.outbound),
+        ("Mensagens recebidas", counters.inbound),
+        ("Falhas de envio", counters.failed)
+    ] %}
+
+        <article class="metric-card">
+
+            <span class="metric-label">
+                {{ label }}
+            </span>
+
+            <strong class="metric-value">
+                {{ value }}
+            </strong>
+
+        </article>
+
+    {% endfor %}
+
+</div>
+
+<section class="panel">
+
+    <form method="get" class="filter-bar">
+
+        {% if contact_id is not none %}
+
+            <input type="hidden"
+                   name="contact_id"
+                   value="{{ contact_id }}">
+
+        {% endif %}
+
+        <div class="filter-field grow">
+
+            <label for="search">Pesquisar</label>
+
+            <input
+                id="search"
+                name="search"
+                class="form-control"
+                value="{{ search }}"
+                placeholder="Contato, telefone ou template">
+
+        </div>
+
+        <div class="filter-field">
+
+            <label for="direction">
+                Direção
+            </label>
+
+            <select
+                id="direction"
+                name="direction"
+                class="form-control">
+
+                <option value="">Todas</option>
+
+                <option value="outbound"
+                    {% if direction == "outbound" %}selected{% endif %}>
+
+                    Saída
+
+                </option>
+
+                <option value="inbound"
+                    {% if direction == "inbound" %}selected{% endif %}>
+
+                    Entrada
+
+                </option>
+
+            </select>
+
+        </div>
+
+        <div class="filter-field">
+
+            <label for="status">
+                Situação
+            </label>
+
+            <select
+                id="status"
+                name="status"
+                class="form-control">
+
+                <option value="">Todas</option>
+
+                {% for value in statuses %}
+
+                    <option value="{{ value }}"
+                        {% if status == value %}selected{% endif %}>
+
+                        {{ status_labels.get(value, value) }}
+
+                    </option>
+
+                {% endfor %}
+
+            </select>
+
+        </div>
+
+        <button type="submit"
+                class="btn btn-primary">
+
+            Filtrar
+
+        </button>
+
+        <a href="{{ url_for('admin.messages') }}"
+           class="btn btn-outline">
+
+            Limpar
+
+        </a>
+
+    </form>
+
+    {% if contact_id is not none %}
+
+        <p class="muted">
+            Exibindo mensagens do contato #{{ contact_id }}.
+        </p>
+
+    {% endif %}
+
+    <div class="table-responsive">
+
+        <table>
+
+            <thead>
+
+                <tr>
+                    <th>ID</th>
+                    <th>Contato</th>
+                    <th>Direção</th>
+                    <th>Tipo / Template</th>
+                    <th>Situação</th>
+                    <th>Data</th>
+                    <th>Ações</th>
+                </tr>
+
+            </thead>
+
+            <tbody>
+
+                {% for message in messages %}
+
+                    <tr>
+
+                        <td>{{ message.id }}</td>
+
+                        <td>
+
+                            <strong>
+                                {{ message.contact_name or "Sem nome" }}
+                            </strong>
+
+                            <small class="table-secondary">
+                                {{ message.contact_phone or "—" }}
+                            </small>
+
+                        </td>
+
+                        <td>
+
+                            {% if message.direction == "outbound" %}
+
+                                <span class="direction-outbound">
+                                    ↑ Saída
+                                </span>
+
+                            {% else %}
+
+                                <span class="direction-inbound">
+                                    ↓ Entrada
+                                </span>
+
+                            {% endif %}
+
+                        </td>
+
+                        <td class="break-text">
+
+                            {{ message.template_name
+                               or message.message_type }}
+
+                        </td>
+
+                        <td>
+
+                            <span class="status-label
+                                status-{{ message.status }}">
+
+                                {{ status_labels.get(
+                                    message.status,
+                                    message.status
+                                ) }}
+
+                            </span>
+
+                        </td>
+
+                        <td class="date-cell">
+
+                            {{ (message.event_at or message.created_at)
+                               | local_datetime }}
+
+                        </td>
+
+                        <td>
+
+                            <a class="table-link"
+                               href="{{ url_for(
+                                   'admin.message_detail',
+                                   message_id=message.id
+                               ) }}">
+
+                                Detalhes
+
+                            </a>
+
+                        </td>
+
+                    </tr>
+
+                {% else %}
+
+                    <tr>
+
+                        <td colspan="7" class="empty-state">
+                            Nenhuma mensagem encontrada.
+                        </td>
+
+                    </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+    {% include "components/pagination.html" %}
+
+</section>
+
+{% endblock %}
+

@@ -49,64 +49,86 @@
 
 
 
+<nav aria-label="Menu principal">
 
-            <nav aria-label="Menu principal">
+    <div class="nav-heading">
+        Plataforma
+    </div>
 
-                <div class="nav-heading">
-                    Plataforma
-                </div>
+    {% set navigation = [
 
-                <a class="nav-item active"
-                   href="{{ url_for('admin.dashboard') }}">
+        ("Visão geral", "dashboard.view",
+         "admin.dashboard", "admin.dashboard"),
 
-                    <svg viewBox="0 0 24 24"
-                         aria-hidden="true">
-                        <rect x="3" y="3"
-                              width="7" height="7"
-                              rx="1"/>
-                        <rect x="14" y="3"
-                              width="7" height="7"
-                              rx="1"/>
-                        <rect x="3" y="14"
-                              width="7" height="7"
-                              rx="1"/>
-                        <rect x="14" y="14"
-                              width="7" height="7"
-                              rx="1"/>
-                    </svg>
+        ("Campanhas", "campaigns.view",
+         none, "admin.campaign"),
 
-                    Visão geral
+        ("Contatos", "contacts.view",
+         "admin.contacts", "admin.contact"),
+
+        ("Templates", "templates.view",
+         "admin.templates", "admin.template"),
+
+        ("Mensagens", "messages.view",
+         "admin.messages", "admin.message"),
+
+        ("Financeiro", "finance.view",
+         none, "admin.finance"),
+
+        ("Relatórios", "reports.view",
+         none, "admin.reports"),
+
+        ("Ocorrências", "occurrences.view",
+         none, "admin.occurrence"),
+
+        ("Administração", "users.manage",
+         none, "admin.settings")
+
+    ] %}
+
+    {% for label, permission, endpoint, prefix in navigation %}
+
+        {% if has_permission(
+            current_user,
+            permission
+        ) %}
+
+            {% if endpoint %}
+
+                {% set active =
+                    request.endpoint
+                    and request.endpoint.startswith(prefix)
+                %}
+
+                <a
+                    href="{{ url_for(endpoint) }}"
+                    class="nav-item
+                        {% if active %}active{% endif %}"
+                    {% if active %}aria-current="page"{% endif %}>
+
+                    {{ label }}
 
                 </a>
 
-                {% set navigation = [
-                    ("Campanhas", "campaigns.view"),
-                    ("Contatos", "contacts.view"),
-                    ("Templates", "templates.view"),
-                    ("Mensagens", "messages.view"),
-                    ("Financeiro", "finance.view"),
-                    ("Relatórios", "reports.view"),
-                    ("Ocorrências", "occurrences.view"),
-                    ("Administração", "users.manage")
-                ] %}
+            {% else %}
 
-                {% for label, permission in navigation %}
+                <span
+                    class="nav-item pending"
+                    aria-disabled="true">
 
-                    {% if has_permission(
-                        current_user,
-                        permission
-                    ) %}
+                    {{ label }}
 
-                        <span class="nav-item pending"
-                              aria-disabled="true">
-                            {{ label }}
-                        </span>
+                </span>
 
-                    {% endif %}
+            {% endif %}
 
-                {% endfor %}
+        {% endif %}
 
-            </nav>
+    {% endfor %}
+
+</nav>
+
+
 
             <div class="sidebar-footer">
 

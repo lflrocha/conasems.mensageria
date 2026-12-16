@@ -1,0 +1,187 @@
+
+{% extends "base.html" %}
+
+{% block title %}Detalhes do template{% endblock %}
+
+{% block breadcrumb %}
+    Administração / Templates / Detalhes
+{% endblock %}
+
+{% block content %}
+
+<a href="{{ url_for('admin.templates') }}"
+   class="back-link">
+
+    ← Voltar para templates
+
+</a>
+
+<div class="page-heading">
+
+    <h1 class="break-text">
+        {{ template.name }}
+    </h1>
+
+    <p>Modelo de mensagem da Meta</p>
+
+</div>
+
+<div class="dashboard-grid">
+
+    <section class="panel">
+
+        <h2>Informações do template</h2>
+
+        <dl class="detail-list">
+
+            <dt>Nome</dt>
+            <dd>{{ template.name }}</dd>
+
+            <dt>ID na Meta</dt>
+            <dd>{{ template.meta_id }}</dd>
+
+            <dt>Categoria</dt>
+            <dd>
+
+                <span class="status-label
+                    category-{{ template.category|lower }}">
+
+                    {{ category_labels.get(
+                        template.category,
+                        template.category
+                    ) }}
+
+                </span>
+
+            </dd>
+
+            <dt>Situação</dt>
+            <dd>
+
+                <span class="status-label
+                    status-{{ template.status|lower }}">
+
+                    {{ status_labels.get(
+                        template.status,
+                        template.status
+                    ) }}
+
+                </span>
+
+            </dd>
+
+            <dt>Idioma</dt>
+            <dd>{{ template.language }}</dd>
+
+            <dt>Última sincronização</dt>
+            <dd>{{ template.updated_at }}</dd>
+
+        </dl>
+
+    </section>
+
+    <section class="panel">
+
+        <h2>Pré-visualização</h2>
+
+        <div class="message-preview">
+
+            <div class="message-preview-header">
+
+                <img
+                    src="{{ url_for(
+                        'admin.static',
+                        filename='images/conasems-horizontal-negativo.png'
+                    ) }}"
+                    alt="Conasems"
+                    class="preview-logo">
+
+            </div>
+
+            <div class="message-preview-content">
+
+                <article class="message-bubble">
+
+                    {% for component in components %}
+
+                        {% if component.type == "HEADER" %}
+
+                            {% if component.text %}
+
+                                <div class="message-header">
+                                    {{ component.text }}
+                                </div>
+
+                            {% else %}
+
+                                <div class="message-media-placeholder">
+
+                                    Cabeçalho:
+                                    {{ component.format or "Mídia" }}
+
+                                </div>
+
+                            {% endif %}
+
+                        {% elif component.type == "BODY" %}
+
+                            <div class="message-text">{{ component.text }}</div>
+
+                        {% elif component.type == "FOOTER" %}
+
+                            <div class="message-footer">
+                                {{ component.text }}
+                            </div>
+
+                        {% elif component.type == "BUTTONS" %}
+
+                            {% for button in component.buttons %}
+
+                                <div class="message-preview-button">
+
+                                    {{ button.text }}
+
+                                </div>
+
+                            {% endfor %}
+
+                        {% endif %}
+
+                    {% endfor %}
+
+                </article>
+
+            </div>
+
+        </div>
+
+        <p class="muted help-text">
+
+            Pré-visualização do conteúdo original.
+            Os parâmetros serão preenchidos na
+            criação da campanha.
+
+        </p>
+
+    </section>
+
+</div>
+
+<section class="panel">
+
+    <h2>Estrutura técnica</h2>
+
+    <details>
+
+        <summary>
+            Visualizar componentes JSON
+        </summary>
+
+        <pre class="code-preview">{{ components | tojson(indent=2) }}</pre>
+
+    </details>
+
+</section>
+
+{% endblock %}
+

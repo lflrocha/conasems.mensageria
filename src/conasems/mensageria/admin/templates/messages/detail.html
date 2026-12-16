@@ -1,0 +1,292 @@
+
+{% extends "base.html" %}
+
+{% block title %}Detalhes da mensagem{% endblock %}
+
+{% block breadcrumb %}
+    Administração / Mensagens / Detalhes
+{% endblock %}
+
+{% block content %}
+
+<a href="{{ url_for('admin.messages') }}"
+   class="back-link">
+
+    ← Voltar para mensagens
+
+</a>
+
+<div class="page-heading">
+
+    <h1>Mensagem #{{ message.id }}</h1>
+
+    <p>
+        {{ message.contact_name or message.contact_phone or "Contato" }}
+    </p>
+
+</div>
+
+<div class="dashboard-grid">
+
+    <section class="panel">
+
+        <h2>Informações da mensagem</h2>
+
+        <dl class="detail-list">
+
+            <dt>Contato</dt>
+
+            <dd>
+
+                {% if message.contact_id %}
+
+                    <a class="table-link"
+                       href="{{ url_for(
+                           'admin.contact_detail',
+                           contact_id=message.contact_id
+                       ) }}">
+
+                        {{ message.contact_name
+                           or message.contact_phone
+                           or "Visualizar contato" }}
+
+                    </a>
+
+                {% else %}
+
+                    Não identificado
+
+                {% endif %}
+
+            </dd>
+
+            <dt>Telefone</dt>
+            <dd>{{ message.contact_phone or "—" }}</dd>
+
+            <dt>Direção</dt>
+            <dd>
+
+                {{ "Saída"
+                   if message.direction == "outbound"
+                   else "Entrada" }}
+
+            </dd>
+
+            <dt>Tipo</dt>
+            <dd>{{ message.message_type }}</dd>
+
+            <dt>Template</dt>
+            <dd>{{ message.template_name or "—" }}</dd>
+
+            <dt>Situação atual</dt>
+
+            <dd>
+
+                <span class="status-label
+                    status-{{ message.status }}">
+
+                    {{ status_labels.get(
+                        message.status,
+                        message.status
+                    ) }}
+
+                </span>
+
+            </dd>
+
+            <dt>Campanha associada</dt>
+            <dd>{{ campaign.name if campaign else "Envio sem campanha" }}</dd>
+
+            <dt>Data</dt>
+            <dd>
+
+                {{ (message.event_at or message.created_at)
+                   | local_datetime }}
+
+            </dd>
+
+        </dl>
+
+    </section>
+
+    <section class="panel">
+
+        <h2>Conteúdo</h2>
+
+        <div class="message-preview">
+
+            <div class="message-preview-content">
+
+                <article class="message-bubble">
+
+                    {% if message.body %}
+
+                        <div class="message-text">{{ message.body }}</div>
+
+                    {% elif message.template_name %}
+
+                        <strong>
+                            {{ message.template_name }}
+                        </strong>
+
+                        <p class="muted">
+
+                            O conteúdo integral deste envio
+                            não está disponível no registro.
+
+                        </p>
+
+                    {% else %}
+
+                        <p class="muted">
+
+                            Conteúdo textual não disponível.
+
+                        </p>
+
+                    {% endif %}
+
+                </article>
+
+            </div>
+
+        </div>
+
+        {% if pricing %}
+
+            <h2 class="subsection-heading">
+                Informações de cobrança
+            </h2>
+
+            {% set classifications = {
+                "billable": "Sujeita a cobrança",
+                "free": "Gratuita",
+                "unknown": "Não identificada",
+                "conflict": "Informações divergentes"
+            } %}
+
+            <span class="status-label">
+
+                {{ classifications.get(
+                    pricing.classification,
+                    pricing.classification
+                ) }}
+
+            </span>
+
+            <dl class="detail-list">
+
+                <dt>Categoria de cobrança</dt>
+                <dd>
+
+                    {{ pricing.categories | join(", ")
+                       if pricing.categories
+                       else "Não identificada" }}
+
+                </dd>
+
+                <dt>Eventos com classificação</dt>
+                <dd>{{ pricing.pricing_events }}</dd>
+
+            </dl>
+
+            <p class="muted help-text">
+
+                A classificação não representa
+                confirmação do valor faturado.
+
+            </p>
+
+        {% endif %}
+
+    </section>
+
+</div>
+
+<section class="panel section-spacing">
+
+    <h2>Histórico de status</h2>
+
+    <div class="timeline">
+
+        {% for event in history %}
+
+            <article class="timeline-item">
+
+                <div class="timeline-marker
+                    marker-{{ event.status }}">
+
+                </div>
+
+                <div class="timeline-content">
+
+                    <strong>
+
+                        {{ status_labels.get(
+                            event.status,
+                            event.status
+                        ) }}
+
+                    </strong>
+
+                    <small>
+                        {{ event.event_at | local_datetime }}
+                    </small>
+
+                    {% if event.error_code %}
+
+                        <p class="field-error">
+
+                            Erro {{ event.error_code }}:
+                            {{ event.error_message or "" }}
+
+                        </p>
+
+                    {% endif %}
+
+                </div>
+
+            </article>
+
+        {% else %}
+
+            <p class="muted">
+                Nenhum evento de status registrado.
+            </p>
+
+        {% endfor %}
+
+    </div>
+
+</section>
+
+{% if current_user.role == "admin" %}
+
+    <section class="panel">
+
+        <h2>Informações técnicas</h2>
+
+        <dl class="detail-list">
+
+            <dt>WhatsApp Message ID</dt>
+
+            <dd class="break-text">
+                {{ message.wamid }}
+            </dd>
+
+        </dl>
+
+        <details>
+
+            <summary>Visualizar payload</summary>
+
+            <pre class="code-preview">{{ message.payload or "{}" }}</pre>
+
+        </details>
+
+    </section>
+
+{% endif %}
+
+{% endblock %}
+

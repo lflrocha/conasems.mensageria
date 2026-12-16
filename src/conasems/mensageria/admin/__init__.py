@@ -1,6 +1,14 @@
 
 import os
 
+from datetime import datetime
+from zoneinfo import ZoneInfo
+
+from .views.contacts import register_contacts
+from .views.templates import register_templates
+from .views.messages import register_messages
+
+
 from datetime import timedelta
 
 from dotenv import load_dotenv
@@ -29,6 +37,74 @@ from .views.dashboard import (
 
 
 csrf = CSRFProtect()
+
+
+
+CATEGORY_LABELS = {
+    "UTILITY": "Utilidade",
+    "MARKETING": "Marketing",
+    "AUTHENTICATION": "Autenticação"
+}
+
+
+STATUS_LABELS = {
+    "APPROVED": "Aprovado",
+    "PENDING": "Pendente",
+    "REJECTED": "Rejeitado",
+    "PAUSED": "Pausado",
+    "DISABLED": "Desabilitado",
+    "IN_APPEAL": "Em recurso",
+
+    "pending": "Pendente",
+    "queued": "Na fila",
+    "processing": "Processando",
+    "accepted": "Aceita pela Meta",
+    "sent": "Enviada",
+    "delivered": "Entregue",
+    "read": "Lida",
+    "received": "Recebida",
+    "failed": "Falha",
+    "skipped": "Ignorada",
+    "cancelled": "Cancelada",
+    "uncertain": "Resultado incerto",
+
+    "draft": "Rascunho",
+    "ready": "Preparada",
+    "scheduled": "Agendada",
+    "running": "Em andamento",
+    "paused": "Pausada",
+    "completed": "Concluída"
+}
+
+
+def local_datetime(value):
+
+    if not value:
+
+        return "—"
+
+    try:
+
+        parsed = datetime.fromisoformat(
+            str(value).replace("Z", "+00:00")
+        )
+
+        if parsed.tzinfo is None:
+
+            return str(value)
+
+        local = parsed.astimezone(
+            ZoneInfo("America/Sao_Paulo")
+        )
+
+        return local.strftime(
+            "%d/%m/%Y %H:%M:%S"
+        )
+
+    except (ValueError, TypeError):
+
+        return str(value)
+
 
 
 def init_admin(app):
@@ -164,17 +240,29 @@ def init_admin(app):
 
         return response
 
+
     @bp.context_processor
     def template_context():
 
         return {
             "has_permission": has_permission,
-            "role_labels": ROLE_LABELS
+            "role_labels": ROLE_LABELS,
+            "category_labels": CATEGORY_LABELS,
+            "status_labels": STATUS_LABELS
         }
 
     register_auth(bp)
 
     register_dashboard(bp)
+
+    register_contacts(bp)
+    register_templates(bp)
+    register_messages(bp)
+
+    bp.add_app_template_filter(
+        local_datetime,
+        "local_datetime"
+    )
 
     app.register_blueprint(bp)
 
