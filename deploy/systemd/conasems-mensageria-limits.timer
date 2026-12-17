@@ -1,0 +1,9 @@
+[Unit]
+Description=Conasems Mensageria - atualizar limites a cada cinco minutos
+[Timer]
+OnBootSec=30s
+OnUnitActiveSec=5min
+AccuracySec=10s
+Unit=conasems-mensageria-limits.service
+[Install]
+WantedBy=timers.target
