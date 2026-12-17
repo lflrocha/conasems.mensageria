@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Histórico da campanha{% endblock %}
+{% block content %}
+<a class="back-link" href="{{ url_for('admin.campaign_detail', campaign_id=campaign.id) }}">← Voltar para campanha</a>
+<div class="page-heading"><h1>Histórico da campanha</h1><p>{{ campaign.name }} — últimas 200 operações</p></div>
+<section class="panel"><div class="table-responsive"><table>
+<thead><tr><th>Data</th><th>Operação</th><th>Transição</th><th>Responsável</th><th>Justificativa</th></tr></thead>
+<tbody>{% for item in history %}<tr><td>{{ item.created_at | local_datetime }}</td><td>{{ actions[item.action][0] if item.action in actions else item.action }}</td><td>{{ status_labels.get(item.previous_status, item.previous_status) }} → {{ status_labels.get(item.new_status, item.new_status) }}</td><td>{{ item.operator }}</td><td>{{ item.reason }}</td></tr>{% else %}<tr><td colspan="5">Nenhuma operação registrada.</td></tr>{% endfor %}</tbody>
+</table></div></section>
+{% endblock %}

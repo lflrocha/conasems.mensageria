@@ -9,6 +9,7 @@ from ..templates import Templates
 from .identity import now
 from .recipients import RecipientService
 from .template_variables import TemplateVariables
+from .approval_finance import assert_finance, audit_transition
 
 
 class CampaignValidationService:
@@ -261,7 +262,10 @@ class CampaignValidationService:
     def prepare(
         self,
         campaign_id,
-        allow_partial=False
+        allow_partial=False,
+        operator=None,
+        reason=None,
+        reference_date=None
     ):
 
         template = self._get_live_template(campaign_id)
@@ -296,6 +300,15 @@ class CampaignValidationService:
                     "Corrija os problemas ou autorize "
                     "explicitamente a preparacao parcial."
                 )
+
+            if operator is not None:
+                if result["ineligible"]:
+                    raise MensageriaError("Aprovacao parcial nao permitida.")
+                from .finance import FinanceService
+                campaign = RecipientService._get_campaign(conn, campaign_id)
+                financial = assert_finance(conn, campaign, template,
+                    reference_date or FinanceService.today(), "pending")
+                audit_transition(conn, campaign, "approve", "ready", operator, reason, financial)
 
             timestamp = now()
 
@@ -336,7 +349,7 @@ class CampaignValidationService:
 
             conn.close()
 
-    def reopen(self, campaign_id):
+    def reopen(self, campaign_id, operator=None, reason=None):
 
         conn = get_connection()
 
@@ -387,6 +400,9 @@ class CampaignValidationService:
                 now(),
                 campaign_id
             ))
+
+            if operator is not None:
+                audit_transition(conn, campaign, "reopen", "draft", operator, reason)
 
             conn.commit()
 

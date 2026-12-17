@@ -1,0 +1,214 @@
+
+{% extends "base.html" %}
+
+{% block title %}Orçamentos{% endblock %}
+
+{% block breadcrumb %}
+    Administração / Financeiro / Orçamentos
+{% endblock %}
+
+{% block content %}
+
+<div class="page-heading heading-actions">
+
+    <div>
+
+        <h1>Orçamentos</h1>
+
+        <p>
+
+            Limites financeiros autorizados
+            por mês e por campanha.
+
+        </p>
+
+    </div>
+
+    {% if has_permission(
+        current_user,
+        "finance.approve_budget"
+    ) %}
+
+        <a class="btn btn-primary"
+           href="{{ url_for(
+               'admin.finance_monthly_budget'
+           ) }}">
+
+            + Orçamento mensal
+
+        </a>
+
+    {% endif %}
+
+</div>
+
+{% include "components/finance_tabs.html" %}
+
+<section class="panel section-spacing">
+
+    <h2>Orçamentos mensais</h2>
+
+    <div class="table-responsive">
+
+        <table>
+
+            <thead>
+
+                <tr>
+
+                    <th>Mês</th>
+                    <th>Limite</th>
+                    <th>Comprometido</th>
+                    <th>Disponível</th>
+                    <th>Autorizado por</th>
+                    <th>Ações</th>
+
+                </tr>
+
+            </thead>
+
+            <tbody>
+
+                {% for budget in budgets.monthly %}
+
+                    <tr>
+
+                        <td>{{ budget.month }}</td>
+                        <td>{{ budget.limit }}</td>
+                        <td>{{ budget.committed }}</td>
+                        <td>{{ budget.available }}</td>
+                        <td>{{ budget.approved_by }}</td>
+
+                        <td>
+
+                            {% if has_permission(
+                                current_user,
+                                "finance.approve_budget"
+                            ) %}
+
+                                <a class="table-link"
+                                   href="{{ url_for(
+                                       'admin.finance_monthly_budget',
+                                       month=budget.month
+                                   ) }}">
+
+                                    Alterar
+
+                                </a>
+
+                            {% else %}
+
+                                —
+
+                            {% endif %}
+
+                        </td>
+
+                    </tr>
+
+                {% else %}
+
+                    <tr>
+
+                        <td colspan="6" class="empty-state">
+
+                            Nenhum orçamento mensal definido.
+
+                        </td>
+
+                    </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+</section>
+
+<section class="panel">
+
+    <h2>Orçamentos por campanha</h2>
+
+    <div class="table-responsive">
+
+        <table>
+
+            <thead>
+
+                <tr>
+
+                    <th>Campanha</th>
+                    <th>Limite</th>
+                    <th>Comprometido</th>
+                    <th>Disponível</th>
+                    <th>Autorizado por</th>
+
+                </tr>
+
+            </thead>
+
+            <tbody>
+
+                {% for budget in budgets.campaigns %}
+
+                    <tr>
+
+                        <td>
+
+                            {% if has_permission(
+                                current_user,
+                                "campaigns.view"
+                            ) %}
+
+                                <a class="table-link"
+                                   href="{{ url_for(
+                                       'admin.campaign_detail',
+                                       campaign_id=budget.campaign_id
+                                   ) }}">
+
+                                    {{ budget.campaign_name }}
+
+                                </a>
+
+                            {% else %}
+
+                                {{ budget.campaign_name }}
+
+                            {% endif %}
+
+                        </td>
+
+                        <td>{{ budget.limit }}</td>
+                        <td>{{ budget.committed }}</td>
+                        <td>{{ budget.available }}</td>
+                        <td>{{ budget.approved_by }}</td>
+
+                    </tr>
+
+                {% else %}
+
+                    <tr>
+
+                        <td colspan="5" class="empty-state">
+
+                            Nenhum orçamento de campanha autorizado.
+
+                        </td>
+
+                    </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+</section>
+
+{% endblock %}
+

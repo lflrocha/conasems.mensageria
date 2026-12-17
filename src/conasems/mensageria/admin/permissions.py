@@ -29,6 +29,8 @@ ROLE_PERMISSIONS = {
 
         "contacts.view",
         "contacts.manage",
+        "contacts.consent.grant",
+        "contacts.consent.revoke",
 
         "templates.view",
 
@@ -43,19 +45,18 @@ ROLE_PERMISSIONS = {
         "campaigns.pause",
         "campaigns.resume",
         "campaigns.cancel",
+        "campaigns.finish",
 
         "finance.view",
         "finance.approve_budget",
+        "finance.audit",
         "finance.reconcile",
 
         "occurrences.view",
+
         "groups.view",
         "groups.manage",
-        "groups.delete"
-
-        "contacts.consent.grant",
-        "contacts.consent.revoke",
-
+        "groups.delete",
     },
 
     "operator": {
@@ -64,6 +65,7 @@ ROLE_PERMISSIONS = {
 
         "contacts.view",
         "contacts.manage",
+        "contacts.consent.revoke",
 
         "templates.view",
 
@@ -78,15 +80,14 @@ ROLE_PERMISSIONS = {
         "finance.view",
 
         "occurrences.view",
-        "groups.view",
-        "groups.manage"
-        "contacts.consent.revoke",
 
+        "groups.view",
+        "groups.manage",
     },
 
     "viewer": {
         "dashboard.view",
-        "reports.view"
+        "reports.view",
     }
 }
 
@@ -94,11 +95,9 @@ ROLE_PERMISSIONS = {
 def has_permission(user, permission):
 
     if not user.is_authenticated:
-
         return False
 
     if not user.is_active:
-
         return False
 
     permissions = ROLE_PERMISSIONS.get(

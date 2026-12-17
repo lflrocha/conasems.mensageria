@@ -1,0 +1,168 @@
+
+{% extends "base.html" %}
+
+{% block title %}Tarifas{% endblock %}
+
+{% block breadcrumb %}
+    Administração / Financeiro / Tarifas
+{% endblock %}
+
+{% block content %}
+
+<div class="page-heading heading-actions">
+
+    <div>
+
+        <h1>Tarifas</h1>
+
+        <p>
+
+            Valores unitários utilizados
+            nas estimativas de mensagens.
+
+        </p>
+
+    </div>
+
+    {% if has_permission(
+        current_user,
+        "finance.manage_rates"
+    ) %}
+
+        <a class="btn btn-primary"
+           href="{{ url_for(
+               'admin.finance_rate_create'
+           ) }}">
+
+            + Nova tarifa
+
+        </a>
+
+    {% endif %}
+
+</div>
+
+{% include "components/finance_tabs.html" %}
+
+<div class="metrics-grid">
+
+    {% for rate in active_rates %}
+
+        <article class="metric-card">
+
+            <span class="metric-label">
+
+                {{ category_labels.get(
+                    rate.category,
+                    rate.category
+                ) }}
+
+            </span>
+
+            <strong class="metric-value financial-value">
+
+                {% if rate.amount is not none %}
+
+                    R$ {{ rate.amount|replace(".", ",") }}
+
+                {% else %}
+
+                    Não definida
+
+                {% endif %}
+
+            </strong>
+
+            {% if rate.effective_from %}
+
+                <small class="muted">
+
+                    Vigente desde {{ rate.effective_from }}
+
+                </small>
+
+            {% endif %}
+
+        </article>
+
+    {% endfor %}
+
+</div>
+
+<section class="panel">
+
+    <h2>Histórico de tarifas</h2>
+
+    <div class="table-responsive">
+
+        <table>
+
+            <thead>
+
+                <tr>
+
+                    <th>Categoria</th>
+                    <th>Valor unitário</th>
+                    <th>Vigência</th>
+                    <th>Fonte</th>
+                    <th>Cadastrada por</th>
+
+                </tr>
+
+            </thead>
+
+            <tbody>
+
+                {% for rate in rates %}
+
+                    <tr>
+
+                        <td>
+
+                            {{ category_labels.get(
+                                rate.category,
+                                rate.category
+                            ) }}
+
+                        </td>
+
+                        <td>
+
+                            R$ {{ rate.amount|replace(".", ",") }}
+
+                        </td>
+
+                        <td>{{ rate.effective_from }}</td>
+
+                        <td class="break-text">
+                            {{ rate.source }}
+                        </td>
+
+                        <td>{{ rate.created_by }}</td>
+
+                    </tr>
+
+                {% else %}
+
+                    <tr>
+
+                        <td colspan="5" class="empty-state">
+
+                            Nenhuma tarifa cadastrada.
+
+                        </td>
+
+                    </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+</section>
+
+{% endblock %}
+

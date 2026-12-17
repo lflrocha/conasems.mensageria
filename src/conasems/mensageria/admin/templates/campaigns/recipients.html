@@ -412,9 +412,43 @@
 
     </div>
 
+
     {% include "components/pagination.html" %}
 
 </section>
+
+{% if campaign.status == "draft"
+    and counters.total
+    and has_permission(
+        current_user,
+        "campaigns.edit"
+    ) %}
+
+    <div class="form-actions">
+
+        <a class="btn btn-outline"
+           href="{{ url_for(
+               'admin.campaign_detail',
+               campaign_id=campaign.id
+           ) }}">
+
+            Voltar para campanha
+
+        </a>
+
+        <a class="btn btn-primary"
+           href="{{ url_for(
+               'admin.campaign_validate',
+               campaign_id=campaign.id
+           ) }}">
+
+            Prosseguir para validação
+
+        </a>
+
+    </div>
+
+{% endif %}
 
 {% endblock %}
 

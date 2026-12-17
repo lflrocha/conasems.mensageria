@@ -1,0 +1,352 @@
+
+{% extends "base.html" %}
+
+{% block title %}Financeiro{% endblock %}
+
+{% block breadcrumb %}
+    Administração / Financeiro
+{% endblock %}
+
+{% block content %}
+
+<div class="page-heading">
+
+    <h1>Financeiro</h1>
+
+    <p>
+        Acompanhe os custos e limites orçamentários
+        das operações de mensageria.
+    </p>
+
+</div>
+
+{% include "components/finance_tabs.html" %}
+
+<section class="panel section-spacing">
+
+    <form method="get" class="filter-bar">
+
+        <div class="filter-field">
+
+            <label for="month">Mês de referência</label>
+
+            <input type="month"
+                   id="month"
+                   name="month"
+                   class="form-control"
+                   value="{{ month }}"
+                   required>
+
+        </div>
+
+        <button class="btn btn-primary">
+            Consultar
+        </button>
+
+    </form>
+
+</section>
+
+<div class="metrics-grid">
+
+    {% for label, value in [
+        ("Orçamento mensal",
+         summary.budget or "Não definido"),
+
+        ("Valor comprometido",
+         summary.committed),
+
+        ("Custo confirmado",
+         summary.confirmed),
+
+        ("Saldo disponível",
+         summary.available or "Não definido")
+    ] %}
+
+        <article class="metric-card">
+
+            <span class="metric-label">
+                {{ label }}
+            </span>
+
+            <strong class="metric-value financial-value">
+                {{ value }}
+            </strong>
+
+        </article>
+
+    {% endfor %}
+
+</div>
+
+{% if summary.budget is none %}
+
+    <section class="panel section-spacing">
+
+        <div class="alert alert-warning">
+
+            Não há orçamento definido para
+            o mês selecionado.
+
+            Novos disparos dependem da existência
+            de um limite orçamentário autorizado.
+
+        </div>
+
+        {% if has_permission(
+            current_user,
+            "finance.approve_budget"
+        ) %}
+
+            <a class="btn btn-primary"
+               href="{{ url_for(
+                   'admin.finance_monthly_budget',
+                   month=month
+               ) }}">
+
+                Definir orçamento mensal
+
+            </a>
+
+        {% endif %}
+
+    </section>
+
+{% elif summary.over_budget %}
+
+    <div class="alert alert-warning">
+
+        O valor comprometido ultrapassa
+        o orçamento mensal autorizado.
+
+    </div>
+
+{% endif %}
+
+{% if summary.limit_micros
+    and summary.limit_micros > 0 %}
+
+    <section class="panel section-spacing">
+
+        <h2>Utilização do orçamento</h2>
+
+        <progress
+            class="budget-progress"
+            value="{{ [
+                summary.committed_micros,
+                summary.limit_micros
+            ]|min }}"
+            max="{{ summary.limit_micros }}">
+
+        </progress>
+
+        <p>
+
+            <strong>
+
+                {{ "%.1f"|format(
+                    summary.committed_micros
+                    * 100
+                    / summary.limit_micros
+                ) }}%
+
+            </strong>
+
+            do orçamento comprometido.
+
+        </p>
+
+        <p class="muted">
+
+            Valores comprometidos incluem reservas,
+            estimativas, custos confirmados e
+            resultados financeiros incertos.
+
+        </p>
+
+    </section>
+
+{% endif %}
+
+<div class="dashboard-grid">
+
+    <section class="panel">
+
+        <h2>Tarifas vigentes hoje</h2>
+
+        <dl class="detail-list">
+
+            {% for rate in rates %}
+
+                <dt>
+
+                    {{ category_labels.get(
+                        rate.category,
+                        rate.category
+                    ) }}
+
+                </dt>
+
+                <dd>
+
+                    {% if rate.amount is not none %}
+
+                        R$ {{ rate.amount|replace(".", ",") }}
+
+                    {% else %}
+
+                        <span class="status-label status-warning">
+
+                            Não cadastrada
+
+                        </span>
+
+                    {% endif %}
+
+                </dd>
+
+            {% endfor %}
+
+        </dl>
+
+        <a class="btn btn-outline"
+           href="{{ url_for('admin.finance_rates') }}">
+
+            Consultar tarifas
+
+        </a>
+
+    </section>
+
+    <section class="panel">
+
+        <h2>Configuração financeira</h2>
+
+        <p class="muted">
+
+            Gerencie os valores autorizados
+            para as operações da plataforma.
+
+        </p>
+
+        <div class="action-bar">
+
+            <a class="btn btn-outline"
+               href="{{ url_for(
+                   'admin.finance_budgets'
+               ) }}">
+
+                Consultar orçamentos
+
+            </a>
+
+            {% if has_permission(
+                current_user,
+                "finance.approve_budget"
+            ) %}
+
+                <a class="btn btn-primary"
+                   href="{{ url_for(
+                       'admin.finance_monthly_budget',
+                       month=month
+                   ) }}">
+
+                    Definir orçamento mensal
+
+                </a>
+
+            {% endif %}
+
+        </div>
+
+    </section>
+
+</div>
+
+<section class="panel section-spacing">
+
+    <h2>Distribuição dos registros financeiros</h2>
+
+    <div class="table-responsive">
+
+        <table>
+
+            <thead>
+
+                <tr>
+
+                    <th>Categoria</th>
+                    <th>Situação</th>
+                    <th>Registros</th>
+                    <th>Valor</th>
+
+                </tr>
+
+            </thead>
+
+            <tbody>
+
+                {% for item in summary.distribution %}
+
+                    <tr>
+
+                        <td>
+
+                            {{ category_labels.get(
+                                item.category,
+                                item.category
+                            ) }}
+
+                        </td>
+
+                        <td>
+
+                            {{ {
+                                "reserved": "Reservado",
+                                "estimated": "Estimado",
+                                "confirmed": "Confirmado",
+                                "released": "Liberado",
+                                "uncertain": "Incerto"
+                            }.get(item.status, item.status) }}
+
+                        </td>
+
+                        <td>{{ item.quantity }}</td>
+
+                        <td>{{ item.formatted_amount }}</td>
+
+                    </tr>
+
+                {% else %}
+
+                    <tr>
+
+                        <td colspan="4" class="empty-state">
+
+                            Nenhum registro financeiro
+                            no período selecionado.
+
+                        </td>
+
+                    </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+    <p class="muted help-text">
+
+        Valores liberados representam estimativas
+        anteriormente reservadas e não são
+        considerados despesas comprometidas.
+
+    </p>
+
+</section>
+
+{% endblock %}
+

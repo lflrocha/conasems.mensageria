@@ -1,0 +1,43 @@
+
+<nav class="section-tabs"
+     aria-label="Seções financeiras">
+
+    {% for label, endpoint, permission in [
+        ("Visão geral",
+         "admin.finance",
+         "finance.view"),
+
+        ("Tarifas",
+         "admin.finance_rates",
+         "finance.view"),
+
+        ("Orçamentos",
+         "admin.finance_budgets",
+         "finance.view"),
+
+        ("Histórico",
+         "admin.finance_history",
+         "finance.audit")
+    ] %}
+
+        {% if has_permission(
+            current_user,
+            permission
+        ) %}
+
+            <a href="{{ url_for(endpoint) }}"
+               class="section-tab
+                   {% if request.endpoint == endpoint %}
+                       active
+                   {% endif %}">
+
+                {{ label }}
+
+            </a>
+
+        {% endif %}
+
+    {% endfor %}
+
+</nav>
+

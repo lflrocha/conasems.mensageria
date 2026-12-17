@@ -10,6 +10,7 @@ from .identity import now
 from .recipients import RecipientService
 from .template_variables import TemplateVariables
 from .campaign_validation import CampaignValidationService
+from .approval_finance import assert_finance, audit_transition, schedule_date
 
 
 class QueueService:
@@ -18,7 +19,9 @@ class QueueService:
         self,
         campaign_id,
         scheduled_at=None,
-        max_recipients=None
+        max_recipients=None,
+        operator=None,
+        reason=None
     ):
 
         # Consulta a configuracao atual diretamente na Meta.
@@ -240,6 +243,11 @@ class QueueService:
                     "Nenhuma mensagem foi enfileirada."
                 )
 
+            if operator is not None:
+                financial = assert_finance(conn, campaign, template, schedule_date(scheduled_at), "pending")
+                audit_transition(conn, campaign, "schedule", "scheduled", operator, reason,
+                    {**financial, "scheduled_at": scheduled_at, "max_recipients": max_recipients})
+
             timestamp = now()
 
             cursor = conn.execute("""
@@ -415,7 +423,7 @@ class QueueService:
 
             conn.close()
 
-    def dequeue(self, campaign_id):
+    def dequeue(self, campaign_id, operator=None, reason=None):
 
         conn = get_connection()
 
@@ -490,6 +498,10 @@ class QueueService:
                 timestamp,
                 campaign_id
             ))
+
+            if operator is not None:
+                audit_transition(conn, campaign, "dequeue", "ready", operator, reason,
+                    {"removed_from_queue": removed})
 
             conn.commit()
 

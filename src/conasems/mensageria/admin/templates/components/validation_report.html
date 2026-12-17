@@ -1,0 +1,111 @@
+
+{% macro render_value(value, labels) %}
+
+    {% if value is sameas true %}
+
+        <span class="status-label status-positive">
+            Sim
+        </span>
+
+    {% elif value is sameas false %}
+
+        <span class="status-label status-warning">
+            Não
+        </span>
+
+    {% elif value is none %}
+
+        <span class="muted">
+            Não informado
+        </span>
+
+    {% elif value is mapping %}
+
+        {{ render_report(value, labels) }}
+
+    {% elif value is string %}
+
+        <span class="break-text">
+
+            {{ status_labels.get(
+                value,
+                category_labels.get(value, value)
+            ) }}
+
+        </span>
+
+    {% elif value is iterable %}
+
+        {% if value %}
+
+            <ul class="validation-report-list">
+
+                {% for item in value %}
+
+                    <li>
+                        {{ render_value(item, labels) }}
+                    </li>
+
+                {% endfor %}
+
+            </ul>
+
+        {% else %}
+
+            <span class="muted">
+                Nenhuma ocorrência
+            </span>
+
+        {% endif %}
+
+    {% else %}
+
+        {{ value }}
+
+    {% endif %}
+
+{% endmacro %}
+
+
+{% macro render_report(report, labels) %}
+
+    {% if report is mapping %}
+
+        <dl class="validation-report">
+
+            {% for key, value in report.items() %}
+
+                {% if key not in [
+                    "template_fingerprint",
+                    "fingerprint",
+                    "components",
+                    "payload"
+                ] %}
+
+                    <dt>
+
+                        {{ labels.get(
+                            key,
+                            key|replace("_", " ")|capitalize
+                        ) }}
+
+                    </dt>
+
+                    <dd>
+                        {{ render_value(value, labels) }}
+                    </dd>
+
+                {% endif %}
+
+            {% endfor %}
+
+        </dl>
+
+    {% else %}
+
+        <p class="break-text">{{ report }}</p>
+
+    {% endif %}
+
+{% endmacro %}
+

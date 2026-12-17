@@ -1,0 +1,549 @@
+
+from flask import (
+    request,
+    render_template,
+    redirect,
+    url_for,
+    flash,
+    abort
+)
+
+from flask_login import current_user
+
+from ...storage import get_connection
+from ...exceptions import MensageriaError
+
+from ...services.finance import FinanceService
+
+from ...services.money import (
+    format_brl,
+    format_money
+)
+
+from ..permissions import permission_required
+
+from .campaigns import get_campaign
+
+
+def get_monthly_summary(month):
+
+    conn = get_connection()
+
+    try:
+
+        conn.execute("BEGIN")
+
+        budget = conn.execute("""
+            SELECT *
+
+            FROM financial_monthly_budgets
+
+            WHERE month = ?
+              AND currency = 'BRL'
+
+        """, (month,)).fetchone()
+
+        committed = FinanceService.committed(
+            conn,
+            month=month
+        )
+
+        confirmed = conn.execute("""
+            SELECT COALESCE(
+                SUM(confirmed_micros), 0
+            )
+
+            FROM financial_ledger
+
+            WHERE accounting_month = ?
+              AND currency = 'BRL'
+              AND status = 'confirmed'
+
+        """, (month,)).fetchone()[0]
+
+        rows = conn.execute("""
+            SELECT
+
+                category,
+                status,
+                COUNT(*) AS quantity,
+
+                COALESCE(SUM(
+                    CASE
+                        WHEN status = 'confirmed'
+                        THEN confirmed_micros
+                        ELSE estimated_micros
+                    END
+                ), 0) AS amount
+
+            FROM financial_ledger
+
+            WHERE accounting_month = ?
+              AND currency = 'BRL'
+
+            GROUP BY category, status
+
+            ORDER BY category, status
+
+        """, (month,)).fetchall()
+
+        limit = (
+            budget["limit_micros"]
+            if budget else None
+        )
+
+        distribution = []
+
+        for row in rows:
+
+            item = dict(row)
+
+            item["formatted_amount"] = format_brl(
+                item["amount"]
+            )
+
+            distribution.append(item)
+
+        return {
+            "month": month,
+
+            "budget": (
+                format_brl(limit)
+                if limit is not None else None
+            ),
+
+            "committed": format_brl(committed),
+
+            "confirmed": format_brl(confirmed),
+
+            "available": (
+                format_brl(limit - committed)
+                if limit is not None else None
+            ),
+
+            "limit_micros": limit,
+
+            "committed_micros": committed,
+
+            "over_budget": (
+                limit is not None
+                and committed > limit
+            ),
+
+            "distribution": distribution,
+
+            "approved_by": (
+                budget["approved_by"]
+                if budget else None
+            )
+        }
+
+    finally:
+
+        conn.rollback()
+        conn.close()
+
+
+def get_active_rates():
+
+    conn = get_connection()
+
+    try:
+
+        conn.execute("BEGIN")
+
+        rates = []
+
+        for category in FinanceService.CATEGORIES:
+
+            try:
+
+                rate = FinanceService.get_rate(
+                    conn,
+                    category,
+                    FinanceService.today()
+                )
+
+                rate["amount"] = format_money(
+                    rate["amount_micros"]
+                )
+
+                rates.append(rate)
+
+            except MensageriaError:
+
+                rates.append({
+                    "category": category,
+                    "amount": None
+                })
+
+        return rates
+
+    finally:
+
+        conn.rollback()
+        conn.close()
+
+
+def register_finance(bp):
+
+    @bp.get("/financeiro")
+    @permission_required("finance.view")
+    def finance():
+
+        month = request.args.get(
+            "month",
+            FinanceService.today()[:7]
+        )
+
+        try:
+
+            month = FinanceService.validate_month(
+                month
+            )
+
+        except MensageriaError:
+
+            flash(
+                "Mes de referencia invalido.",
+                "danger"
+            )
+
+            month = FinanceService.today()[:7]
+
+        summary = get_monthly_summary(month)
+
+        return render_template(
+            "finance/index.html",
+            summary=summary,
+            rates=get_active_rates(),
+            month=month
+        )
+
+    @bp.get("/financeiro/tarifas")
+    @permission_required("finance.view")
+    def finance_rates():
+
+        return render_template(
+            "finance/rates.html",
+            rates=FinanceService().list_rates(),
+            active_rates=get_active_rates()
+        )
+
+    @bp.route(
+        "/financeiro/tarifas/nova",
+        methods=["GET", "POST"]
+    )
+    @permission_required("finance.manage_rates")
+    def finance_rate_create():
+
+        values = {
+            "category": "UTILITY",
+            "amount": "",
+            "effective_from": FinanceService.today(),
+            "source": ""
+        }
+
+        if request.method == "POST":
+
+            values = {
+                key: request.form.get(
+                    key, ""
+                ).strip()
+
+                for key in values
+            }
+
+            try:
+
+                if request.form.get("confirm") != "yes":
+
+                    raise MensageriaError(
+                        "Confirme o cadastro da tarifa."
+                    )
+
+                if len(values["amount"]) > 30:
+
+                    raise MensageriaError(
+                        "Valor monetario invalido."
+                    )
+
+                if len(values["source"]) > 1000:
+
+                    raise MensageriaError(
+                        "Fonte excede 1000 caracteres."
+                    )
+
+                FinanceService().create_rate(
+                    category=values["category"],
+                    amount=values["amount"],
+                    effective_from=values["effective_from"],
+                    source=values["source"],
+                    operator=current_user.username
+                )
+
+                flash(
+                    "Tarifa cadastrada com sucesso.",
+                    "success"
+                )
+
+                return redirect(
+                    url_for("admin.finance_rates")
+                )
+
+            except MensageriaError as exc:
+
+                flash(str(exc), "danger")
+
+        return render_template(
+            "finance/rate_form.html",
+            categories=FinanceService.CATEGORIES,
+            values=values
+        )
+
+    @bp.get("/financeiro/orcamentos")
+    @permission_required("finance.view")
+    def finance_budgets():
+
+        budgets = FinanceService().list_budgets()
+
+        return render_template(
+            "finance/budgets.html",
+            budgets=budgets
+        )
+
+    @bp.route(
+        "/financeiro/orcamentos/mensal",
+        methods=["GET", "POST"]
+    )
+    @permission_required("finance.approve_budget")
+    def finance_monthly_budget():
+
+        values = {
+            "month": request.args.get(
+                "month",
+                FinanceService.today()[:7]
+            ),
+            "amount": "",
+            "reason": ""
+        }
+
+        if request.method == "GET":
+
+            try:
+
+                FinanceService.validate_month(
+                    values["month"]
+                )
+
+            except MensageriaError:
+
+                abort(400)
+
+            budgets = FinanceService().list_budgets()
+
+            budget = next(
+                (
+                    item for item in budgets["monthly"]
+
+                    if item["month"] == values["month"]
+                    and item["currency"] == "BRL"
+                ),
+                None
+            )
+
+            if budget:
+
+                values["amount"] = format_money(
+                    budget["limit_micros"]
+                )
+
+        if request.method == "POST":
+
+            values = {
+                key: request.form.get(
+                    key, ""
+                ).strip()
+
+                for key in values
+            }
+
+            try:
+
+                if request.form.get("confirm") != "yes":
+
+                    raise MensageriaError(
+                        "Confirme a autorizacao."
+                    )
+
+                if len(values["amount"]) > 30:
+
+                    raise MensageriaError(
+                        "Valor monetario invalido."
+                    )
+
+                if len(values["reason"]) > 2000:
+
+                    raise MensageriaError(
+                        "Justificativa excede 2000 caracteres."
+                    )
+
+                FinanceService().set_monthly_budget(
+                    month=values["month"],
+                    amount=values["amount"],
+                    operator=current_user.username,
+                    reason=values["reason"]
+                )
+
+                flash(
+                    "Orcamento mensal atualizado.",
+                    "success"
+                )
+
+                return redirect(
+                    url_for("admin.finance_budgets")
+                )
+
+            except MensageriaError as exc:
+
+                flash(str(exc), "danger")
+
+        return render_template(
+            "finance/monthly_budget.html",
+            values=values
+        )
+
+    @bp.route(
+        "/campanhas/<int:campaign_id>/orcamento",
+        methods=["GET", "POST"]
+    )
+    @permission_required("finance.approve_budget")
+    def finance_campaign_budget(campaign_id):
+
+        campaign = get_campaign(campaign_id)
+
+        if campaign["status"] not in (
+            "draft", "ready", "paused"
+        ):
+
+            abort(409)
+
+        service = FinanceService()
+
+        values = {
+            "amount": "",
+            "reason": ""
+        }
+
+        budgets = service.list_budgets()
+
+        budget = next(
+            (
+                item for item in budgets["campaigns"]
+
+                if item["campaign_id"] == campaign_id
+                and item["currency"] == "BRL"
+            ),
+            None
+        )
+
+        estimate = None
+        estimate_error = None
+
+        try:
+
+            estimate = service.estimate(
+                campaign_id
+            )
+
+        except MensageriaError as exc:
+
+            estimate_error = str(exc)
+
+        if request.method == "GET":
+
+            if budget:
+
+                values["amount"] = format_money(
+                    budget["limit_micros"]
+                )
+
+            elif estimate:
+
+                values["amount"] = format_money(
+                    estimate["estimated_micros"]
+                )
+
+        if request.method == "POST":
+
+            values = {
+                key: request.form.get(
+                    key, ""
+                ).strip()
+
+                for key in values
+            }
+
+            try:
+
+                if request.form.get("confirm") != "yes":
+
+                    raise MensageriaError(
+                        "Confirme a autorizacao."
+                    )
+
+                if len(values["amount"]) > 30:
+
+                    raise MensageriaError(
+                        "Valor monetario invalido."
+                    )
+
+                if len(values["reason"]) > 2000:
+
+                    raise MensageriaError(
+                        "Justificativa excede 2000 caracteres."
+                    )
+
+                service.set_campaign_budget(
+                    campaign_id=campaign_id,
+                    amount=values["amount"],
+                    operator=current_user.username,
+                    reason=values["reason"]
+                )
+
+                flash(
+                    "Orcamento da campanha atualizado.",
+                    "success"
+                )
+
+                return redirect(
+                    url_for(
+                        "admin.campaign_detail",
+                        campaign_id=campaign_id
+                    )
+                )
+
+            except MensageriaError as exc:
+
+                flash(str(exc), "danger")
+
+        return render_template(
+            "finance/campaign_budget.html",
+            campaign=campaign,
+            budget=budget,
+            estimate=estimate,
+            estimate_error=estimate_error,
+            values=values
+        )
+
+    @bp.get("/financeiro/historico")
+    @permission_required("finance.audit")
+    def finance_history():
+
+        return render_template(
+            "finance/history.html",
+            history=FinanceService().history(
+                limit=200
+            )
+        )
+

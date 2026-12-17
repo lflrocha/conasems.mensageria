@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}{{ label }}{% endblock %}
+{% block breadcrumb %}Administração / Campanhas / {{ label }}{% endblock %}
+{% block content %}
+<a class="back-link" href="{{ url_for('admin.campaign_detail', campaign_id=campaign.id) }}">← Voltar para campanha</a>
+<div class="page-heading"><h1>{{ label }}</h1><p>{{ campaign.name }}</p></div>
+<section class="panel form-panel">
+    <dl class="detail-list"><dt>Situação atual</dt><dd>{{ status_labels.get(campaign.status, campaign.status) }}</dd><dt>Destinatários</dt><dd>{{ total }}</dd></dl>
+    {% if action == 'approve' %}
+    <div class="alert alert-info">A aprovação revalida o template na Meta, todos os destinatários e os orçamentos. Não inclui mensagens na fila.</div>
+    {% elif action == 'schedule' %}
+    <div class="alert alert-warning">Esta operação inclui todos os destinatários na fila. Se o dispatcher estiver ativo, os disparos poderão começar na data definida, inclusive imediatamente.</div>
+    {% elif action == 'resume' %}
+    <div class="alert alert-warning">A retomada poderá liberar disparos pendentes imediatamente. Consentimentos, parâmetros e orçamento serão reavaliados.</div>
+    {% elif action == 'cancel' %}
+    <div class="alert alert-warning">O cancelamento é definitivo. Mensagens já enviadas não podem ser desfeitas.</div>
+    {% elif action == 'pause' %}
+    <div class="alert alert-info">A pausa impede novos disparos após sua confirmação pelo servidor. Se houver processamento em curso, a operação poderá ser bloqueada.</div>
+    {% endif %}
+    <form method="post">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        {% if action == 'approve' %}
+        <div class="form-group"><label for="reference_date">Data prevista de envio para avaliação financeira</label><input class="form-control" type="date" id="reference_date" name="reference_date" min="{{ today }}" value="{{ values.reference_date }}" required></div>
+        {% elif action == 'schedule' %}
+        <div class="form-group"><label for="mode">Modalidade</label><select class="form-control" name="mode" id="mode"><option value="scheduled" {% if values.mode == 'scheduled' %}selected{% endif %}>Data e hora específicas</option><option value="now" {% if values.mode == 'now' %}selected{% endif %}>Disponível imediatamente</option></select></div>
+        <div class="form-group"><label for="scheduled_at">Data e hora (Brasília), se agendado</label><input class="form-control" type="datetime-local" id="scheduled_at" name="scheduled_at" value="{{ values.scheduled_at }}"></div>
+        <div class="form-group"><label for="max_recipients">Quantidade máxima autorizada</label><input class="form-control" type="number" min="1" id="max_recipients" name="max_recipients" value="{{ values.max_recipients }}" required><p class="muted">Trava de segurança: se a campanha exceder o limite, nenhum destinatário será enfileirado.</p></div>
+        {% endif %}
+        <div class="form-group"><label for="reason">Justificativa *</label><textarea class="form-control" id="reason" name="reason" maxlength="2000" rows="4" required>{{ values.reason }}</textarea></div>
+        <label class="checkbox-label"><input type="checkbox" name="confirm" value="yes" required> Confirmo a operação.</label>
+        <div class="form-actions"><a class="btn btn-outline" href="{{ url_for('admin.campaign_detail', campaign_id=campaign.id) }}">Voltar</a><button class="btn {{ 'btn-danger' if action == 'cancel' else 'btn-primary' }}" type="submit">{{ label }}</button></div>
+    </form>
+</section>
+{% endblock %}

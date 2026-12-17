@@ -9,6 +9,7 @@ from .dispatch_lock import dispatch_lock
 from .recipients import RecipientService
 from .template_variables import TemplateVariables
 from .campaign_validation import CampaignValidationService
+from .approval_finance import assert_finance, schedule_date
 
 
 class CampaignControlService:
@@ -283,7 +284,8 @@ class CampaignControlService:
         action,
         operator,
         reason,
-        allow_skip=False
+        allow_skip=False,
+        require_finance=False
     ):
 
         self._validate_operator(
@@ -318,7 +320,8 @@ class CampaignControlService:
                 operator,
                 reason,
                 template,
-                allow_skip
+                allow_skip,
+                require_finance
             )
 
     def _execute(
@@ -328,7 +331,8 @@ class CampaignControlService:
         operator,
         reason,
         template,
-        allow_skip
+        allow_skip,
+        require_finance=False
     ):
 
         conn = get_connection()
@@ -423,6 +427,10 @@ class CampaignControlService:
                     template,
                     allow_skip
                 )
+
+                if require_finance:
+                    details["financial"] = assert_finance(conn, campaign, template,
+                        schedule_date(campaign["scheduled_at"]), "queued")
 
                 new_status = (
                     "running"

@@ -1,0 +1,238 @@
+
+{% extends "base.html" %}
+
+{% block title %}Orçamento da campanha{% endblock %}
+
+{% block breadcrumb %}
+    Administração / Campanhas / Orçamento
+{% endblock %}
+
+{% block content %}
+
+<a class="back-link"
+   href="{{ url_for(
+       'admin.campaign_detail',
+       campaign_id=campaign.id
+   ) }}">
+
+    ← Voltar para campanha
+
+</a>
+
+<div class="page-heading">
+
+    <h1>Orçamento da campanha</h1>
+
+    <p>{{ campaign.name }}</p>
+
+</div>
+
+{% set current_step = 5 %}
+
+{% include "components/campaign_steps.html" %}
+
+<div class="dashboard-grid">
+
+    <section class="panel">
+
+        <h2>Estimativa financeira</h2>
+
+        {% if estimate %}
+
+            <dl class="detail-list">
+
+                <dt>Categoria</dt>
+
+                <dd>
+
+                    {{ category_labels.get(
+                        estimate.category,
+                        estimate.category
+                    ) }}
+
+                </dd>
+
+                <dt>Data de referência</dt>
+                <dd>{{ estimate.reference_date }}</dd>
+
+                <dt>Destinatários elegíveis</dt>
+                <dd>{{ estimate.eligible }}</dd>
+
+                <dt>Tarifa unitária</dt>
+
+                <dd>
+
+                    R$ {{ estimate.unit_rate|replace(".", ",") }}
+
+                </dd>
+
+                <dt>Custo estimado</dt>
+
+                <dd>
+
+                    <strong>
+                        {{ estimate.estimated_cost }}
+                    </strong>
+
+                </dd>
+
+                <dt>Custo máximo dos pendentes</dt>
+                <dd>{{ estimate.maximum_pending_cost_br }}</dd>
+
+                <dt>Saldo mensal disponível</dt>
+
+                <dd>
+
+                    {{ estimate.monthly_available
+                       or "Não definido" }}
+
+                </dd>
+
+            </dl>
+
+        {% else %}
+
+            <div class="alert alert-warning">
+
+                {{ estimate_error
+                   or "Estimativa indisponível." }}
+
+            </div>
+
+        {% endif %}
+
+    </section>
+
+    <section class="panel">
+
+        <h2>Orçamento atual</h2>
+
+        {% if budget %}
+
+            <dl class="detail-list">
+
+                <dt>Limite autorizado</dt>
+                <dd>{{ budget.limit }}</dd>
+
+                <dt>Valor comprometido</dt>
+                <dd>{{ budget.committed }}</dd>
+
+                <dt>Saldo disponível</dt>
+                <dd>{{ budget.available }}</dd>
+
+                <dt>Autorizado por</dt>
+                <dd>{{ budget.approved_by }}</dd>
+
+                <dt>Justificativa</dt>
+                <dd>{{ budget.reason }}</dd>
+
+            </dl>
+
+        {% else %}
+
+            <div class="alert alert-warning">
+
+                A campanha ainda não possui
+                orçamento autorizado.
+
+            </div>
+
+        {% endif %}
+
+    </section>
+
+</div>
+
+<section class="panel section-spacing">
+
+    <h2>Autorizar limite financeiro</h2>
+
+    <form method="post">
+
+        <input type="hidden"
+               name="csrf_token"
+               value="{{ csrf_token() }}">
+
+        <div class="form-group">
+
+            <label for="amount">
+
+                Limite total da campanha em reais *
+
+            </label>
+
+            <input id="amount"
+                   name="amount"
+                   class="form-control"
+                   inputmode="decimal"
+                   maxlength="30"
+                   value="{{ values.amount }}"
+                   required>
+
+        </div>
+
+        <div class="form-group">
+
+            <label for="reason">
+
+                Justificativa da autorização *
+
+            </label>
+
+            <textarea id="reason"
+                      name="reason"
+                      class="form-control"
+                      rows="5"
+                      maxlength="2000"
+                      required>{{ values.reason }}</textarea>
+
+        </div>
+
+        <div class="alert alert-info">
+
+            Esta autorização estabelece o limite
+            financeiro da campanha.
+
+            Ela não aprova o disparo, não reserva
+            imediatamente o valor autorizado e não
+            envia mensagens.
+
+        </div>
+
+        <label class="checkbox-label">
+
+            <input type="checkbox"
+                   name="confirm"
+                   value="yes"
+                   required>
+
+            Autorizo o limite financeiro informado.
+
+        </label>
+
+        <div class="form-actions">
+
+            <a class="btn btn-outline"
+               href="{{ url_for(
+                   'admin.campaign_detail',
+                   campaign_id=campaign.id
+               ) }}">
+
+                Cancelar
+
+            </a>
+
+            <button class="btn btn-primary">
+
+                Autorizar orçamento
+
+            </button>
+
+        </div>
+
+    </form>
+
+</section>
+
+{% endblock %}
+

@@ -2,6 +2,7 @@
 from .storage import get_connection
 from .financial_schema import FINANCIAL_SCHEMA
 from .admin_schema import ADMIN_SCHEMA
+from .groups_schema import GROUPS_SCHEMA
 
 
 SCHEMA = """
@@ -327,6 +328,7 @@ ON campaign_audit(campaign_id);
 """
 SCHEMA += FINANCIAL_SCHEMA
 SCHEMA += ADMIN_SCHEMA
+SCHEMA += GROUPS_SCHEMA
 
 
 def initialize():

@@ -17,10 +17,11 @@ EnvironmentFile=/opt/conasems.mensageria/.env
 ExecStart=/opt/conasems.mensageria/venv/bin/gunicorn \
     --workers 2 \
     --bind 127.0.0.1:8091 \
-    --timeout 30 \
+    --timeout 180 \
     --no-control-socket \
     --error-logfile - \
     conasems.mensageria.webhooks:app
+
 
 Restart=always
 RestartSec=5

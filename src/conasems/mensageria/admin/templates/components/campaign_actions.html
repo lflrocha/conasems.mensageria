@@ -1,0 +1,14 @@
+<section class="panel section-spacing">
+    <h2>Operações da campanha</h2>
+    <div class="action-bar">
+        {% for action, config in campaign_actions.items() %}
+            {% if campaign.status in config[2] and has_permission(current_user, config[1]) %}
+                <a class="btn {{ 'btn-danger-outline' if action == 'cancel' else 'btn-outline' }}" href="{{ url_for('admin.campaign_action', campaign_id=campaign.id, action=action) }}">{{ config[0] }}</a>
+            {% endif %}
+        {% endfor %}
+        {% if campaign.status in ('ready', 'paused') and has_permission(current_user, 'finance.approve_budget') %}
+            <a class="btn btn-outline" href="{{ url_for('admin.finance_campaign_budget', campaign_id=campaign.id) }}">Revisar orçamento</a>
+        {% endif %}
+        <a class="btn btn-outline" href="{{ url_for('admin.campaign_history', campaign_id=campaign.id) }}">Histórico de operações</a>
+    </div>
+</section>

@@ -1,0 +1,188 @@
+
+{% extends "base.html" %}
+
+{% block title %}Nova tarifa{% endblock %}
+
+{% block breadcrumb %}
+    Administração / Financeiro / Nova tarifa
+{% endblock %}
+
+{% block content %}
+
+<a class="back-link"
+   href="{{ url_for('admin.finance_rates') }}">
+
+    ← Voltar para tarifas
+
+</a>
+
+<div class="page-heading">
+
+    <h1>Nova tarifa</h1>
+
+    <p>
+        Cadastre um valor unitário
+        com sua data de vigência.
+    </p>
+
+</div>
+
+<section class="panel form-panel">
+
+    <form method="post">
+
+        <input type="hidden"
+               name="csrf_token"
+               value="{{ csrf_token() }}">
+
+        <div class="form-group">
+
+            <label for="category">
+                Categoria *
+            </label>
+
+            <select id="category"
+                    name="category"
+                    class="form-control"
+                    required>
+
+                {% for category in categories %}
+
+                    <option value="{{ category }}"
+                        {% if values.category == category %}
+                            selected
+                        {% endif %}>
+
+                        {{ category_labels.get(
+                            category,
+                            category
+                        ) }}
+
+                    </option>
+
+                {% endfor %}
+
+            </select>
+
+        </div>
+
+        <div class="form-group">
+
+            <label for="amount">
+
+                Valor unitário em reais *
+
+            </label>
+
+            <input id="amount"
+                   name="amount"
+                   class="form-control"
+                   inputmode="decimal"
+                   maxlength="30"
+                   value="{{ values.amount }}"
+                   placeholder="0,000000"
+                   required>
+
+            <p class="muted help-text">
+
+                Informe o valor sem separador de milhar
+                e com até seis casas decimais.
+
+            </p>
+
+        </div>
+
+        <div class="form-group">
+
+            <label for="effective_from">
+
+                Data de início da vigência *
+
+            </label>
+
+            <input type="date"
+                   id="effective_from"
+                   name="effective_from"
+                   class="form-control"
+                   value="{{ values.effective_from }}"
+                   required>
+
+        </div>
+
+        <div class="form-group">
+
+            <label for="source">
+
+                Fonte da tarifa *
+
+            </label>
+
+            <textarea id="source"
+                      name="source"
+                      class="form-control"
+                      maxlength="1000"
+                      rows="4"
+                      required>{{ values.source }}</textarea>
+
+            <p class="muted help-text">
+
+                Informe o documento, tabela de preços
+                ou referência utilizada.
+
+            </p>
+
+        </div>
+
+        <dl class="detail-list">
+
+            <dt>País</dt>
+            <dd>Brasil</dd>
+
+            <dt>Moeda</dt>
+            <dd>BRL — Real brasileiro</dd>
+
+        </dl>
+
+        <div class="alert alert-warning">
+
+            A tarifa será utilizada nas estimativas
+            e nos controles financeiros das mensagens.
+
+            Confira a categoria, o valor e a vigência.
+
+        </div>
+
+        <label class="checkbox-label">
+
+            <input type="checkbox"
+                   name="confirm"
+                   value="yes"
+                   required>
+
+            Confirmo os dados informados.
+
+        </label>
+
+        <div class="form-actions">
+
+            <a class="btn btn-outline"
+               href="{{ url_for('admin.finance_rates') }}">
+
+                Cancelar
+
+            </a>
+
+            <button class="btn btn-primary">
+
+                Cadastrar tarifa
+
+            </button>
+
+        </div>
+
+    </form>
+
+</section>
+
+{% endblock %}
+

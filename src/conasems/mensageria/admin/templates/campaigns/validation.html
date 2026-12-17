@@ -1,0 +1,445 @@
+
+{% extends "base.html" %}
+
+{% from "components/validation_report.html"
+    import render_report with context %}
+
+{% block title %}Validar campanha{% endblock %}
+
+{% block breadcrumb %}
+    Administração / Campanhas / Validação
+{% endblock %}
+
+{% block content %}
+
+<a class="back-link"
+   href="{{ url_for(
+       'admin.campaign_detail',
+       campaign_id=campaign.id
+   ) }}">
+
+    ← Voltar para campanha
+
+</a>
+
+<div class="page-heading heading-actions">
+
+    <div>
+
+        <h1>Validar campanha</h1>
+
+        <p>
+
+            {{ campaign.name }}
+
+        </p>
+
+    </div>
+
+    <span class="status-label status-draft">
+
+        Rascunho
+
+    </span>
+
+</div>
+
+{% set current_step = 4 %}
+
+{% include "components/campaign_steps.html" %}
+
+<div class="metrics-grid">
+
+    {% for label, value in [
+        ("Total de destinatários", counters.total),
+        ("Elegíveis", counters.eligible),
+        ("Sem consentimento", counters.without_consent),
+        ("Outros impedimentos", counters.other_impediments)
+    ] %}
+
+        <article class="metric-card">
+
+            <span class="metric-label">
+
+                {{ label }}
+
+            </span>
+
+            <strong class="metric-value">
+
+                {{ value }}
+
+            </strong>
+
+        </article>
+
+    {% endfor %}
+
+</div>
+
+{% if not counters.total %}
+
+    <section class="panel section-spacing">
+
+        <div class="alert alert-warning">
+
+            A campanha ainda não possui destinatários.
+            Importe os contatos antes de realizar a
+            validação.
+
+        </div>
+
+        {% if has_permission(
+            current_user,
+            "campaigns.import"
+        ) %}
+
+            <a class="btn btn-primary"
+               href="{{ url_for(
+                   'admin.campaign_import_upload',
+                   campaign_id=campaign.id
+               ) }}">
+
+                Importar destinatários
+
+            </a>
+
+        {% endif %}
+
+    </section>
+
+{% else %}
+
+    {% if counters.total != counters.eligible %}
+
+        <section class="panel section-spacing">
+
+            <h2>Impedimentos identificados</h2>
+
+            <div class="alert alert-warning">
+
+                Existem
+                {{ counters.total - counters.eligible }}
+                destinatários com impedimentos para envio.
+
+                Revise os registros antes de preparar
+                a campanha.
+
+            </div>
+
+            <dl class="detail-list">
+
+                <dt>Sem consentimento</dt>
+                <dd>{{ counters.without_consent }}</dd>
+
+                <dt>Conflitos de identidade</dt>
+                <dd>{{ counters.identity_conflict }}</dd>
+
+                <dt>Possíveis duplicidades</dt>
+                <dd>{{ counters.possible_duplicate }}</dd>
+
+                <dt>Telefone ausente</dt>
+                <dd>{{ counters.missing_phone }}</dd>
+
+                <dt>Telefone inválido</dt>
+                <dd>{{ counters.invalid_phone }}</dd>
+
+            </dl>
+
+            <a class="btn btn-outline"
+               href="{{ url_for(
+                   'admin.campaign_recipients',
+                   campaign_id=campaign.id,
+                   eligibility='ineligible'
+               ) }}">
+
+                Consultar destinatários inelegíveis
+
+            </a>
+
+        </section>
+
+    {% endif %}
+
+{% endif %}
+
+<div class="dashboard-grid">
+
+
+    <section class="panel">
+
+        <h2>Validação operacional</h2>
+
+        <p class="muted">
+
+            Verificação do template, dos destinatários
+            e dos parâmetros das mensagens.
+
+        </p>
+
+        {% if validation_error %}
+
+            <div class="alert alert-warning">
+
+                {{ validation_error }}
+
+            </div>
+
+        {% elif validation is not none %}
+
+            {{ render_report(
+                validation,
+                report_labels
+            ) }}
+
+        {% else %}
+
+            <div class="validation-placeholder">
+
+                Aguardando execução da validação.
+
+            </div>
+
+        {% endif %}
+
+    </section>
+
+
+    <section class="panel">
+
+        <h2>Validação financeira</h2>
+
+        <p class="muted">
+
+            Estimativa de custo com base na tarifa
+            cadastrada e nos destinatários elegíveis.
+
+        </p>
+
+        {% if financial_error %}
+
+            <div class="alert alert-warning">
+
+                {{ financial_error }}
+
+            </div>
+
+
+
+        {% elif financial is not none %}
+
+            <dl class="detail-list">
+
+                <dt>Categoria</dt>
+
+                <dd>
+
+                    {{ category_labels.get(
+                        financial.category,
+                        financial.category
+                    ) }}
+
+                </dd>
+
+                <dt>Data de referência</dt>
+                <dd>{{ financial.reference_date }}</dd>
+
+                <dt>Destinatários elegíveis</dt>
+                <dd>{{ financial.eligible }}</dd>
+
+                <dt>Destinatários inelegíveis</dt>
+                <dd>{{ financial.ineligible }}</dd>
+
+                <dt>País não suportado</dt>
+                <dd>{{ financial.unsupported_country }}</dd>
+
+                <dt>Tarifa unitária</dt>
+
+                <dd>
+
+                    R$ {{ financial.unit_rate|replace(".", ",") }}
+
+                </dd>
+
+                <dt>Custo estimado</dt>
+
+                <dd>
+
+                    <strong class="financial-highlight">
+
+                        {{ financial.estimated_cost }}
+
+                    </strong>
+
+                </dd>
+
+                <dt>Custo máximo dos pendentes</dt>
+                <dd>{{ financial.maximum_pending_cost_br }}</dd>
+
+                <dt>Saldo mensal disponível</dt>
+
+                <dd>
+
+                    {{ financial.monthly_available
+                       or "Não definido" }}
+
+                </dd>
+
+                <dt>Saldo da campanha</dt>
+
+                <dd>
+
+                    {{ financial.campaign_available
+                       or "Não autorizado" }}
+
+                </dd>
+
+            </dl>
+
+            {% if financial.within_budget %}
+
+                <div class="alert alert-success">
+
+                    A estimativa está dentro
+                    dos limites financeiros autorizados.
+
+                </div>
+
+            {% else %}
+
+                <div class="alert alert-warning">
+
+                    A campanha ainda não atende
+                    a todos os requisitos financeiros.
+
+                </div>
+
+            {% endif %}
+
+            {% if has_permission(
+                current_user,
+                "finance.approve_budget"
+            ) %}
+
+                <div class="action-bar">
+
+                    <a class="btn btn-primary"
+                       href="{{ url_for(
+                           'admin.finance_campaign_budget',
+                           campaign_id=campaign.id
+                       ) }}">
+
+                        {% if financial.campaign_available is none %}
+
+                            Autorizar orçamento
+
+                        {% else %}
+
+                            Revisar orçamento
+
+                        {% endif %}
+
+                    </a>
+
+                </div>
+
+            {% endif %}
+
+        {% else %}
+
+
+            <div class="validation-placeholder">
+
+                Aguardando estimativa financeira.
+
+            </div>
+
+        {% endif %}
+
+        <p class="muted help-text">
+
+            A estimativa não representa confirmação
+            de cobrança nem autorização de despesa.
+
+        </p>
+
+    </section>
+
+</div>
+
+<section class="panel section-spacing">
+
+    <h2>Executar validação</h2>
+
+    <p>
+
+        O sistema verificará a situação atual do
+        template e dos destinatários, além das
+        tarifas e dos limites orçamentários.
+
+    </p>
+
+    <div class="alert alert-info">
+
+        Esta operação não aprova a campanha,
+        não reserva orçamento e não envia mensagens.
+
+    </div>
+
+    {% if executed %}
+
+        <p class="muted help-text">
+
+            Os resultados apresentados correspondem
+            à última execução desta consulta.
+
+            Alterações posteriores nos contatos,
+            templates ou orçamentos poderão modificar
+            o resultado.
+
+        </p>
+
+    {% endif %}
+
+    <form method="post">
+
+        <input type="hidden"
+               name="csrf_token"
+               value="{{ csrf_token() }}">
+
+        <div class="form-actions">
+
+            <a class="btn btn-outline"
+               href="{{ url_for(
+                   'admin.campaign_recipients',
+                   campaign_id=campaign.id
+               ) }}">
+
+                Revisar destinatários
+
+            </a>
+
+            <button class="btn btn-primary"
+                    type="submit"
+                    {% if not counters.total %}disabled{% endif %}>
+
+                {% if executed %}
+
+                    Executar novamente
+
+                {% else %}
+
+                    Executar validação
+
+                {% endif %}
+
+            </button>
+
+        </div>
+
+    </form>
+
+</section>
+
+{% endblock %}
+

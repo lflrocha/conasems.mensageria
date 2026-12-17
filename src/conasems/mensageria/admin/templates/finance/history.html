@@ -1,0 +1,134 @@
+
+{% extends "base.html" %}
+
+{% block title %}Histórico financeiro{% endblock %}
+
+{% block breadcrumb %}
+    Administração / Financeiro / Histórico
+{% endblock %}
+
+{% block content %}
+
+<div class="page-heading">
+
+    <h1>Histórico financeiro</h1>
+
+    <p>
+
+        Registro das alterações de tarifas,
+        autorizações e limites financeiros.
+
+    </p>
+
+</div>
+
+{% include "components/finance_tabs.html" %}
+
+<section class="panel">
+
+    <h2>Últimas 200 operações</h2>
+
+    <div class="table-responsive">
+
+        <table>
+
+            <thead>
+
+                <tr>
+
+                    <th>Data</th>
+                    <th>Operação</th>
+                    <th>Tipo</th>
+                    <th>Responsável</th>
+                    <th>Justificativa</th>
+
+                </tr>
+
+            </thead>
+
+            <tbody>
+
+                {% for item in history %}
+
+                    <tr>
+
+                        <td class="date-cell">
+
+                            {{ item.created_at | local_datetime }}
+
+                        </td>
+
+                        <td>
+
+                            {{ {
+                                "create_rate": "Cadastro de tarifa",
+                                "set_budget": "Autorização de orçamento"
+                            }.get(item.action, item.action) }}
+
+                        </td>
+
+                        <td>
+
+                            {{ {
+                                "rate": "Tarifa",
+                                "monthly_budget": "Orçamento mensal",
+                                "campaign_budget": "Orçamento de campanha"
+                            }.get(
+                                item.entity_type,
+                                item.entity_type
+                            ) }}
+
+                            #{{ item.entity_id }}
+
+                        </td>
+
+                        <td>{{ item.operator }}</td>
+
+                        <td class="break-text">
+
+                            {{ item.reason }}
+
+                            <details class="financial-audit-details">
+
+                                <summary>
+                                    Consultar alterações
+                                </summary>
+
+                                <strong>Valor anterior</strong>
+
+                                <pre class="code-preview">{{ item.previous_value or "—" }}</pre>
+
+                                <strong>Novo valor</strong>
+
+                                <pre class="code-preview">{{ item.new_value or "—" }}</pre>
+
+                            </details>
+
+                        </td>
+
+                    </tr>
+
+                {% else %}
+
+                    <tr>
+
+                        <td colspan="5" class="empty-state">
+
+                            Nenhuma operação financeira registrada.
+
+                        </td>
+
+                    </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+</section>
+
+{% endblock %}
+

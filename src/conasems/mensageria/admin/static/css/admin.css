@@ -1741,3 +1741,87 @@ input[type="checkbox"] {
 }
 
 
+/* =========================================
+   Validacao operacional e financeira
+   ========================================= */
+
+.validation-placeholder {
+    padding: 30px 20px;
+    margin-top: 20px;
+    text-align: center;
+    background: #f8f9fc;
+    border: 1px dashed var(--border);
+    border-radius: 8px;
+    color: var(--muted);
+    font-size: 13px;
+}
+
+.validation-report {
+    display: grid;
+    grid-template-columns: minmax(120px, 1fr)
+                           minmax(0, 1.3fr);
+    gap: 0;
+    margin: 20px 0;
+}
+
+.validation-report > dt,
+.validation-report > dd {
+    padding: 12px 8px;
+    border-bottom: 1px solid var(--border);
+}
+
+.validation-report > dt {
+    font-size: 12px;
+    color: var(--muted);
+    overflow-wrap: anywhere;
+}
+
+.validation-report > dd {
+    margin: 0;
+    font-size: 13px;
+    font-weight: 500;
+    overflow-wrap: anywhere;
+}
+
+.validation-report .validation-report {
+    display: block;
+    margin: 0;
+}
+
+.validation-report .validation-report > dt {
+    border-bottom: 0;
+    padding-bottom: 4px;
+}
+
+.validation-report .validation-report > dd {
+    padding-top: 0;
+}
+
+.validation-report-list {
+    margin: 0;
+    padding-left: 16px;
+    font-size: 12px;
+}
+
+.validation-report-list li {
+    margin-bottom: 8px;
+}
+
+@media (max-width: 760px) {
+
+    .validation-report {
+        grid-template-columns: 1fr;
+    }
+
+    .validation-report > dt {
+        padding-bottom: 4px;
+        border-bottom: 0;
+    }
+
+    .validation-report > dd {
+        padding-top: 0;
+    }
+
+}
+
+

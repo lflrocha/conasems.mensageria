@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}Acompanhamento da campanha{% endblock %}
+{% block breadcrumb %}Administração / Campanhas / Acompanhamento{% endblock %}
+{% block content %}
+<a class="back-link" href="{{ url_for('admin.campaign_detail', campaign_id=campaign.id) }}">← Voltar para campanha</a>
+<div class="page-heading heading-actions"><div><h1>Acompanhamento</h1><p>{{ campaign.name }} · #{{ campaign.id }}</p></div><span class="status-label status-{{ campaign.status }}">{{ status_labels.get(campaign.status, campaign.status) }}</span></div>
+<section class="panel section-spacing">
+<div class="action-bar"><button type="button" class="btn btn-outline" id="monitor-refresh">Atualizar agora</button><label class="checkbox-label"><input type="checkbox" id="monitor-auto" checked> Atualizar a cada 15 segundos</label></div>
+<p class="muted">Consulta realizada em {{ updated | local_datetime }}. <span id="monitor-countdown"></span></p>
+{% if not enabled %}<div class="alert alert-warning">Dispatcher desabilitado na configuração lida pela aplicação.</div>{% endif %}
+{% if counts.get('uncertain',0) %}<div class="alert alert-warning">Existem resultados incertos. Consulte as ocorrências antes de retomar.</div>{% endif %}
+{% if campaign.status == 'paused' %}<div class="alert alert-warning">Campanha pausada. Consulte o histórico para identificar o motivo.</div>{% endif %}
+</section>
+<div class="metrics-grid">
+{% for label, value in [('Destinatários',total),('Processamento encerrado',processed),('Entregues (inclui lidas)',delivered),('Lidas',read),('Na fila',counts.get('queued',0)),('Falhas',failed)] %}
+<article class="metric-card"><span class="metric-label">{{ label }}</span><strong class="metric-value">{{ value }}</strong></article>
+{% endfor %}
+</div>
+<section class="panel section-spacing"><h2>Progresso do processamento</h2>
+<progress class="budget-progress" value="{{ processed }}" max="{{ total or 1 }}"></progress>
+<p>{{ '%.2f'|format(progress) if progress is not none else '—' }}{% if progress is not none %}%{% endif %} · {{ remaining }} pendentes ou incertos</p>
+<p class="muted">Inclui cancelados e ignorados no processamento encerrado. Entregas e leituras podem continuar sendo atualizadas após a conclusão.</p></section>
+<div class="dashboard-grid"><section class="panel"><h2>Indicadores de desempenho</h2><dl class="detail-list">
+{% for label,value in [('Taxa de entrega',delivery_rate),('Taxa de leitura sobre entregues',read_rate),('Taxa de falhas',failure_rate)] %}<dt>{{ label }}</dt><dd>{{ '%.2f'|format(value) if value is not none else '—' }}{% if value is not none %}%{% endif %}</dd>{% endfor %}
+<dt>Tempo restante teórico</dt><dd>{{ eta ~ ' min' if eta is not none else 'Indisponível' }}</dd></dl><p class="muted">Entrega e falhas: base de {{ attempted }} registros aceitos, enviados, entregues, lidos ou com falha. Tempo teórico considera somente a fila e a taxa configurada, sem latência ou interrupções. Não confirma que o serviço esteja ativo.</p></section>
+<section class="panel"><h2>Acompanhamento financeiro</h2><dl class="detail-list"><dt>Orçamento autorizado</dt><dd>{{ budget or 'Não autorizado' }}</dd><dt>Comprometido</dt><dd>{{ committed }}</dd><dt>Confirmado (incluído no comprometido)</dt><dd>{{ confirmed }}</dd><dt>Saldo disponível</dt><dd>{{ available or 'Não definido' }}</dd></dl><p class="muted">Valores registrados no controle financeiro; disparos históricos sem registro não estão contabilizados.</p></section></div>
+<section class="panel section-spacing"><h2>Distribuição dos destinatários</h2><div class="table-responsive"><table><thead><tr><th>Situação</th><th>Quantidade</th><th>Percentual</th></tr></thead><tbody>
+{% for status,quantity in counts.items() %}<tr><td><a class="table-link" href="{{ url_for('admin.campaign_recipients', campaign_id=campaign.id, status=status) }}">{{ status_labels.get(status,status) }}</a></td><td>{{ quantity }}</td><td>{{ '%.2f'|format(quantity*100/total) }}%</td></tr>{% else %}<tr><td colspan="3">Nenhum destinatário.</td></tr>{% endfor %}</tbody></table></div></section>
+<section class="panel section-spacing"><h2>Principais impedimentos e erros</h2><div class="table-responsive"><table><thead><tr><th>Situação</th><th>Código</th><th>Detalhe</th><th>Quantidade</th></tr></thead><tbody>{% for item in errors %}<tr><td>{{ status_labels.get(item.status,item.status) }}</td><td>{{ item.error_code or '—' }}</td><td class="break-text">{{ item.error_message or '—' }}</td><td>{{ item.quantity }}</td></tr>{% else %}<tr><td colspan="4">Nenhuma ocorrência registrada.</td></tr>{% endfor %}</tbody></table></div><p class="muted">Até 30 agrupamentos mais frequentes.</p></section>
+<section class="panel section-spacing"><h2>Últimas operações</h2><div class="table-responsive"><table><thead><tr><th>Data</th><th>Operação</th><th>Responsável</th><th>Motivo</th></tr></thead><tbody>{% for item in history %}<tr><td>{{ item.created_at | local_datetime }}</td><td>{{ item.action }}</td><td>{{ item.operator }}</td><td>{{ item.reason }}</td></tr>{% else %}<tr><td colspan="4">Nenhum registro.</td></tr>{% endfor %}</tbody></table></div></section>
+<section class="panel section-spacing"><h2>Resultados</h2><div class="action-bar"><a class="btn btn-outline" href="{{ url_for('admin.campaign_recipients', campaign_id=campaign.id) }}">Consultar destinatários</a><a class="btn btn-outline" href="{{ url_for('admin.campaign_recipients', campaign_id=campaign.id, status='failed') }}">Consultar falhas</a><a class="btn btn-primary" href="{{ url_for('admin.campaign_results_csv', campaign_id=campaign.id) }}">Exportar CSV</a></div><p class="muted">O CSV contém dados pessoais. Utilize somente para atividades autorizadas.</p></section>
+{% include "components/campaign_actions.html" %}
+<script src="{{ url_for('admin.static', filename='js/campaign_monitor.js') }}" defer></script>
+{% endblock %}

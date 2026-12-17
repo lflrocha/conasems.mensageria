@@ -11,6 +11,10 @@ from .views.groups import register_groups
 from .views.campaigns import register_campaigns
 from .views.campaign_import import register_campaign_import
 from .views.campaign_recipients import register_campaign_recipients
+from .views.campaign_validation import register_campaign_validation
+from .views.finance import register_finance
+from .views.campaign_actions import register_campaign_actions
+from .views.campaign_monitor import register_campaign_monitor
 
 from .views.contact_management import (
     register_contact_management
@@ -272,6 +276,10 @@ def init_admin(app):
     register_campaigns(bp)
     register_campaign_import(bp)
     register_campaign_recipients(bp)
+    register_campaign_validation(bp)
+    register_finance(bp)
+    register_campaign_actions(bp)
+    register_campaign_monitor(bp)
 
 
     bp.add_app_template_filter(
