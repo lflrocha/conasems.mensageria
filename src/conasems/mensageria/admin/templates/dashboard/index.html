@@ -24,7 +24,7 @@
             </span>
 
             <strong class="metric-value">
-                {{ counters.sent }}
+                {{ "{:,}".format(counters.sent).replace(",", ".") }}
             </strong>
 
             <small>Mensagens de saída</small>
@@ -38,7 +38,7 @@
             </span>
 
             <strong class="metric-value positive">
-                {{ counters.delivered }}
+                {{ "{:,}".format(counters.delivered).replace(",", ".") }}
             </strong>
 
             <small>Inclui mensagens lidas</small>
@@ -52,7 +52,7 @@
             </span>
 
             <strong class="metric-value">
-                {{ counters.active_campaigns }}
+                {{ "{:,}".format(counters.active_campaigns).replace(",", ".") }}
             </strong>
 
             <small>Agendadas ou em andamento</small>
@@ -92,34 +92,34 @@
 
                 <div>
                     <dt>Mensagens de saída</dt>
-                    <dd>{{ counters.sent }}</dd>
+                    <dd>{{ "{:,}".format(counters.sent).replace(",", ".") }}</dd>
                 </div>
 
                 <div>
                     <dt>Entregues</dt>
-                    <dd>{{ counters.delivered }}</dd>
+                    <dd>{{ "{:,}".format(counters.delivered).replace(",", ".") }}</dd>
                 </div>
 
                 <div>
                     <dt>Lidas</dt>
-                    <dd>{{ counters.read_count }}</dd>
+                    <dd>{{ "{:,}".format(counters.read_count).replace(",", ".") }}</dd>
                 </div>
 
                 <div>
                     <dt>Com falha</dt>
-                    <dd>{{ counters.failed }}</dd>
+                    <dd>{{ "{:,}".format(counters.failed).replace(",", ".") }}</dd>
                 </div>
 
                 <div>
                     <dt>Contatos cadastrados</dt>
-                    <dd>{{ counters.contacts }}</dd>
+                    <dd>{{ "{:,}".format(counters.contacts).replace(",", ".") }}</dd>
                 </div>
 
             </dl>
 
         </section>
 
-        <section class="panel">
+        <section class="panel" id="dashboard-dispatcher-panel">
 
             <h2>Situação operacional</h2>
 
@@ -135,38 +135,30 @@
 
                 <div>
 
-                    <dt>Dispatcher — configuração</dt>
-
-                    <dd>
-
-                        {% if dispatcher_enabled %}
-
-                            <span class="status-label status-positive">
-                                Habilitado
-                            </span>
-
-                        {% else %}
-
-                            <span class="status-label status-warning">
-                                Desabilitado
-                            </span>
-
-                        {% endif %}
-
-                    </dd>
+                    <dt>Dispatcher</dt>
+                    <dd><span class="status-label status-{{ dispatcher_runtime.tone }}">{{ dispatcher_runtime.label }}</span></dd>
 
                 </div>
 
                 <div>
 
+                    <dt>Último sinal do dispatcher</dt>
+                    <dd>{{ dispatcher_runtime.last_signal|local_datetime if dispatcher_runtime.last_signal else "—" }}</dd>
+                </div>
+                {% if dispatch_queue is not none %}
+                <div><dt>Disparos restantes (fila ativa)</dt><dd>{{ "{:,}".format(dispatch_queue.remaining).replace(",", ".") }}</dd></div>
+                <div><dt>Conclusão estimada</dt><dd>{{ dispatch_queue.eta|local_datetime if dispatch_queue.eta else "—" }}</dd></div>
+                <div><dt>Monitoramento</dt><dd><a href="{{ url_for('admin.operation') }}">Ver fila e capacidade</a></dd></div>
+                {% endif %}
+                <div>
                     <dt>Eventos com erro</dt>
 
-                    <dd>{{ counters.event_errors }}</dd>
+                    <dd>{{ "{:,}".format(counters.event_errors).replace(",", ".") }}</dd>
 
                 </div>
 
             </dl>
-
+            <p class="muted help-text" data-monitor-refresh>Atualização automática a cada 30 segundos.</p>
         </section>
 
     </div>
@@ -216,7 +208,7 @@
 
                                 <td>{{ campaign.name }}</td>
 
-                                <td>{{ campaign.recipients }}</td>
+                                <td>{{ "{:,}".format(campaign.recipients).replace(",", ".") }}</td>
 
                                 <td>
 
@@ -254,5 +246,6 @@
 
     {% endif %}
 
+<script src="{{ url_for('admin.static',filename='js/dashboard_monitor.js') }}" defer></script>
 {% endblock %}
 

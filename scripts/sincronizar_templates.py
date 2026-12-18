@@ -1,4 +1,3 @@
-
 from conasems.mensageria.services.templates import (
     TemplateService
 )
@@ -18,6 +17,7 @@ def main():
     print("Templates encontrados:", result["total"])
     print("Templates inseridos:", result["inserted"])
     print("Templates atualizados:", result["updated"])
+    print("Templates marcados como excluidos:", result["deleted"])
 
     print("=" * 60)
     print()
@@ -25,4 +25,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-

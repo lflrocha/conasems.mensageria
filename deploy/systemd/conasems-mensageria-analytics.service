@@ -1,0 +1,15 @@
+[Unit]
+Description=Conasems Mensageria - sincronizacao de analytics Meta
+[Service]
+Type=oneshot
+User=mensageria
+Group=mensageria
+WorkingDirectory=/opt/conasems.mensageria
+EnvironmentFile=/opt/conasems.mensageria/.env
+ExecStart=/opt/conasems.mensageria/venv/bin/python scripts/analytics.py sincronizar
+TimeoutStartSec=600
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=true

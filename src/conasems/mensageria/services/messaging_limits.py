@@ -105,4 +105,4 @@ class MessagingLimitsService:
                 'safety_margin':self.margin,'max_age_seconds':self.max_age,
                 'nominal_operational_limit':max(0,finite-self.margin) if ready and finite is not None else None,
                 'unlimited_reported':bool(row and row['state']=='ok' and row['tier']=='TIER_UNLIMITED'),
-                'dispatch_control_installed':False}
+                'dispatch_control_installed':True}

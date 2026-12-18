@@ -1,5 +1,6 @@
 
 import json
+from conasems.mensageria.services.dispatch_monitor import read_runtime
 
 from conasems.mensageria.dispatcher import (
     DispatcherConfig
@@ -23,7 +24,8 @@ def main():
             "rate": config.rate,
             "send_interval": config.send_interval
         },
-        "operation": service.status()
+        "operation": service.status(),
+        "runtime": read_runtime()
     }
 
     print(json.dumps(

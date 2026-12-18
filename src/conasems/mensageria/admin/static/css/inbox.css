@@ -1,0 +1,46 @@
+.inbox-nav-badge{margin-left:auto;background:var(--brand-yellow);color:var(--brand-blue-dark);font-size:11px;font-weight:700;padding:1px 7px;border-radius:14px;min-width:25px;text-align:center}
+.inbox-nav-badge[hidden]{display:none}
+.inbox-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px;flex-wrap:wrap}
+.inbox-summary{color:var(--muted);font-size:13px}
+.inbox-summary strong{color:var(--brand-blue);font-size:15px}
+.inbox-summary span{margin:0 6px}
+.inbox-layout{display:grid;grid-template-columns:minmax(265px,340px) minmax(0,1fr);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;background:var(--surface);min-height:560px}
+.inbox-list{min-width:0;border-right:1px solid var(--border)}
+.inbox-search{display:flex;gap:8px;padding:16px 12px 10px;margin:0}
+.inbox-search input{min-width:0;flex:1;width:100%;border:1px solid var(--border);border-radius:6px;padding:8px;font:inherit}
+.inbox-filters{display:flex;flex-wrap:wrap;gap:4px;padding:0 12px 10px}
+.inbox-filters a{font-size:12px;color:var(--muted);padding:4px 8px;border-radius:5px;text-decoration:none}
+.inbox-filters a.selected{background:var(--brand-blue);color:white}
+.inbox-list-count{padding:8px 12px;font-size:12px;color:var(--muted);border-block:1px solid var(--border)}
+.inbox-contacts{max-height:650px;overflow:auto}
+.inbox-contact{display:flex;gap:10px;align-items:center;padding:13px 12px;border-bottom:1px solid var(--border);color:var(--text);text-decoration:none;min-width:0}
+.inbox-contact:hover,.inbox-contact.selected{background:#eef1fa}
+.inbox-contact.selected{box-shadow:inset 3px 0 var(--brand-blue)}
+.inbox-avatar{flex:0 0 36px;height:36px;border-radius:50%;display:grid;place-items:center;background:#e5e8f4;color:var(--brand-blue);font-weight:700}
+.inbox-contact-main{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.45}
+.inbox-contact-main strong,.inbox-preview{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.inbox-contact-main small{font-size:10px;color:var(--muted)}
+.inbox-preview{font-size:12px;color:var(--muted);display:block}
+.inbox-unread{background:var(--brand-green-dark);color:white;border-radius:14px;padding:2px 8px;font-size:11px;font-weight:700}
+.inbox-pages{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:12px;font-size:12px}
+.inbox-conversation{min-width:0;background:#f5f6fa}
+.inbox-thread-header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:white;padding:16px;border-bottom:1px solid var(--border)}
+.inbox-thread-header h2{font-size:19px;margin:0;overflow-wrap:anywhere}
+.inbox-thread-header small{color:var(--muted)}
+.inbox-thread{display:flex;flex-direction:column;gap:12px;min-height:360px;max-height:650px;overflow:auto;padding:18px}
+.inbox-bubble{max-width:85%;border:1px solid var(--border);padding:10px 13px;border-radius:10px;background:white;align-self:flex-start;overflow-wrap:anywhere}
+.inbox-bubble.outbound{background:#e4efdf;border-color:#d0e2cc;align-self:flex-end}
+.inbox-message-kind{font-size:12px;color:var(--brand-blue)}
+.inbox-reaction{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px;color:var(--muted)}
+.inbox-reaction-emoji{font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;font-size:27px;line-height:1.35}
+.inbox-reaction a{font-size:11px}
+.inbox-body{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px}
+.inbox-muted{color:var(--muted)}
+.inbox-message-meta{font-size:10px;color:var(--muted);display:flex;flex-wrap:wrap;justify-content:flex-end;gap:7px;margin-top:6px}
+.inbox-new-label{color:var(--brand-green-dark);font-weight:600}
+.inbox-thread-footer{background:white;border-top:1px solid var(--border);padding:13px 16px;color:var(--muted);font-size:12px}
+.inbox-empty,.inbox-placeholder{text-align:center;color:var(--muted);padding:28px 15px}
+.inbox-placeholder{padding-top:160px}
+.inbox-placeholder h2{font-size:20px;color:var(--brand-blue)}
+.inbox-older{align-self:center;font-size:12px}
+@media(max-width:900px){.inbox-layout{grid-template-columns:1fr}.inbox-list{border-right:0;border-bottom:1px solid var(--border)}.inbox-contacts{max-height:330px}.inbox-thread{max-height:500px}.inbox-placeholder{padding-top:30px}.inbox-bubble{max-width:95%}}

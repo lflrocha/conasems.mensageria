@@ -1,4 +1,3 @@
-
 from flask import (
     request,
     render_template,
@@ -14,6 +13,7 @@ from ...storage import get_connection
 from ...exceptions import MensageriaError
 
 from ...services.finance import FinanceService
+from ...services.financial_apuration import summarize
 
 from ...services.money import (
     format_brl,
@@ -131,6 +131,7 @@ def get_monthly_summary(month):
             ),
 
             "distribution": distribution,
+            "apuration": summarize(conn, month=month),
 
             "approved_by": (
                 budget["approved_by"]
@@ -546,4 +547,3 @@ def register_finance(bp):
                 limit=200
             )
         )
-

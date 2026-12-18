@@ -1,4 +1,3 @@
-
 :root {
 
     /* Paleta oficial - Brandbook CONASEMS 2026 */
@@ -1824,4 +1823,5 @@ input[type="checkbox"] {
 
 }
 
-
+.status-deleted { background: #eef0f5; color: #647084; }
+.operation-progress { width: 100%; height: 18px; accent-color: var(--brand-blue); }

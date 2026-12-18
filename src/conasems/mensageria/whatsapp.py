@@ -1,4 +1,3 @@
-
 import re
 import requests
 
@@ -32,6 +31,10 @@ class WhatsApp:
         })
 
     def _request(self, method, endpoint, **kwargs):
+
+        if method.upper() == "POST" and endpoint.strip("/").endswith("/messages"):
+            from .services.messaging_quota import authorize_http_send
+            authorize_http_send(endpoint, kwargs.get("json") or {})
 
         url = (
             f"{self.base_url}/"
@@ -188,6 +191,7 @@ class WhatsApp:
 
         templates = []
         after = None
+        seen = set()
 
         while True:
 
@@ -208,21 +212,19 @@ class WhatsApp:
                 params=params
             )
 
-            templates.extend(
-                response.get("data", [])
-            )
-
+            if not isinstance(response, dict) or not isinstance(response.get("data"), list):
+                raise ConfigurationError("Resposta incompleta de templates.")
+            page = response["data"]
+            templates.extend(page)
             paging = response.get("paging", {})
-
+            if not isinstance(paging, dict):
+                raise ConfigurationError("Paginacao invalida de templates.")
             if not paging.get("next"):
                 break
-
-            after = paging.get(
-                "cursors", {}
-            ).get("after")
-
-            if not after:
-                break
+            cursors = paging.get("cursors")
+            after = cursors.get("after") if isinstance(cursors, dict) else None
+            if not page or not isinstance(after, str) or not after or after in seen:
+                raise ConfigurationError("Paginacao incompleta ou repetida de templates.")
+            seen.add(after)
 
         return templates
-

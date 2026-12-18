@@ -1,0 +1,28 @@
+<section class="panel section-spacing" id="dispatch-queue-panel">
+  <h2>Fila de disparos</h2>
+  <div class="metrics-grid">
+    <article class="metric-card"><span class="metric-label">Aguardando ou processando</span><strong class="metric-value">{{ "{:,}".format(data.queue.remaining).replace(",", ".") }}</strong><small>Campanhas ativas</small></article>
+    <article class="metric-card"><span class="metric-label">Destinatários em campanhas pausadas</span><strong class="metric-value">{{ "{:,}".format(data.queue.paused).replace(",", ".") }}</strong></article>
+    <article class="metric-card"><span class="metric-label">Velocidade da previsão</span><strong class="metric-value">{{ ("%.2f"|format(data.queue.rate)|replace(".", ",")) if data.queue.rate else "—" }}</strong><small>msg/s · {{ "Média observada (últimos 10 min)" if data.queue.rate_source=="observed" else ("Máximo configurado (teórico)" if data.queue.rate_source=="configured" else "Sem previsão") }}</small></article>
+    <article class="metric-card"><span class="metric-label">Conclusão estimada</span><strong>{{ data.queue.eta|local_datetime if data.queue.eta else "—" }}</strong><small>{{ data.queue.reason or "Projeção condicional" }}</small></article>
+  </div>
+  <div class="table-responsive">
+    <table>
+      <thead><tr><th>Campanha</th><th>Situação</th><th>Processados / total</th><th>Na fila</th><th>Em processamento</th><th>Progresso</th><th>Conclusão estimada</th></tr></thead>
+      <tbody>
+        {% for item in data.queue.campaigns %}
+        <tr>
+          <td><a class="table-link" href="{{ url_for('admin.campaign_detail',campaign_id=item.id) }}">{{ item.name }}</a></td>
+          <td>{{ status_labels.get(item.status,item.status) }}</td>
+          <td>{{ "{:,}".format(item.processed).replace(",", ".") }} / {{ "{:,}".format(item.total).replace(",", ".") }}</td>
+          <td>{{ "{:,}".format(item.queued).replace(",", ".") }}</td>
+          <td>{{ item.processing }}</td>
+          <td><progress class="operation-progress" value="{{ item.percent }}" max="100" aria-label="Progresso da campanha"></progress>{{ "%.1f"|format(item.percent)|replace(".", ",") }}%</td>
+          <td>{% if item.eta %}{{ item.eta|local_datetime }}{% else %}{{ item.eta_reason or "—" }}{% endif %}</td>
+        </tr>
+        {% else %}<tr><td colspan="7">Nenhuma campanha ativa ou pausada com destinatários pendentes.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <p class="muted help-text">Previsão do encerramento dos disparos, não da entrega. Considera a velocidade disponível, a ordem de campanhas e as expirações da janela móvel de 24 horas. Pode mudar por orçamento, limites, falhas, qualidade, pausas, novos envios ou alterações no agendamento.</p>
+</section>

@@ -17,6 +17,7 @@ from .financial_reservation import (
 )
 
 from .campaign_control import CampaignControlService
+from .messaging_quota import (MessagingQuotaService, QuotaBlockError, quota_check, reserve_campaign, quota_send_context)
 
 
 class DispatchService:
@@ -242,6 +243,14 @@ class DispatchService:
 
             variables.validate(parameters)
 
+            quota = MessagingQuotaService()
+            try:
+                quota_check(conn, quota)
+            except QuotaBlockError as exc:
+                conn.rollback()
+                return {"recipient_id": recipient_id, "campaign_id": recipient["campaign_id"],
+                        "status": "quota_wait", "reason": str(exc)}
+
 
             try:
 
@@ -298,6 +307,13 @@ class DispatchService:
                 }
 
 
+
+            try:
+                reserve_campaign(conn, quota, recipient)
+            except QuotaBlockError as exc:
+                conn.rollback()
+                return {"recipient_id": recipient_id, "campaign_id": recipient["campaign_id"],
+                        "status": "quota_wait", "reason": str(exc)}
 
             cursor = conn.execute("""
                 UPDATE campaign_recipients
@@ -634,7 +650,7 @@ class DispatchService:
 
         recipient_id = recipient["recipient_id"]
 
-        if recipient["status"] == "financial_block":
+        if recipient["status"] in ("financial_block", "quota_wait"):
 
             return recipient
 
@@ -663,12 +679,13 @@ class DispatchService:
 
         try:
 
-            response = self.sender.send_template(
-                phone=recipient["phone"],
-                template_name=recipient["template_name"],
-                parameters=recipient["parameters"],
-                language=recipient["language"]
-            )
+            with quota_send_context(recipient):
+                response = self.sender.send_template(
+                    phone=recipient["phone"],
+                    template_name=recipient["template_name"],
+                    parameters=recipient["parameters"],
+                    language=recipient["language"]
+                )
 
         except Exception as exc:
 

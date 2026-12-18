@@ -4,10 +4,12 @@ import math
 import signal
 import logging
 import threading
+import time
 
 from dotenv import load_dotenv
 
 from .exceptions import MensageriaError
+from .services.dispatch_monitor import Heartbeat
 
 from .services.continuous_dispatch import (
     ContinuousDispatchService,
@@ -97,20 +99,28 @@ class Dispatcher:
         self.service = service
 
         self.stop_event = threading.Event()
+        self.telemetry = None
 
     def stop(self, signum=None, frame=None):
 
         self.stop_event.set()
 
+    def publish(self,state,wait=0):
+        if self.telemetry is not None:
+            self.telemetry.publish(state,wait)
+
     def run(self):
 
         if not self.config.enabled:
+            self.publish("disabled")
 
             logger.warning(
                 "Dispatcher desabilitado por configuracao."
             )
 
             return 0
+
+        self.publish("starting")
 
         if self.service is None:
 
@@ -130,6 +140,7 @@ class Dispatcher:
 
             try:
 
+                started_at = time.monotonic()
                 result = self.service.process_one()
 
                 status = result.get("status")
@@ -153,6 +164,12 @@ class Dispatcher:
                         )
 
                     wait_time = self.config.interval
+
+                elif status == "quota_wait":
+
+                    if previous_state != "quota_wait":
+                        logger.warning("Aguardando capacidade operacional: %s", result.get("reason"))
+                    wait_time = max(30, self.config.interval)
 
                 elif status == "financial_block":
 
@@ -193,7 +210,11 @@ class Dispatcher:
                         status
                     )
 
-                    wait_time = self.config.send_interval
+                    elapsed = time.monotonic() - started_at
+                    wait_time = max(
+                        0.0,
+                        self.config.send_interval - elapsed
+                    )
 
                 else:
 
@@ -202,10 +223,12 @@ class Dispatcher:
                     )
 
                 previous_state = status
+                self.publish(status,wait_time)
 
                 self.stop_event.wait(wait_time)
 
             except DispatchSafetyError as exc:
+                self.publish("safety_error")
 
                 logger.error(
                     "Dispatcher interrompido "
@@ -216,6 +239,7 @@ class Dispatcher:
                 return 2
 
             except Exception as exc:
+                self.publish("error")
 
                 logger.error(
                     "Falha inesperada no dispatcher: %s. "
@@ -225,6 +249,7 @@ class Dispatcher:
 
                 return 1
 
+        self.publish("stopped")
         logger.info(
             "Dispatcher encerrado normalmente."
         )
@@ -247,6 +272,7 @@ def main():
     try:
 
         dispatcher = Dispatcher()
+        dispatcher.telemetry = Heartbeat(dispatcher.config)
 
     except MensageriaError as exc:
 

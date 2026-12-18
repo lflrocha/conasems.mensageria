@@ -1,4 +1,3 @@
-
 import json
 
 from flask import (
@@ -63,6 +62,8 @@ def register_templates(bp):
             filters.append("status = ?")
 
             parameters.append(status)
+        else:
+            filters.append("COALESCE(status, '') != 'DELETED'")
 
         where = " AND ".join(filters)
 
@@ -74,7 +75,8 @@ def register_templates(bp):
 
             counters = conn.execute("""
                 SELECT
-                    COUNT(*) AS total,
+                    COALESCE(SUM(CASE WHEN COALESCE(status, '') != 'DELETED' THEN 1 ELSE 0 END),0) AS total,
+                    COALESCE(SUM(CASE WHEN status = 'DELETED' THEN 1 ELSE 0 END),0) AS deleted,
 
                     COALESCE(
                         SUM(
@@ -196,4 +198,3 @@ def register_templates(bp):
         finally:
 
             conn.close()
-

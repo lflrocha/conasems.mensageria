@@ -231,7 +231,13 @@ class ContinuousDispatchService:
                 safe = False
                 safety_reason = str(exc)
 
+            capacity = None
+            if isinstance(self.dispatch, DispatchService):
+                from .messaging_quota import MessagingQuotaService
+                capacity = MessagingQuotaService().status()
+
             return {
+                "capacity": capacity,
                 "safe": safe,
                 "safety_reason": safety_reason,
                 "next_campaign": next_campaign,

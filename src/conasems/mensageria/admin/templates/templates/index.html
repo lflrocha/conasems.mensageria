@@ -1,4 +1,3 @@
-
 {% extends "base.html" %}
 
 {% block title %}Templates{% endblock %}
@@ -23,10 +22,11 @@
 <div class="metrics-grid">
 
     {% for label, value in [
-        ("Total de templates", counters.total),
+        ("Templates ativos", counters.total),
         ("Aprovados", counters.approved),
         ("Pendentes", counters.pending),
-        ("Rejeitados", counters.rejected)
+        ("Rejeitados", counters.rejected),
+        ("Excluídos", counters.deleted)
     ] %}
 
         <article class="metric-card">
@@ -103,7 +103,7 @@
                 name="status"
                 class="form-control">
 
-                <option value="">Todas</option>
+                <option value="">Todas, exceto excluídos</option>
 
                 {% for value in statuses %}
 
@@ -235,4 +235,3 @@
 </section>
 
 {% endblock %}
-

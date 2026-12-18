@@ -5,6 +5,7 @@ import time
 import argparse
 
 from dotenv import load_dotenv
+from conasems.mensageria.services.dispatch_lock import dispatch_lock
 
 from conasems.mensageria.exceptions import (
     MensageriaError
@@ -103,6 +104,10 @@ def main():
                     "disponivel para disparo."
                 )
 
+                break
+
+            if result["status"] == "quota_wait":
+                print(json.dumps(result, indent=4, ensure_ascii=False))
                 break
 
             processed += 1

@@ -1,8 +1,9 @@
-
 from .storage import get_connection
 from .financial_schema import FINANCIAL_SCHEMA
 from .admin_schema import ADMIN_SCHEMA
 from .groups_schema import GROUPS_SCHEMA
+from .analytics_schema import DDL as ANALYTICS_SCHEMA
+from .inbox_schema import DDL as INBOX_SCHEMA
 
 
 SCHEMA = """
@@ -329,6 +330,8 @@ ON campaign_audit(campaign_id);
 SCHEMA += FINANCIAL_SCHEMA
 SCHEMA += ADMIN_SCHEMA
 SCHEMA += GROUPS_SCHEMA
+SCHEMA += ANALYTICS_SCHEMA
+SCHEMA += INBOX_SCHEMA
 
 
 def initialize():
@@ -346,4 +349,3 @@ def initialize():
     finally:
 
         conn.close()
-

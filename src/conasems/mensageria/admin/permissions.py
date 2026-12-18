@@ -1,4 +1,3 @@
-
 from functools import wraps
 
 from flask import abort
@@ -35,6 +34,7 @@ ROLE_PERMISSIONS = {
         "templates.view",
 
         "messages.view",
+        "messages.read",
 
         "campaigns.view",
         "campaigns.create",
@@ -48,6 +48,8 @@ ROLE_PERMISSIONS = {
         "campaigns.finish",
 
         "finance.view",
+        "operation.view",
+        "analytics.view",
         "finance.approve_budget",
         "finance.audit",
         "finance.reconcile",
@@ -70,6 +72,7 @@ ROLE_PERMISSIONS = {
         "templates.view",
 
         "messages.view",
+        "messages.read",
 
         "campaigns.view",
         "campaigns.create",
@@ -78,6 +81,8 @@ ROLE_PERMISSIONS = {
         "campaigns.pause",
 
         "finance.view",
+        "operation.view",
+        "analytics.view",
 
         "occurrences.view",
 
@@ -134,4 +139,3 @@ def permission_required(permission):
         return wrapped
 
     return decorator
-

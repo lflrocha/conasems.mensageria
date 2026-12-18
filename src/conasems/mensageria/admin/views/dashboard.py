@@ -1,14 +1,17 @@
 
 import os
 
-from flask import render_template
+from flask import render_template, current_app
+from flask_login import current_user
+from ...services.dispatch_monitor import read_runtime
+from .operation import get_operation
 
 from ...storage import get_connection
 
 from ...services.finance import FinanceService
 from ...services.money import format_brl
 
-from ..permissions import permission_required
+from ..permissions import permission_required, has_permission
 
 
 def register_dashboard(bp):
@@ -109,6 +112,15 @@ def register_dashboard(bp):
 
             """).fetchall()
 
+            runtime=read_runtime()
+            queue=None
+            if has_permission(current_user,"operation.view"):
+                try:
+                    operation=get_operation()
+                    runtime=operation["runtime"]
+                    queue=operation["queue"]
+                except Exception:
+                    current_app.logger.exception("Falha ao obter previsão de fila")
             return render_template(
                 "dashboard/index.html",
                 counters=dict(counters),
@@ -117,12 +129,8 @@ def register_dashboard(bp):
                     for row in campaigns
                 ],
                 committed=format_brl(committed),
-                dispatcher_enabled=(
-                    os.getenv(
-                        "MENSAGERIA_DISPATCHER_ENABLED",
-                        "false"
-                    ).lower() == "true"
-                )
+                dispatcher_runtime=runtime,
+                dispatch_queue=queue
             )
 
         finally:

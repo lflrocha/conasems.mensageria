@@ -1,5 +1,8 @@
-
 import json
+import os
+import fcntl
+from ..storage import get_db_path
+from ..exceptions import MensageriaError
 
 from ..templates import Templates
 from ..storage import get_connection
@@ -14,20 +17,45 @@ class TemplateService:
         self.manager = manager
 
     def synchronize(self):
+        # Serializa a consulta e a gravacao, inclusive timer e CLI.
+        path = get_db_path().parent
+        path.mkdir(parents=True, exist_ok=True)
+        fd = os.open(str(path / "templates-sync.lock"), os.O_CREAT | os.O_RDWR, 0o600)
+        try:
+            fcntl.flock(fd, fcntl.LOCK_EX)
+            return self._synchronize_locked()
+        finally:
+            os.close(fd)
+
+    def _synchronize_locked(self):
 
         manager = self.manager or Templates()
         templates = manager.list()
+        if not isinstance(templates, list):
+            raise MensageriaError("Listagem de templates invalida.")
+        seen = set()
+        for item in templates:
+            if (not isinstance(item, dict) or
+                any(not isinstance(item.get(k), str) or not item[k].strip()
+                    for k in ("id", "name", "category", "language", "status")) or
+                not isinstance(item.get("components"), list) or item["id"] in seen):
+                raise MensageriaError("Listagem de templates incompleta ou duplicada.")
+            seen.add(item["id"])
 
         conn = get_connection()
 
         inserted = 0
         updated = 0
+        deleted = 0
         timestamp = now()
 
         try:
 
             conn.execute("BEGIN IMMEDIATE")
 
+            previous = conn.execute("SELECT meta_id FROM templates WHERE COALESCE(status, '') != 'DELETED'").fetchall()
+            if not templates and previous:
+                raise MensageriaError("Lista vazia com templates locais ativos: revisao manual necessaria.")
             for template in templates:
 
                 meta_id = template["id"]
@@ -76,6 +104,12 @@ class TemplateService:
                 else:
                     inserted += 1
 
+            for row in previous:
+                if row["meta_id"] not in seen:
+                    deleted += conn.execute(
+                        "UPDATE templates SET status='DELETED' WHERE meta_id=? AND COALESCE(status,'') != 'DELETED'",
+                        (row["meta_id"],)
+                    ).rowcount
             conn.commit()
 
         except Exception:
@@ -90,7 +124,8 @@ class TemplateService:
         return {
             "total": len(templates),
             "inserted": inserted,
-            "updated": updated
+            "updated": updated,
+            "deleted": deleted
         }
 
     def list(self, status=None, category=None):
@@ -111,6 +146,8 @@ class TemplateService:
 
                 query += " AND status = ?"
                 parameters.append(status.upper())
+            else:
+                query += " AND COALESCE(status, '') != 'DELETED'"
 
             if category:
 
@@ -144,7 +181,8 @@ class TemplateService:
                 FROM templates
                 WHERE name = ?
                   AND language = ?
-                ORDER BY updated_at DESC
+                ORDER BY CASE WHEN status = 'DELETED' THEN 1 ELSE 0 END,
+                         updated_at DESC, id DESC
                 LIMIT 1
             """, (name, language)).fetchone()
 
@@ -188,4 +226,3 @@ class TemplateService:
         )
 
         return data
-

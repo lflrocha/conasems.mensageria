@@ -7,6 +7,7 @@ from ..storage import get_connection
 from ..exceptions import MensageriaError
 
 from .conflicts import ConflictService
+from .messaging_quota import require_send_context
 
 from .identity import (
     resolve_contact,
@@ -200,6 +201,8 @@ class Sender:
 
     def send_text(self, phone, message):
 
+        require_send_context()
+
         phone = self.api.normalize_phone(phone)
 
         ConflictService().assert_can_send(phone)
@@ -229,6 +232,8 @@ class Sender:
         phone = self.api.normalize_phone(phone)
         ConflictService().assert_can_send(phone)
 
+
+        require_send_context()
 
         manager = Templates(self.api)
 

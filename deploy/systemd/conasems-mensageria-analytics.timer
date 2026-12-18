@@ -1,0 +1,9 @@
+[Unit]
+Description=Conasems Mensageria - atualizar analytics a cada 30 minutos
+[Timer]
+OnBootSec=30s
+OnUnitActiveSec=30min
+AccuracySec=10s
+Unit=conasems-mensageria-analytics.service
+[Install]
+WantedBy=timers.target

@@ -1,4 +1,3 @@
-
 {% extends "base.html" %}
 
 {% block title %}Financeiro{% endblock %}
@@ -56,6 +55,9 @@
         ("Valor comprometido",
          summary.committed),
 
+        ("Custo apurado (provisório)",
+         summary.apuration.apured),
+
         ("Custo confirmado",
          summary.confirmed),
 
@@ -78,6 +80,21 @@
     {% endfor %}
 
 </div>
+
+<section class="panel section-spacing">
+    <h2>Apuração automática de tarifação</h2>
+    <p class="muted">Calculada a partir dos eventos de entrega e leitura da Meta e das tarifas cadastradas. Não representa faturamento confirmado nem libera orçamento. Registros sem evidência suficiente permanecem em análise.</p>
+    <div class="table-responsive"><table><thead><tr><th>Classificação</th><th>Registros</th></tr></thead><tbody>
+    {% for item in summary.apuration.classifications %}<tr><td>{{ item.label }}</td><td>{{ item.quantity }}</td></tr>{% endfor %}
+    </tbody></table></div>
+</section>
+<section class="panel section-spacing">
+    <h2>Apuração por campanha e categoria prevista</h2>
+    <div class="table-responsive"><table><thead><tr><th>Campanha</th><th>Categoria</th><th>Tarifáveis</th><th>Gratuitas</th><th>Em análise</th><th>Comprometido</th><th>Apurado</th><th>Confirmado</th></tr></thead><tbody>
+    {% for item in summary.apuration.groups %}<tr><td>{{ item.campaign_name or item.campaign_id }}</td><td>{{ category_labels.get(item.category,item.category) }}</td><td>{{ item.billable }}</td><td>{{ item.free }}</td><td>{{ item.unresolved }}</td><td>{{ item.committed }}</td><td>{{ item.apured }}</td><td>{{ item.confirmed }}</td></tr>{% else %}<tr><td colspan="8" class="empty-state">Nenhum registro no período.</td></tr>{% endfor %}
+    </tbody></table></div>
+    <p class="muted">Falhas sem evidência de tarifação não são consideradas gratuitas confirmadas. O período segue o mês contábil da reserva.</p>
+</section>
 
 {% if summary.budget is none %}
 
@@ -349,4 +366,3 @@
 </section>
 
 {% endblock %}
-
