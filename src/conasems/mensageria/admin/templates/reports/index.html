@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% block title %}Relatórios{% endblock %}
+{% block breadcrumb %}Administração / Relatórios{% endblock %}
+{% macro campaigns(field_id,value=none) %}
+<select class="form-control" name="campanha" id="{{ field_id }}">
+    <option value="">Todas as campanhas</option>
+    {% for item in choices %}<option value="{{ item.id }}" {% if value==item.id %}selected{% endif %}>{{ item.name }}</option>{% endfor %}
+</select>
+{% endmacro %}
+{% block content %}
+<div class="page-heading"><h1>Relatórios</h1><p>Consulte relatórios executivos e exporte os dados da plataforma.</p></div>
+{% if permissions.campaigns %}
+<section class="panel section-spacing">
+    <h2>Campanhas</h2>
+    <form method="get" class="filter-bar">
+        <div class="filter-field grow"><label for="reports_campaign">Campanha</label>{{ campaigns("reports_campaign",selected) }}</div>
+        <div class="filter-field"><label for="campaign_from">Início dos envios de</label><input id="campaign_from" class="form-control" type="date" name="inicio" value="{{ start }}"></div>
+        <div class="filter-field"><label for="campaign_to">Até</label><input id="campaign_to" class="form-control" type="date" name="fim" value="{{ end }}"></div>
+        <button class="btn btn-primary" type="submit">Consultar</button>
+        <a class="btn btn-outline" href="{{ url_for('admin.reports') }}">Limpar</a>
+    </form>
+    <p class="muted help-text">O filtro seleciona campanhas com pelo menos um conjunto iniciado no período (Brasília). Os totais abrangem a campanha inteira.</p>
+    <div class="action-bar">
+        <a class="btn btn-outline" href="{{ url_for('admin.reports_csv',kind='campaigns',campanha=selected or '',inicio=start,fim=end) }}">Exportar campanhas CSV</a>
+        <a class="btn btn-outline" href="{{ url_for('admin.reports_csv',kind='sets',campanha=selected or '',inicio=start,fim=end) }}">Exportar conjuntos CSV</a>
+    </div>
+    <div class="table-responsive"><table>
+        <thead><tr><th>Campanha</th><th>Início dos envios</th><th>Situação</th><th>Destinatários</th><th>Entregues</th><th>Lidas</th><th>Ações</th></tr></thead>
+        <tbody>
+        {% for item in items %}
+        <tr><td><strong>{{ item.name }}</strong><small class="table-secondary">{{ item.sets|length|br_integer }} conjuntos</small></td>
+            <td>{{ item.timing.start }}</td><td><span class="status-label status-{{ item.status }}">{{ status_labels.get(item.status,item.status) }}</span></td>
+            <td>{{ item.metrics.total|br_integer }}</td><td>{{ item.metrics.delivered|br_integer }}</td><td>{{ item.metrics.read|br_integer }}</td>
+            <td><a class="table-link" href="{{ url_for('admin.campaign_collection_analytics',collection_id=item.id) }}">Analytics</a>
+            {% if item.pdf_ready %} · <a class="table-link" href="{{ url_for('admin.campaign_collection_pdf',collection_id=item.id) }}">PDF</a>{% endif %}
+            {% if permissions.recipients %} · <a class="table-link" href="{{ url_for('admin.reports_recipients',collection_id=item.id) }}">Destinatários CSV</a>{% endif %}
+            </td></tr>
+        {% else %}<tr><td colspan="7" class="empty-state">Nenhuma campanha encontrada.</td></tr>{% endfor %}
+        </tbody></table></div>
+    <p class="muted help-text">PDF disponível para campanhas encerradas. Os CSVs contêm indicadores locais e horários de execução; cliques agregados da Meta permanecem no Analytics/PDF. Valores financeiros dependem da permissão de acesso.</p>
+</section>
+{% endif %}
+{% if permissions.contacts or permissions.messages %}
+<div class="dashboard-grid section-spacing">
+    {% if permissions.contacts %}
+    <section class="panel">
+        <h2>Contatos</h2>
+        <p class="muted">Cadastro e consentimento atual. Inclui nome e telefone.</p>
+        <form method="post" action="{{ url_for('admin.reports_private_csv',kind='contacts') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="form-field"><label for="contacts_campaign">Campanha</label>{{ campaigns("contacts_campaign") }}</div>
+            <div class="filter-bar">
+                <div class="filter-field"><label for="contacts_from">Cadastro de</label><input class="form-control" id="contacts_from" type="date" name="inicio"></div>
+                <div class="filter-field"><label for="contacts_to">Até</label><input class="form-control" id="contacts_to" type="date" name="fim"></div>
+            </div>
+            <div class="form-field"><label for="consent">Consentimento</label><select class="form-control" name="consentimento" id="consent"><option value="">Todos</option><option value="1">Autorizado</option><option value="0">Não autorizado</option></select></div>
+            <p><label class="checkbox-label"><input type="checkbox" name="confirmar" value="yes" required> Confirmo a exportação de dados pessoais.</label></p>
+            <button class="btn btn-primary" type="submit">Exportar contatos CSV</button>
+        </form>
+    </section>
+    {% endif %}
+    {% if permissions.messages %}
+    <section class="panel">
+        <h2>Mensagens</h2>
+        <p class="muted">Histórico de mensagens, incluindo o texto registrado e dados do contato.</p>
+        <form method="post" action="{{ url_for('admin.reports_private_csv',kind='messages') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="form-field"><label for="messages_campaign">Campanha (somente envios vinculados)</label>{{ campaigns("messages_campaign") }}</div>
+            <div class="filter-bar">
+                <div class="filter-field"><label for="messages_from">Data de</label><input class="form-control" id="messages_from" type="date" name="inicio"></div>
+                <div class="filter-field"><label for="messages_to">Até</label><input class="form-control" id="messages_to" type="date" name="fim"></div>
+            </div>
+            <div class="form-field"><label for="direction">Direção</label><select class="form-control" name="direcao" id="direction"><option value="">Todas</option><option value="outbound">Enviadas</option><option value="inbound">Recebidas</option></select></div>
+            <p class="muted help-text">Para exportar recebidas, deixe a campanha sem filtro. Não há atribuição exclusiva de respostas a uma campanha.</p>
+            <p><label class="checkbox-label"><input type="checkbox" name="confirmar" value="yes" required> Confirmo a exportação de dados pessoais.</label></p>
+            <button class="btn btn-primary" type="submit">Exportar mensagens CSV</button>
+        </form>
+    </section>
+    {% endif %}
+</div>
+<p class="muted help-text">Exportações pessoais são auditadas. Limite de 100.000 registros ou 32 MB por arquivo; filtre para exportar mais dados em partes.</p>
+{% endif %}
+{% if permissions.campaigns or permissions.contacts or permissions.messages %}
+<p class="muted help-text">CSV UTF-8, separado por ponto e vírgula, com vírgula decimal. Quantidades sem separador de milhares para facilitar o cálculo. Ao importar em planilhas, selecione a coluna Telefone como texto. Datas em horário de Brasília.</p>
+{% else %}<section class="panel"><p>Nenhuma exportação disponível para o seu perfil.</p></section>{% endif %}
+{% endblock %}

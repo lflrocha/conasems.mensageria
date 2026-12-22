@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}{{ "Novo conjunto" if collection else "Nova campanha" }}{% endblock %}
+{% block breadcrumb %}Administração / Campanhas / {{ "Novo conjunto" if collection else "Nova campanha" }}{% endblock %}
+{% block content %}
+<a class="back-link" href="{{ url_for('admin.campaign_collection_detail', collection_id=collection.id) if collection else url_for('admin.campaign_collections') }}">← Voltar</a>
+<div class="page-heading">
+    <h1>{{ "Novo conjunto de envios" if collection else "Nova campanha" }}</h1>
+    <p>{{ collection.name if collection else "Selecione o template que será utilizado em todos os conjuntos desta campanha." }}</p>
+</div>
+<section class="panel">
+    <form method="post">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        {% if collection %}
+        <dl class="detail-list">
+            <dt>Template da campanha</dt><dd>{{ collection.template_name }} ({{ collection.language }})</dd>
+        </dl>
+        <div class="form-group">
+            <label for="label">Nome do conjunto *</label>
+            <input class="form-control" id="label" name="label" maxlength="100" required autofocus value="{{ values.label }}" placeholder="Ex.: Lote 1">
+        </div>
+        <div class="form-group">
+            <label for="description">Descrição</label>
+            <textarea class="form-control" id="description" name="description" maxlength="2000" rows="4">{{ values.description }}</textarea>
+        </div>
+        {% else %}
+        <div class="form-group">
+            <label for="name">Nome da campanha *</label>
+            <input class="form-control" id="name" name="name" maxlength="200" required autofocus value="{{ values.name }}" placeholder="Ex.: Insulinoterapia - Aula 8">
+        </div>
+        <div class="form-group">
+            <label for="template_id">Template *</label>
+            <select class="form-control" name="template_id" id="template_id" required>
+                <option value="">Selecione um template aprovado</option>
+                {% for t in templates %}
+                <option value="{{ t.id }}" {% if values.template_id == t.id|string %}selected{% endif %}>{{ t.name }} — {{ category_labels.get(t.category,t.category) }} ({{ t.language }})</option>
+                {% endfor %}
+            </select>
+            <p class="muted help-text">A escolha de template e idioma é fixa nesta versão.</p>
+        </div>
+        {% if not templates %}
+        <div class="alert alert-warning">Nenhum template aprovado disponível.</div>
+        {% endif %}
+        {% endif %}
+        <div class="alert alert-info">O registro será criado sem destinatários. Nenhuma mensagem será enviada.</div>
+        <div class="form-actions">
+            <a class="btn btn-outline" href="{{ url_for('admin.campaign_collection_detail', collection_id=collection.id) if collection else url_for('admin.campaign_collections') }}">Cancelar</a>
+            <button type="submit" class="btn btn-primary" {% if not collection and not templates %}disabled{% endif %}>{{ "Criar conjunto" if collection else "Criar campanha" }}</button>
+        </div>
+    </form>
+</section>
+{% endblock %}

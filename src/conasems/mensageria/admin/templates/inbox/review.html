@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Revisão de respostas{% endblock %}
+{% block breadcrumb %}Administração / Caixa de entrada / Revisão{% endblock %}
+{% block content %}
+<a class="back-link" href="{{ url_for('admin.inbox') }}">← Voltar para caixa de entrada</a>
+<div class="page-heading">
+  <h1>Revisão de respostas</h1>
+  <p>{{ "{:,}".format(data.total).replace(",", ".") }} respostas pendentes de conclusão.</p>
+</div>
+<div class="alert alert-warning">A revisão não envia mensagens. Somente registros com evidência suficiente podem ser concluídos. Uma resposta aceita pela Meta não significa entrega confirmada.</div>
+{% for item in data.rows %}
+<section class="panel section-spacing">
+  <div class="heading-actions">
+    <h2><a href="{{ url_for('admin.inbox',contact_id=item.contact_id) }}">{{ item.contact_name or item.phone }}</a></h2>
+    <span class="status-label">{{ {'prepared':'Preparada','sending':'Em processamento','uncertain':'Resultado incerto'}[item.status] }}</span>
+  </div>
+  <p class="muted">{{ item.phone }} · {{ item.username }} · {{ item.created_at|local_datetime }}</p>
+  <p class="inbox-review-body">{{ item.body }}</p>
+  <p>{{ item.evidence }}</p>
+  {% if item.action %}
+  <form method="post" action="{{ url_for('admin.inbox_review') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="token" value="{{ item.token }}">
+    <input type="hidden" name="status" value="{{ item.status }}">
+    <input type="hidden" name="updated_at" value="{{ item.updated_at }}">
+    <input type="hidden" name="page" value="{{ data.page }}">
+    <div class="filter-field">
+      <label for="reason-{{ item.token }}">Justificativa</label>
+      <textarea class="form-control" id="reason-{{ item.token }}" name="note" rows="2" minlength="10" maxlength="1000" required></textarea>
+    </div>
+    <div class="form-actions">
+      <button class="btn btn-outline" type="submit" name="action" value="{{ item.action }}">{{ 'Confirmar registro de saída' if item.action=='confirm' else 'Encerrar solicitação não enviada' }}</button>
+    </div>
+  </form>
+  {% endif %}
+</section>
+{% else %}
+<section class="panel section-spacing"><p class="empty-state">Nenhuma resposta pendente de revisão.</p></section>
+{% endfor %}
+<nav class="pagination-controls" aria-label="Paginação">
+  {% if data.page>1 %}<a class="btn btn-outline btn-sm" href="{{ url_for('admin.inbox_review',page=data.page-1) }}">Anterior</a>{% endif %}
+  <span>Página {{ "{:,}".format(data.page).replace(",", ".") }} de {{ "{:,}".format(data.pages).replace(",", ".") }}</span>
+  {% if data.page<data.pages %}<a class="btn btn-outline btn-sm" href="{{ url_for('admin.inbox_review',page=data.page+1) }}">Próxima</a>{% endif %}
+</nav>
+{% endblock %}

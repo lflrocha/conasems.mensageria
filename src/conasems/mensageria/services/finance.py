@@ -9,6 +9,7 @@ from ..exceptions import MensageriaError
 
 from .identity import now
 from .recipients import RecipientService
+from .collection_finance import assert_allocation, collection_overview_for_set
 
 from .money import (
     to_micros,
@@ -461,6 +462,9 @@ class FinanceService:
                     "ja comprometido."
                 )
 
+            if not monthly:
+                assert_allocation(conn,key,limit_micros)
+
             existing = conn.execute(
                 f"""
                 SELECT *
@@ -703,8 +707,18 @@ class FinanceService:
                 if campaign_budget else None
             )
 
+            global_state = collection_overview_for_set(conn,campaign_id)
+            global_ok = (
+                global_state is None or (
+                    global_state["available_micros"] is not None
+                    and not global_state["overallocated"]
+                    and estimated <= global_state["available_micros"]
+                )
+            )
+
             within_budget = (
-                eligible > 0
+                global_ok
+                and eligible > 0
                 and unsupported_country == 0
                 and monthly_available is not None
                 and campaign_available is not None
@@ -758,6 +772,9 @@ class FinanceService:
                     else None
                 ),
 
+                "global_budget_required": global_state is not None,
+                "global_available": global_state["available"] if global_state else None,
+                "global_budget_ok": global_ok,
                 "within_budget": within_budget
             }
 

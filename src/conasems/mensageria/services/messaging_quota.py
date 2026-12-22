@@ -158,6 +158,17 @@ def quota_send_context(recipient):
         _send_context.reset(token)
 
 
+@contextmanager
+def inbox_reply_context(token_id):
+    if _send_context.get() is not None:
+        raise MensageriaError('Contexto de envio ja ativo.')
+    token = _send_context.set({'reply_token':token_id, 'used':False})
+    try:
+        yield _send_context.get()
+    finally:
+        _send_context.reset(token)
+
+
 def require_send_context():
     state = _send_context.get()
     if state is None or state['used']:
@@ -171,6 +182,17 @@ def authorize_http_send(endpoint, payload):
     service = MessagingQuotaService()
     if endpoint.strip('/') != service.limits.scope[2]+'/messages':
         raise QuotaBlockError('Escopo de envio divergente.')
+    if 'reply_token' in state:
+        from .inbox_replies import authorize_reply
+        conn = get_connection()
+        try:
+            conn.execute('BEGIN IMMEDIATE')
+            authorize_reply(conn,state,payload,service)
+            conn.commit()
+            state['used']=True
+        finally:
+            conn.close()
+        return
     template = payload.get('template') or {}
     if (payload.get('type') != 'template' or str(payload.get('to')) != state['phone']
         or template.get('name') != state['template'] or (template.get('language') or {}).get('code') != state['language']):

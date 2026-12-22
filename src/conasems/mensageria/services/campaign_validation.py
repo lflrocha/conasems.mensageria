@@ -8,6 +8,7 @@ from ..templates import Templates
 
 from .identity import now
 from .recipients import RecipientService
+from .campaign_collection_creation import collection_for_set, cross_set_duplicate
 from .template_variables import TemplateVariables
 from .approval_finance import assert_finance, audit_transition
 
@@ -84,6 +85,26 @@ class CampaignValidationService:
             "warnings": [],
             "valid": False
         }
+
+        collection = collection_for_set(conn, campaign_id)
+        if collection:
+            if (campaign["template_name"], campaign["language"]) != (
+                collection["template_name"], collection["language"]
+            ):
+                result["errors"].append("Template divergente da campanha consolidada.")
+            duplicated = conn.execute("""
+                SELECT COUNT(*) FROM campaign_recipients r
+                WHERE r.campaign_id=? AND EXISTS (
+                    SELECT 1 FROM campaign_collection_sets s
+                    JOIN campaign_recipients other ON other.campaign_id=s.campaign_id
+                    WHERE s.collection_id=? AND s.campaign_id<>r.campaign_id
+                      AND other.contact_id=r.contact_id
+                )
+            """, (campaign_id, collection["id"])).fetchone()[0]
+            if duplicated:
+                result["errors"].append(
+                    f"{duplicated} contatos também presentes em outros conjuntos da campanha."
+                )
 
         if campaign["status"] != "draft":
 

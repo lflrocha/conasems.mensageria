@@ -1,7 +1,8 @@
-
-import os
-import sqlite3
-import tempfile
+from fixture_financeiro import financial_test_db
+from unittest.mock import patch
+from contextlib import nullcontext
+from conasems.mensageria.services import dispatch as dispatch_module
+from conasems.mensageria.services import recovery as recovery_module
 
 from conasems.mensageria.storage import get_connection
 from conasems.mensageria.exceptions import MensageriaError
@@ -49,6 +50,7 @@ def fetch_one(sql, parameters=()):
     try:
 
         row = conn.execute(
+
             sql,
             parameters
         ).fetchone()
@@ -121,59 +123,10 @@ def reset():
 
 def main():
 
-    with tempfile.TemporaryDirectory() as directory:
-
-        test_db = os.path.join(
-            directory,
-            "test.db"
-        )
-
-        source = get_connection()
-        target = sqlite3.connect(test_db)
-
-        try:
-
-            source.backup(target)
-
-        finally:
-
-            source.close()
-            target.close()
-
-        os.environ["MENSAGERIA_DB_PATH"] = test_db
-
-        os.environ[
-            "MENSAGERIA_DISPATCHER_ENABLED"
-        ] = "false"
-
+    with financial_test_db():
         conn = get_connection()
 
         try:
-
-            actual_db = conn.execute(
-                "PRAGMA database_list"
-            ).fetchone()[2]
-
-            if (
-                os.path.realpath(actual_db)
-                != os.path.realpath(test_db)
-            ):
-
-                raise RuntimeError(
-                    "Banco temporario nao selecionado."
-                )
-
-            for table in (
-                "financial_ledger",
-                "financial_campaign_budgets",
-                "financial_monthly_budgets",
-                "financial_rates",
-                "financial_audit"
-            ):
-
-                conn.execute(
-                    f"DELETE FROM {table}"
-                )
 
             campaign = RecipientService._get_campaign(
                 conn,
@@ -235,10 +188,12 @@ def main():
                     "Destinatario nao encontrado."
                 )
 
-            return dispatch.claim(
-                candidate,
-                template
-            )
+            # Este teste verifica reservas financeiras, não a cota Meta.
+            # O módulo de capacidade possui testes de integração próprios.
+            with patch.object(dispatch_module, "MessagingQuotaService"), \
+                 patch.object(dispatch_module, "quota_check", return_value=100), \
+                 patch.object(dispatch_module, "reserve_campaign", return_value=None):
+                return dispatch.claim(candidate, template)
 
         def ledger():
 
@@ -441,12 +396,16 @@ def main():
 
         recovery = RecoveryService()
 
-        recovery.resolve(
-            recipient_id=1,
-            operator="teste",
-            reason="Resultado desconhecido",
-            close=True
-        )
+        # Não disputa o lock de envio da instância de produção.
+        # A exclusão mútua é verificada nos testes próprios de recuperação.
+        with patch.object(recovery_module, "dispatch_lock",
+                          side_effect=nullcontext, create=True):
+            recovery.resolve(
+                recipient_id=1,
+                operator="teste",
+                reason="Resultado desconhecido",
+                close=True
+            )
 
         assert recipient()["status"] == "skipped"
         assert ledger()["status"] == "uncertain"
@@ -513,4 +472,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-

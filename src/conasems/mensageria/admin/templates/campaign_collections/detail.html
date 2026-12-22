@@ -1,0 +1,140 @@
+{% extends "base.html" %}
+{% block title %}{{ collection.name }}{% endblock %}
+{% block breadcrumb %}Administração / Campanhas / Detalhes{% endblock %}
+{% block content %}
+<a class="back-link" href="{{ url_for('admin.campaign_collections') }}">← Voltar para campanhas</a>
+<div class="page-heading heading-actions">
+    <div>
+        <h1>{{ collection.name }}</h1>
+        <p>{{ collection.template_name }} · {{ collection.language }}</p>
+    </div>
+    <div class="heading-actions">
+        <span class="status-label status-{{ collection.status }}">{{ status_labels.get(collection.status, "Situações distintas") }}</span>
+        {% if has_permission(current_user, "analytics.view") %}
+        <a class="btn btn-outline" href="{{ url_for('admin.campaign_collection_analytics',collection_id=collection.id) }}">Ver Analytics →</a>
+        {% endif %}
+    </div>
+</div>
+{% if not collection.template_consistent %}
+<div class="alert alert-warning">Existem conjuntos com template ou idioma divergente.</div>
+{% endif %}
+{% if collection.distinct_contacts != collection.total %}
+<div class="alert alert-warning">Existem contatos em mais de um conjunto. Contatos distintos: {{ collection.distinct_contacts|br_integer }}.</div>
+{% endif %}
+{# Acesso ao Analytics disponível apenas no cabeçalho da campanha. #}
+<div class="metrics-grid">
+    {% for label, value in [("Destinatários", collection.total), ("Entregues (inclui lidas)", collection.delivered), ("Lidas", collection.read), ("Falhas", collection.failed)] %}
+    <article class="metric-card">
+        <span class="metric-label">{{ label }}</span>
+        <strong class="metric-value">{{ value|br_integer }}</strong>
+    </article>
+    {% endfor %}
+</div>
+<section class="panel section-spacing">
+    <h2>Controle da campanha</h2>
+    {% if collection.control_state == "paused" %}
+    <div class="alert alert-warning">Pausa geral ativa. Nenhum conjunto pode ser agendado ou retomado individualmente.</div>
+    {% elif collection.control_state in ("completed", "cancelled") %}
+    <div class="alert alert-info">Campanha encerrada definitivamente. Histórico preservado.</div>
+    {% else %}
+    <p class="muted">Controle geral disponível. Conjuntos mantêm seus próprios estados e controles.</p>
+    {% endif %}
+    <div class="action-bar">
+    {% for action, (label, permission) in control_actions.items() %}
+        {% if has_permission(current_user, permission) and ((collection.control_state == "open" and action != "resume") or (collection.control_state == "paused" and action != "pause")) %}
+        <a class="btn btn-outline" href="{{ url_for('admin.campaign_collection_action', collection_id=collection.id, action=action) }}">{{ label }}</a>
+        {% endif %}
+    {% endfor %}
+    </div>
+    {% if control_history %}
+    <h3>Histórico de operações gerais</h3>
+    <div class="table-responsive"><table>
+        <thead><tr><th>Data</th><th>Operação</th><th>Operador</th><th>Justificativa</th><th>Conjuntos alterados</th></tr></thead>
+        <tbody>{% for event in control_history %}
+        <tr><td>{{ event.created_at|local_datetime }}</td><td>{{ control_actions[event.action][0] }}</td><td>{{ event.operator }}</td><td>{{ event.reason }}</td><td>{{ event.details|length|br_integer }}</td></tr>
+        {% endfor %}</tbody>
+    </table></div>
+    {% endif %}
+</section>
+<section class="panel section-spacing">
+    <div class="heading-actions">
+        <h2>Conjuntos de envios</h2>
+        {% if collection.control_state == "open" and has_permission(current_user, "campaigns.create") %}
+        <a class="btn btn-primary" href="{{ url_for('admin.campaign_collection_set_create', collection_id=collection.id) }}">+ Novo conjunto</a>
+        {% endif %}
+    </div>
+    <div class="table-responsive">
+        <table>
+            <thead><tr><th>Conjunto</th><th>Destinatários</th><th>Entregues</th><th>Lidas</th><th>Falhas</th><th>Situação</th><th>Ações</th></tr></thead>
+            <tbody>
+                {% for s in collection.sets %}
+                <tr>
+                    <td><strong>{{ s.label }}</strong><small class="table-secondary">Registro #{{ s.id }}</small></td>
+                    <td>{{ s.total|br_integer }}</td>
+                    <td>{{ s.delivered|br_integer }}</td>
+                    <td>{{ s.read|br_integer }}</td>
+                    <td>{{ s.failed|br_integer }}</td>
+                    <td><span class="status-label status-{{ s.status }}">{{ status_labels.get(s.status, s.status) }}</span></td>
+                    <td><a class="table-link" href="{{ url_for('admin.campaign_detail', campaign_id=s.id) }}">Detalhes</a>
+                        {% if s.status == "draft" and has_permission(current_user, "campaigns.import") %}
+                        · <a class="table-link" href="{{ url_for('admin.campaign_import_upload', campaign_id=s.id) }}">Importar CSV</a>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% else %}
+                <tr><td colspan="7" class="empty-state">Nenhum conjunto vinculado.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% set execution = collection %}
+{% include "components/execution_timing.html" %}
+{% if collection.finance is defined and has_permission(current_user, "finance.view") %}
+<section class="panel section-spacing">
+    {% set budget = collection.global_budget %}
+    <div class="heading-actions">
+        <h2>Orçamento global</h2>
+        {% if has_permission(current_user, "finance.approve_budget") %}
+        <a class="btn btn-primary" href="{{ url_for('admin.campaign_collection_budget', collection_id=collection.id) }}">{{ "Revisar orçamento" if budget.limit is not none else "Autorizar orçamento" }}</a>
+        {% endif %}
+    </div>
+    {% if budget.limit is none %}
+    <div class="alert alert-warning">Orçamento global ainda não autorizado. Novas alocações e envios desta campanha estão bloqueados.</div>
+    {% elif budget.overallocated %}
+    <div class="alert alert-warning">Os valores distribuídos ou comprometidos excedem o limite global. Revise os orçamentos.</div>
+    {% endif %}
+    <div class="collection-budget-summary">
+        {% for label,key in [
+            ("Limite autorizado","limit_micros"),
+            ("Distribuído entre conjuntos","allocated_micros"),
+            ("Valor comprometido","committed_micros"),
+            ("Disponível para distribuir","undistributed_micros"),
+            ("Saldo global para envios","available_micros")
+        ] %}
+        <article class="metric-card">
+            <span class="metric-label">{{ label }}</span>
+            <strong class="metric-value">{{ "Não autorizado" if key == "limit_micros" and budget[key] is none else budget[key]|br_currency_micros }}</strong>
+        </article>
+        {% endfor %}
+    </div>
+    <h3>Distribuição por conjunto</h3>
+    <div class="table-responsive">
+        <table>
+            <thead><tr><th>Conjunto</th><th>Orçamento</th><th>Comprometido</th><th>Ações</th></tr></thead>
+            <tbody>
+            {% for s in budget.sets %}
+            <tr><td>{{ s.label }}</td><td>{{ s.limit_micros|br_currency_micros if s.limit_micros is not none else "Não autorizado" }}</td><td>{{ s.committed|br_currency_micros }}</td>
+                <td>{% if has_permission(current_user, "finance.approve_budget") %}
+                    <a class="table-link" href="{{ url_for('admin.finance_campaign_budget', campaign_id=s.campaign_id) }}">Revisar orçamento</a>
+                    {% else %}—{% endif %}</td></tr>
+            {% else %}
+            <tr><td colspan="4" class="empty-state">Nenhum conjunto.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    <p class="muted help-text">O saldo para distribuir considera também compromissos superiores às alocações. Valores comprometidos não representam confirmação de fatura.</p>
+</section>
+{% endif %}
+{% endblock %}

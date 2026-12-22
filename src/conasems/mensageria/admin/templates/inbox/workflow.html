@@ -1,0 +1,40 @@
+<div class="inbox-flow">
+  <div class="inbox-flow-summary">
+    <span class="inbox-state {{ queue_state.workflow_status }}">{{ 'Pendente' if queue_state.workflow_status=='open' else 'Resolvida' }}</span>
+    <span>Responsável: <strong>{{ queue_state.owner_name or 'Sem responsável' }}</strong></span>
+  </div>
+  {% if workflow_actions.values()|select|list %}
+  <div class="inbox-flow-controls">
+    {% macro hidden() %}
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="version" value="{{ queue_state.version }}">
+      <input type="hidden" name="watermark" value="{{ queue_state.watermark }}">
+      <input type="hidden" name="mode" value="{{ mode }}">
+      <input type="hidden" name="search" value="{{ search }}">
+      <input type="hidden" name="page" value="{{ listing.page }}">
+      <input type="hidden" name="workflow" value="{{ workflow }}">
+      <input type="hidden" name="owner" value="{{ owner }}">
+    {% endmacro %}
+    {% if workflow_actions.assign %}
+    <form method="post" data-workflow-form action="{{ url_for('admin.inbox_flow',contact_id=conversation.contact.id) }}">
+      {{ hidden() }}
+      <select name="assigned_id" required aria-label="Responsável pelo atendimento">
+        <option value="">Selecionar responsável</option>
+        {% for user in assignees %}
+          <option value="{{ user.id }}" {% if queue_state.owner_id==user.id %}selected{% endif %}>{{ user.name }} ({{ user.username }})</option>
+        {% endfor %}
+      </select>
+      <button type="submit" class="btn btn-outline btn-sm" name="action" value="assign">Atribuir</button>
+    </form>
+    {% endif %}
+    {% for action,label in [('take','Assumir'),('release','Liberar'),('resolve','Resolver'),('reopen','Reabrir')] %}
+      {% if workflow_actions.get(action) %}
+      <form method="post" data-workflow-form action="{{ url_for('admin.inbox_flow',contact_id=conversation.contact.id) }}">
+        {{ hidden() }}
+        <button type="submit" class="btn {{ 'btn-primary' if action in ('resolve','reopen') else 'btn-outline' }} btn-sm" name="action" value="{{ action }}">{{ label }}</button>
+      </form>
+      {% endif %}
+    {% endfor %}
+  </div>
+  {% endif %}
+</div>

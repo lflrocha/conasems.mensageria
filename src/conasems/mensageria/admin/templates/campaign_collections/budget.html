@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Orçamento global{% endblock %}
+{% block breadcrumb %}Administração / Campanhas / Orçamento global{% endblock %}
+{% block content %}
+<a class="back-link" href="{{ url_for('admin.campaign_collection_detail', collection_id=collection.id) }}">← Voltar para campanha</a>
+<div class="page-heading">
+    <h1>Orçamento global</h1><p>{{ collection.name }}</p>
+</div>
+<section class="panel">
+    <div class="collection-budget-summary">
+        {% for label,key in [("Limite atual","limit_micros"),("Distribuído entre conjuntos","allocated_micros"),("Comprometido","committed_micros")] %}
+        <article class="metric-card">
+            <span class="metric-label">{{ label }}</span>
+            <strong class="metric-value">{{ "Não autorizado" if key == "limit_micros" and budget[key] is none else budget[key]|br_currency_micros }}</strong>
+        </article>
+        {% endfor %}
+    </div>
+    <form method="post">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="form-group">
+            <label for="amount">Limite global (R$)</label>
+            <input class="form-control" id="amount" name="amount" inputmode="decimal" maxlength="24"
+                   value="{{ values.amount }}" placeholder="100,00" required>
+        </div>
+        <div class="form-group">
+            <label for="reason">Justificativa *</label>
+            <textarea class="form-control" id="reason" name="reason" rows="3" maxlength="2000" required>{{ values.reason }}</textarea>
+        </div>
+        <div class="alert alert-info">A autorização define um teto para toda a campanha. Cada conjunto ainda precisa receber seu próprio orçamento, e os limites mensais continuam vigentes.</div>
+        <div class="form-actions">
+            <a class="btn btn-outline" href="{{ url_for('admin.campaign_collection_detail', collection_id=collection.id) }}">Cancelar</a>
+            <button class="btn btn-primary" type="submit">Autorizar orçamento global</button>
+        </div>
+    </form>
+</section>
+{% endblock %}

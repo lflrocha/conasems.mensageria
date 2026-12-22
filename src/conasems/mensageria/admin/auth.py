@@ -142,7 +142,7 @@ def register_auth(bp):
         if current_user.is_authenticated:
 
             return redirect(
-                url_for("admin.dashboard")
+                url_for("admin.inbox" if current_user.role=="operator" else "admin.dashboard")
             )
 
         form = LoginForm()
@@ -168,7 +168,7 @@ def register_auth(bp):
                 )
 
                 return redirect(
-                    url_for("admin.dashboard")
+                    url_for("admin.inbox" if current_user.role=="operator" else "admin.dashboard")
                 )
 
             flash(

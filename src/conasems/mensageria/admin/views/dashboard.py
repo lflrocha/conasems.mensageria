@@ -12,6 +12,7 @@ from ...services.finance import FinanceService
 from ...services.money import format_brl
 
 from ..permissions import permission_required, has_permission
+from ...services.admin_overview import dashboard_campaigns
 
 
 def register_dashboard(bp):
@@ -65,15 +66,7 @@ def register_dashboard(bp):
                         FROM contacts
                     ) AS contacts,
 
-                    (
-                        SELECT COUNT(*)
-                        FROM campaigns
-                        WHERE status IN (
-                            'scheduled',
-                            'running'
-                        )
-                    ) AS active_campaigns,
-
+                    -- Campanhas consolidadas são contabilizadas separadamente.
                     (
                         SELECT COUNT(*)
                         FROM webhook_events
@@ -92,25 +85,10 @@ def register_dashboard(bp):
                 )
             )
 
-            campaigns = conn.execute("""
-                SELECT
-                    c.id,
-                    c.name,
-                    c.status,
-                    COUNT(r.id) AS recipients
-
-                FROM campaigns c
-
-                LEFT JOIN campaign_recipients r
-                    ON r.campaign_id = c.id
-
-                GROUP BY c.id
-
-                ORDER BY c.id DESC
-
-                LIMIT 10
-
-            """).fetchall()
+            consolidated = dashboard_campaigns(conn)
+            counters = dict(counters)
+            counters["active_campaigns"] = consolidated["active"]
+            campaigns = consolidated["recent"]
 
             runtime=read_runtime()
             queue=None

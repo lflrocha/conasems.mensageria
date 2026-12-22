@@ -1,0 +1,220 @@
+from flask import abort, render_template, request, redirect, url_for, flash, send_file
+from io import BytesIO
+from flask_login import current_user
+from ...storage import get_connection
+from ...services.campaign_collections import summarize
+from ...services.collection_analytics import report as collection_report, overview_report
+from ...services.campaign_pdf import build_pdf, report_ready
+from ...services.campaign_timing import attach_timing
+from ...config import Config
+from ...services.collection_control import CollectionControlService, ACTIONS, history
+from ...services.collection_finance import overview, set_budget
+from ...services.money import format_money
+from ..permissions import permission_required, has_permission
+from ...exceptions import MensageriaError
+from ...services.campaign_collection_creation import (
+    approved_templates, create_collection, create_set
+)
+
+
+def register_campaign_collections(bp):
+    def load(collection_id=None):
+        conn = get_connection()
+        try:
+            conn.execute("PRAGMA query_only=ON")
+            conn.execute("BEGIN")
+            finance = has_permission(current_user, "finance.view")
+            data = summarize(conn, collection_id, finance=finance)
+            if collection_id is not None:
+                for item in data:
+                    attach_timing(conn, item)
+            if finance and collection_id is not None:
+                for item in data:
+                    item["global_budget"] = overview(conn,item["id"])
+            return data
+        finally:
+            conn.close()
+
+    @bp.get("/campanhas-consolidadas")
+    @permission_required("campaigns.view")
+    def campaign_collections():
+        return render_template("campaign_collections/index.html", collections=load())
+
+    @bp.get("/analytics", endpoint="analytics")
+    @bp.get("/analytics/campanhas")
+    @permission_required("analytics.view")
+    def campaign_collection_analytics_index():
+        # Analytics concede consulta aos indicadores agregados; operações de campanha têm suas próprias permissões.
+        conn = get_connection()
+        try:
+            conn.execute("PRAGMA query_only=ON")
+            conn.execute("BEGIN")
+            data = overview_report(conn)
+            return render_template("analytics/collections.html", data=data)
+        finally:
+            conn.close()
+
+    @bp.get("/analytics/campanhas/<int:collection_id>")
+    @permission_required("analytics.view")
+    def campaign_collection_analytics(collection_id):
+        # Analytics concede consulta aos indicadores agregados; operações de campanha têm suas próprias permissões.
+        conn = get_connection()
+        try:
+            conn.execute("PRAGMA query_only=ON")
+            conn.execute("BEGIN")
+            try:
+                data = collection_report(
+                    conn, collection_id, finance=has_permission(current_user,"finance.view"),
+                    waba=Config.WABA_ID, start=request.args.get("inicio"), end=request.args.get("fim"))
+            except ValueError:
+                abort(400)
+            if data is None:
+                abort(404)
+            attach_timing(conn, data)
+            return render_template("analytics/collection.html", data=data, pdf_ready=report_ready(data))
+        finally:
+            conn.close()
+
+    @bp.get("/analytics/campanhas/<int:collection_id>/relatorio.pdf")
+    @permission_required("analytics.view")
+    def campaign_collection_pdf(collection_id):
+        if not has_permission(current_user,"reports.view"):
+            abort(403)
+        conn = get_connection()
+        try:
+            conn.execute("PRAGMA query_only=ON")
+            conn.execute("BEGIN")
+            try:
+                data=collection_report(conn,collection_id,finance=has_permission(current_user,"finance.view"),
+                    waba=Config.WABA_ID,start=request.args.get("inicio"),end=request.args.get("fim"))
+            except ValueError:
+                abort(400)
+            if data is None:
+                abort(404)
+            attach_timing(conn, data)
+            if not report_ready(data):
+                abort(409,description="Relatório disponível quando todos os conjuntos estiverem encerrados.")
+        finally:
+            conn.close()
+        try:
+            pdf=build_pdf(data)
+        except ImportError:
+            abort(503,description="Gerador PDF ainda não instalado.")
+        return send_file(BytesIO(pdf),mimetype="application/pdf",as_attachment=True,
+                         download_name=f"relatorio-campanha-{collection_id}.pdf",max_age=0)
+
+    @bp.get("/campanhas-consolidadas/<int:collection_id>")
+    @permission_required("campaigns.view")
+    def campaign_collection_detail(collection_id):
+        data = load(collection_id)
+        if not data:
+            abort(404)
+        conn = get_connection()
+        try:
+            audit = history(conn, collection_id)
+        finally:
+            conn.close()
+        return render_template("campaign_collections/detail.html", collection=data[0],
+                               control_actions=ACTIONS, control_history=audit)
+
+    @bp.route("/campanhas-consolidadas/<int:collection_id>/acoes/<action>", methods=["GET","POST"])
+    @permission_required("campaigns.view")
+    def campaign_collection_action(collection_id, action):
+        if action not in ACTIONS:
+            abort(404)
+        label, permission = ACTIONS[action]
+        if not has_permission(current_user, permission):
+            abort(403)
+        data = load(collection_id)
+        if not data:
+            abort(404)
+        reason = request.form.get("reason", "").strip()
+        if request.method == "POST":
+            try:
+                if request.form.get("confirm") != "yes":
+                    raise MensageriaError("Confirme a operação.")
+                result = CollectionControlService().execute(
+                    collection_id, action, current_user.username, reason)
+                flash(f"Operação concluída. Conjuntos alterados: {len(result['changed'])}.", "success")
+                return redirect(url_for("admin.campaign_collection_detail", collection_id=collection_id))
+            except MensageriaError as exc:
+                flash(str(exc), "danger")
+        return render_template("campaign_collections/action.html",
+                               collection=data[0], action=action, label=label, reason=reason)
+
+    @bp.route("/campanhas-consolidadas/<int:collection_id>/orcamento", methods=["GET","POST"])
+    @permission_required("finance.approve_budget")
+    def campaign_collection_budget(collection_id):
+        if not has_permission(current_user, "campaigns.view"):
+            abort(403)
+        conn = get_connection()
+        try:
+            collection = conn.execute("SELECT * FROM campaign_collections WHERE id=?",
+                                      (collection_id,)).fetchone()
+            if not collection:
+                abort(404)
+            budget = overview(conn,collection_id)
+            values = {
+                "amount": format_money(budget["limit_micros"]).replace(".",",")
+                    if budget["limit_micros"] is not None else "",
+                "reason": ""
+            }
+            if request.method == "POST":
+                values = {"amount": request.form.get("amount","").strip(),
+                          "reason": request.form.get("reason","").strip()}
+                try:
+                    if len(values["amount"]) > 24 or len(values["reason"]) > 2000:
+                        raise MensageriaError("Valor ou justificativa excede o limite.")
+                    set_budget(conn,collection_id,values["amount"].replace(",","."),
+                               current_user.username,values["reason"])
+                    flash("Orçamento global autorizado.", "success")
+                    return redirect(url_for("admin.campaign_collection_detail",collection_id=collection_id))
+                except MensageriaError as exc:
+                    flash(str(exc),"danger")
+                    budget=overview(conn,collection_id)
+            return render_template("campaign_collections/budget.html", collection=collection,
+                                   budget=budget,values=values)
+        finally:
+            conn.close()
+
+    @bp.route("/campanhas-consolidadas/nova", methods=["GET", "POST"])
+    @permission_required("campaigns.create")
+    def campaign_collection_create():
+        conn = get_connection()
+        try:
+            values = {"name": request.form.get("name", ""),
+                      "template_id": request.form.get("template_id", "")}
+            if request.method == "POST":
+                try:
+                    cid = create_collection(conn, **values, actor={
+                        "id": current_user.id, "username": current_user.username})
+                    flash("Campanha criada. Adicione o primeiro conjunto de envios.", "success")
+                    return redirect(url_for("admin.campaign_collection_detail", collection_id=cid))
+                except MensageriaError as exc:
+                    flash(str(exc), "danger")
+            return render_template("campaign_collections/form.html", collection=None,
+                                   values=values, templates=approved_templates(conn))
+        finally:
+            conn.close()
+
+    @bp.route("/campanhas-consolidadas/<int:collection_id>/conjuntos/novo", methods=["GET", "POST"])
+    @permission_required("campaigns.create")
+    def campaign_collection_set_create(collection_id):
+        data = load(collection_id)
+        if not data:
+            abort(404)
+        values = {"label": request.form.get("label", ""),
+                  "description": request.form.get("description", "")}
+        if request.method == "POST":
+            conn = get_connection()
+            try:
+                cid = create_set(conn, collection_id=collection_id, **values, actor={
+                    "id": current_user.id, "username": current_user.username})
+                flash("Conjunto criado. Importe os destinatários para continuar.", "success")
+                return redirect(url_for("admin.campaign_detail", campaign_id=cid))
+            except MensageriaError as exc:
+                flash(str(exc), "danger")
+            finally:
+                conn.close()
+        return render_template("campaign_collections/form.html", collection=data[0],
+                               values=values, templates=[])

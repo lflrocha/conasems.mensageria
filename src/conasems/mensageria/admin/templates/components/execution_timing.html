@@ -1,0 +1,26 @@
+{% if execution.timing is defined %}
+<section class="panel section-spacing">
+    <h2>Período de execução</h2>
+    <div class="metrics-grid">
+        {% for label,value in [("Início dos disparos",execution.timing.start),("Encerramento",execution.timing.end),("Tempo decorrido",execution.timing.elapsed)] %}
+        <article class="metric-card">
+            <span class="metric-label">{{ label }}</span>
+            <strong>{{ value }}</strong>
+        </article>
+        {% endfor %}
+    </div>
+    <div class="table-responsive">
+        <table>
+            <thead><tr><th>Conjunto</th><th>Agendamento</th><th>Início</th><th>Encerramento</th><th title="Tempo corrido entre início e encerramento ou consulta">Tempo decorrido</th><th title="Destinatários tentados divididos pelo tempo decorrido, incluindo pausas">Média (msg/s)</th></tr></thead>
+            <tbody>
+            {% for s in execution.sets %}
+            {% if s.timing is defined %}
+            <tr><td>{{ s.label }}</td><td>{{ s.timing.scheduled }}</td><td>{{ s.timing.start }}</td><td>{{ s.timing.end }}</td><td>{{ s.timing.elapsed }}{% if s.timing.ongoing %}<small class="table-secondary">Até a consulta</small>{% endif %}</td><td>{{ s.timing.rate }}</td></tr>
+            {% endif %}
+            {% else %}<tr><td colspan="6" class="empty-state">Nenhum conjunto.</td></tr>{% endfor %}
+            </tbody>
+        </table>
+    </div>
+    <p class="muted help-text">Horário de Brasília. O tempo decorrido inclui pausas, interrupções e espera por capacidade; não é tempo efetivo de processamento. A média considera destinatários com tentativa por segundo decorrido. O encerramento dos disparos não significa confirmação de entrega.</p>
+</section>
+{% endif %}

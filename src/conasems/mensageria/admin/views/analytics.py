@@ -5,9 +5,9 @@ from ..permissions import permission_required
 from ...services.analytics import report,utcnow,METRICS
 
 def register_analytics(bp):
-    @bp.get('/analytics')
+    @bp.get('/analytics/templates')
     @permission_required('analytics.view')
-    def analytics():
+    def analytics_templates():
         today=utcnow().date()
         try: data=report(request.args.get('inicio',(today-timedelta(days=6)).isoformat()),request.args.get('fim',today.isoformat()),request.args.get('template',''),request.args.get('categoria',''))
         except ValueError: abort(400)

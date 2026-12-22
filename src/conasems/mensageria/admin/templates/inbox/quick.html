@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}Respostas rápidas{% endblock %}
+{% block breadcrumb %}Administração / Atendimento / Respostas rápidas{% endblock %}
+{% block content %}
+<div class="page-heading heading-actions">
+  <div><h1>Respostas rápidas</h1><p>Textos compartilhados para inserir e editar antes de enviar uma resposta.</p></div>
+  <a class="btn btn-outline" href="{{ url_for('admin.inbox') }}">Voltar à caixa de entrada</a>
+</div>
+<section class="panel inbox-tool-panel">
+  <h2>Novo texto</h2>
+  <form method="post" class="inbox-quick-form" action="{{ url_for('admin.inbox_quick') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="action" value="create">
+    <label>Título<input name="title" required maxlength="100" class="form-control" placeholder="Ex.: Orientação de acesso"></label>
+    <label>Texto<textarea name="body" required maxlength="4096" rows="4" class="form-control"></textarea></label>
+    <div><button class="btn btn-primary" type="submit">Cadastrar</button></div>
+  </form>
+</section>
+<section class="panel inbox-tool-panel">
+  <h2>Textos cadastrados</h2>
+  {% for item in items %}
+  <article class="inbox-quick-item">
+    <div class="inbox-quick-heading"><strong>{{ item.title }}</strong><span class="inbox-state {{ 'resolved' if not item.active else 'open' }}">{{ 'Ativa' if item.active else 'Arquivada' }}</span></div>
+    <form method="post" class="inbox-quick-form" action="{{ url_for('admin.inbox_quick') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="action" value="edit"><input type="hidden" name="item_id" value="{{ item.id }}"><input type="hidden" name="version" value="{{ item.version }}">
+      <label>Título<input name="title" required maxlength="100" class="form-control" value="{{ item.title }}"></label>
+      <label>Texto<textarea name="body" required maxlength="4096" rows="3" class="form-control">{{ item.body }}</textarea></label>
+      <div><button type="submit" class="btn btn-outline btn-sm">Salvar alterações</button></div>
+    </form>
+    <form method="post" action="{{ url_for('admin.inbox_quick') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="action" value="{{ 'archive' if item.active else 'restore' }}">
+      <input type="hidden" name="item_id" value="{{ item.id }}"><input type="hidden" name="version" value="{{ item.version }}">
+      <button type="submit" class="btn btn-outline btn-sm">{{ 'Arquivar' if item.active else 'Reativar' }}</button>
+    </form>
+  </article>
+  {% else %}
+  <p class="muted">Nenhuma resposta rápida cadastrada.</p>
+  {% endfor %}
+</section>
+{% endblock %}

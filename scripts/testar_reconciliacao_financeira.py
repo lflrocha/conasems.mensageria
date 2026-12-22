@@ -1,8 +1,5 @@
-
-import os
+from fixture_financeiro import financial_test_db
 import json
-import sqlite3
-import tempfile
 
 from conasems.mensageria.storage import get_connection
 from conasems.mensageria.exceptions import MensageriaError
@@ -18,72 +15,7 @@ from conasems.mensageria.services.financial_reconciliation import (
 
 def main():
 
-    with tempfile.TemporaryDirectory() as directory:
-
-        test_db = os.path.join(
-            directory,
-            "test.db"
-        )
-
-        source = get_connection()
-        target = sqlite3.connect(test_db)
-
-        try:
-
-            source.backup(target)
-
-        finally:
-
-            source.close()
-            target.close()
-
-        os.environ["MENSAGERIA_DB_PATH"] = test_db
-        os.environ["MENSAGERIA_DISPATCHER_ENABLED"] = "false"
-
-        conn = get_connection()
-
-        try:
-
-            actual_db = conn.execute(
-                "PRAGMA database_list"
-            ).fetchone()[2]
-
-            if (
-                os.path.realpath(actual_db)
-                != os.path.realpath(test_db)
-            ):
-
-                raise RuntimeError(
-                    "Banco temporario nao selecionado."
-                )
-
-            for table in (
-                "message_pricing",
-                "financial_ledger",
-                "financial_rates",
-                "financial_audit"
-            ):
-
-                conn.execute(
-                    f"DELETE FROM {table}"
-                )
-
-            assert conn.execute("""
-                SELECT id
-                FROM messages
-                WHERE id = 41
-            """).fetchone()
-
-            conn.execute("""
-                DELETE FROM message_status
-                WHERE message_id = 41
-            """)
-
-            conn.commit()
-
-        finally:
-
-            conn.close()
+    with financial_test_db(with_message=True):
 
         def add_pricing(billable, timestamp):
 
@@ -369,4 +301,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-

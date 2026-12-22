@@ -11,7 +11,7 @@ from flask_login import (
 ROLE_LABELS = {
     "admin": "Administrador",
     "manager": "Gestor",
-    "operator": "Operador",
+    "operator": "Atendente",
     "viewer": "Consulta"
 }
 
@@ -34,7 +34,12 @@ ROLE_PERMISSIONS = {
         "templates.view",
 
         "messages.view",
-        "messages.read",
+        "messages.history",
+        "messages.workflow",
+        "messages.reply",
+        "account.password",
+        "messages.quick.manage",
+        "messages.indicators",
 
         "campaigns.view",
         "campaigns.create",
@@ -62,37 +67,17 @@ ROLE_PERMISSIONS = {
     },
 
     "operator": {
-        "dashboard.view",
-        "reports.view",
-
-        "contacts.view",
-        "contacts.manage",
-        "contacts.consent.revoke",
-
-        "templates.view",
-
         "messages.view",
-        "messages.read",
-
-        "campaigns.view",
-        "campaigns.create",
-        "campaigns.edit",
-        "campaigns.import",
-        "campaigns.pause",
-
-        "finance.view",
-        "operation.view",
-        "analytics.view",
-
-        "occurrences.view",
-
-        "groups.view",
-        "groups.manage",
+        "messages.workflow",
+        "messages.reply",
+        "account.password"
     },
 
     "viewer": {
         "dashboard.view",
         "reports.view",
+        "analytics.view",
+        "account.password"
     }
 }
 

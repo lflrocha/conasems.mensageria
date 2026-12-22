@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Campanhas{% endblock %}
+{% block breadcrumb %}Administração / Campanhas{% endblock %}
+{% block content %}
+<div class="page-heading heading-actions">
+    <div>
+        <h1>Campanhas</h1>
+        <p>Acompanhe os resultados consolidados dos conjuntos de envios.</p>
+    </div>
+    <div class="form-actions">
+        <a class="btn btn-outline" href="{{ url_for('admin.campaigns') }}">Todos os conjuntos</a>
+        {% if has_permission(current_user, "campaigns.create") %}
+        <a class="btn btn-primary" href="{{ url_for('admin.campaign_collection_create') }}">+ Nova campanha</a>
+        {% endif %}
+    </div>
+</div>
+<section class="panel">
+    <div class="table-responsive">
+        <table>
+            <thead><tr><th>Campanha</th><th>Conjuntos</th><th>Destinatários</th><th>Entregues</th><th>Lidas</th><th>Situação</th><th>Ações</th></tr></thead>
+            <tbody>
+                {% for c in collections %}
+                <tr>
+                    <td><strong>{{ c.name }}</strong><small class="table-secondary">{{ c.template_name }}</small></td>
+                    <td>{{ c.sets|length|br_integer }}</td>
+                    <td>{{ c.total|br_integer }}</td>
+                    <td>{{ c.delivered|br_integer }}</td>
+                    <td>{{ c.read|br_integer }}</td>
+                    <td><span class="status-label status-{{ c.status }}">{{ status_labels.get(c.status, "Situações distintas") }}</span></td>
+                    <td><a class="table-link" href="{{ url_for('admin.campaign_collection_detail', collection_id=c.id) }}">Detalhes</a></td>
+                </tr>
+                {% else %}
+                <tr><td colspan="7" class="empty-state">Nenhuma campanha consolidada cadastrada.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    <p class="muted help-text">O total de entregues inclui as mensagens lidas. Selecione uma campanha para criar e acompanhar seus conjuntos.</p>
+</section>
+{% endblock %}

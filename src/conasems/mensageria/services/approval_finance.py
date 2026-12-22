@@ -2,6 +2,7 @@ from datetime import datetime
 
 from ..exceptions import MensageriaError
 from .finance import FinanceService
+from .collection_finance import assert_global_balance
 from .recipients import RecipientService
 from .money import MAX_SQLITE_INTEGER, format_brl
 from .identity import now
@@ -35,6 +36,7 @@ def assert_finance(conn, campaign, template, reference_date, status):
         raise MensageriaError("Saldo mensal insuficiente para a data prevista.")
     if cost > budget["limit_micros"] - FinanceService.committed(conn, campaign_id=campaign["id"]):
         raise MensageriaError("Saldo da campanha insuficiente.")
+    assert_global_balance(conn, campaign["id"], cost)
     return {"reference_date": reference_date, "rate_id": rate["id"],
             "recipients": len(rows), "estimated_micros": cost,
             "estimated_cost": format_brl(cost)}

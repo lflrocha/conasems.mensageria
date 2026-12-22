@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Analytics{% endblock %}
+{% block breadcrumb %}Administração / Analytics{% endblock %}
+{% block content %}
+<div class="page-heading">
+    <h1>Analytics</h1>
+    <p>Desempenho consolidado de todas as campanhas.</p>
+</div>
+<div class="metrics-grid">
+    {% for label,key in [("Destinatários","total"),("Disparos tentados","attempted"),("Entregues","delivered"),("Lidas","read"),("Falhas","failed")] %}
+    <article class="metric-card">
+        <span class="metric-label">{{ label }}</span>
+        <strong class="metric-value">{{ data.totals[key]|br_integer }}</strong>
+    </article>
+    {% endfor %}
+</div>
+<section class="panel">
+    <h2>Resultados por campanha ({{ data.collections|length|br_integer }})</h2>
+    <div class="table-responsive">
+        <table>
+            <thead>
+                <tr><th>Campanha</th><th>Destinatários</th><th>Tentados</th><th>Entregues</th><th>Lidas</th><th>Taxa de leitura</th><th>Falhas</th><th>Situação</th><th></th></tr>
+            </thead>
+            <tbody>
+                {% for c in data.collections %}
+                <tr>
+                    <td><a class="table-link" href="{{ url_for('admin.campaign_collection_analytics',collection_id=c.id) }}">{{ c.name }}</a>
+                        <small class="table-secondary">{{ c.sets|length|br_integer }} {{ "conjunto" if c.sets|length == 1 else "conjuntos" }}</small></td>
+                    {% for key in ["total","attempted","delivered","read"] %}
+                    <td>{{ c.metrics[key]|br_integer }}</td>
+                    {% endfor %}
+                    <td>{{ c.metrics.read_rate or "—" }}</td>
+                    <td>{{ c.metrics.failed|br_integer }}</td>
+                    <td><span class="status-label status-{{ c.status }}">{{ status_labels.get(c.status,"Situações distintas") }}</span></td>
+                    <td><a class="table-link" href="{{ url_for('admin.campaign_collection_analytics',collection_id=c.id) }}">Ver resultados →</a></td>
+                </tr>
+                {% else %}
+                <tr><td colspan="9" class="empty-state">Nenhuma campanha cadastrada.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    <p class="muted help-text">Entregues inclui lidas. A taxa de leitura é calculada sobre as entregas confirmadas. Os totais somam os destinatários dos conjuntos, não pessoas distintas. Os indicadores podem mudar com novos eventos.</p>
+</section>
+{% endblock %}

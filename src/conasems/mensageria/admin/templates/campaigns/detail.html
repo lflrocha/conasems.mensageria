@@ -9,11 +9,9 @@
 
 {% block content %}
 
-<a href="{{ url_for('admin.campaigns') }}"
+<a href="{{ url_for('admin.campaign_collection_detail', collection_id=collection.id) if collection else url_for('admin.campaigns') }}"
    class="back-link">
-
-    ← Voltar para campanhas
-
+    ← {{ collection.name if collection else "Voltar para conjuntos de envios" }}
 </a>
 
 <div class="page-heading heading-actions">

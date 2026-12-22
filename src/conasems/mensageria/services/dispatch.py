@@ -2,6 +2,7 @@
 import json
 
 from ..storage import get_connection
+from .collection_gate import assert_set_open
 from ..exceptions import MensageriaError
 
 from .identity import now
@@ -156,6 +157,8 @@ class DispatchService:
 
                 conn.rollback()
                 return None
+
+            assert_set_open(conn, recipient["campaign_id"])
 
             # Nao processa outro destinatario enquanto
             # existir uma tentativa em andamento.

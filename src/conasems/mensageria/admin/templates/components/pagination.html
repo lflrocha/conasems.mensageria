@@ -3,9 +3,9 @@
 
     <span class="muted">
 
-        Exibindo {{ pagination.first }}
-        a {{ pagination.last }}
-        de {{ pagination.total }} registros
+        Exibindo {{ pagination.first|br_integer }}
+        a {{ pagination.last|br_integer }}
+        de {{ pagination.total|br_integer }} registros
 
     </span>
 
@@ -23,8 +23,8 @@
 
         <span class="page-number">
 
-            Página {{ pagination.page }}
-            de {{ pagination.pages }}
+            Página {{ pagination.page|br_integer }}
+            de {{ pagination.pages|br_integer }}
 
         </span>
 

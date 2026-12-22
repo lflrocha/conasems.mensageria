@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Indicadores de atendimento{% endblock %}
+{% block breadcrumb %}Administração / Atendimento / Indicadores{% endblock %}
+{% macro number(value) %}{{ "{:,}".format(value).replace(",", ".") }}{% endmacro %}
+{% block content %}
+<div class="page-heading heading-actions">
+  <div><h1>Indicadores de atendimento</h1><p>Volume de mensagens e atividades realizadas pela equipe.</p></div>
+  <a class="btn btn-outline" href="{{ url_for('admin.inbox') }}">Voltar à caixa de entrada</a>
+</div>
+<section class="panel inbox-tool-panel">
+  <form method="get" class="inbox-period" action="{{ url_for('admin.inbox_indicators') }}">
+    <label for="days">Período</label>
+    <select id="days" name="days" class="form-control">
+      {% for period in (7,30,90) %}<option value="{{ period }}" {% if period==days %}selected{% endif %}>Últimos {{ period }} dias</option>{% endfor %}
+    </select>
+    <button class="btn btn-primary btn-sm" type="submit">Consultar</button>
+    <small>{{ data.start }} a {{ data.end }} · horário de Brasília</small>
+  </form>
+  <div class="metrics-grid inbox-metrics">
+    {% for title,value in [('Mensagens recebidas',data.received),('Contatos com mensagens recebidas',data.contacts),('Respostas aceitas pela Meta',data.accepted),('Contatos respondidos',data.answered),('Resoluções registradas',data.resolutions)] %}
+    <article class="metric-card"><span class="metric-label">{{ title }}</span><strong class="metric-value">{{ number(value) }}</strong></article>
+    {% endfor %}
+    <article class="metric-card"><span class="metric-label">Tempo médio até iniciar a resposta</span><strong class="metric-value">{{ data.duration }}</strong><small>{{ number(data.samples) }} amostras</small></article>
+  </div>
+  <p class="muted help-text">Entradas pelo horário de registro local (inclui reações). Respostas individuais aceitas, não entregas de campanhas. Resoluções são ações registradas, inclusive de conversas reabertas e resolvidas novamente. O tempo considera a primeira resposta aceita após a última mensagem recebida elegível, até o início do envio; não desconta períodos fora do expediente nem inclui conversas ainda sem resposta.</p>
+</section>
+<section class="panel inbox-tool-panel">
+  <h2>Situação atual da caixa de entrada</h2>
+  <div class="metrics-grid inbox-metrics">
+    {% for title,value in [('Pendentes',data.queue.open),('Resolvidas',data.queue.resolved),('Pendentes sem responsável',data.queue.unassigned),('Respostas sem conclusão',data.uncertain)] %}
+    <article class="metric-card"><span class="metric-label">{{ title }}</span><strong class="metric-value">{{ number(value) }}</strong></article>
+    {% endfor %}
+  </div>
+  <p class="muted help-text">Esta seção representa o estado atual, independentemente do período selecionado.</p>
+</section>
+<section class="panel inbox-tool-panel">
+  <h2>Atividade por integrante da equipe</h2>
+  <div class="table-responsive"><table><thead><tr><th>Integrante</th><th>Respostas aceitas</th><th>Resoluções</th></tr></thead><tbody>
+  {% for person in data.people %}
+    <tr><td>{{ person.name }}</td><td>{{ number(person.replies) }}</td><td>{{ number(person.resolutions) }}</td></tr>
+  {% else %}<tr><td colspan="3" class="empty-state">Nenhuma atividade registrada no período.</td></tr>{% endfor %}
+  </tbody></table></div>
+  <p class="muted help-text">A atividade é atribuída ao autor de cada ação, não ao responsável atual pela conversa.</p>
+</section>
+{% endblock %}

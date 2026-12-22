@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Exportar destinatários{% endblock %}
+{% block breadcrumb %}Administração / Relatórios / Destinatários{% endblock %}
+{% block content %}
+<a class="back-link" href="{{ url_for('admin.reports') }}">← Voltar para Relatórios</a>
+<div class="page-heading">
+    <h1>Exportar destinatários</h1>
+    <p>{{ campaign.name }}</p>
+</div>
+<section class="panel">
+    <form method="post">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="filter-bar">
+            <div class="filter-field grow">
+                <label for="conjunto">Conjunto de envios</label>
+                <select class="form-control" name="conjunto" id="conjunto">
+                    <option value="">Todos os conjuntos</option>
+                    {% for s in campaign.sets %}<option value="{{ s.id }}">{{ s.label }}</option>{% endfor %}
+                </select>
+            </div>
+            <div class="filter-field grow">
+                <label for="situacao">Situação</label>
+                <select class="form-control" name="situacao" id="situacao">
+                    {% for key,label in filters.items() %}<option value="{{ key }}">{{ label }}</option>{% endfor %}
+                </select>
+            </div>
+        </div>
+        <p class="muted">O CSV inclui nome, telefone, situação atual, confirmação de entrega e leitura, tentativas, horários registrados e informações sobre erros. Um contato em mais de um conjunto terá uma linha por conjunto.</p>
+        <div class="alert alert-info">Ausência de confirmação não significa que a mensagem não foi entregue ou lida. A leitura confirma entrega, mas não permite inferir o horário da entrega. Horários sem evento registrado ficam vazios.</div>
+        <p><label class="checkbox-label"><input type="checkbox" name="confirmar" value="yes" required> Confirmo a exportação de dados pessoais.</label></p>
+        <div class="form-actions"><button class="btn btn-primary" type="submit">Baixar destinatários CSV</button>
+            <a class="btn btn-outline" href="{{ url_for('admin.campaign_collection_analytics',collection_id=campaign.id) }}">Ver Analytics</a>
+        </div>
+    </form>
+    <p class="muted help-text">A exportação é auditada. Horário de Brasília; CSV UTF-8 separado por ponto e vírgula. Importe a coluna telefone como texto na planilha.</p>
+</section>
+{% endblock %}

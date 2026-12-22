@@ -14,6 +14,7 @@ from ...exceptions import MensageriaError
 
 from ...services.finance import FinanceService
 from ...services.financial_apuration import summarize
+from ...services.admin_overview import consolidate_apuration
 
 from ...services.money import (
     format_brl,
@@ -104,6 +105,9 @@ def get_monthly_summary(month):
 
             distribution.append(item)
 
+        apuration = summarize(conn, month=month)
+        campaign_groups = consolidate_apuration(conn, apuration["groups"])
+
         return {
             "month": month,
 
@@ -131,7 +135,9 @@ def get_monthly_summary(month):
             ),
 
             "distribution": distribution,
-            "apuration": summarize(conn, month=month),
+            "apuration": apuration,
+            "campaign_groups": campaign_groups,
+            "confirmed_micros": confirmed,
 
             "approved_by": (
                 budget["approved_by"]

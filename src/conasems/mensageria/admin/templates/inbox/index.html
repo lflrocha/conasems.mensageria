@@ -8,42 +8,65 @@
 </div>
 <div class="inbox-top">
   <div id="inbox-summary" class="inbox-summary">
-    <strong>{{ "{:,}".format(counts.messages).replace(",", ".") }}</strong> mensagens não lidas
-    <span>·</span> <strong>{{ "{:,}".format(counts.conversations).replace(",", ".") }}</strong> conversas com pendências
+    <strong>{{ "{:,}".format(queue_counts.open).replace(",", ".") }}</strong> atendimentos pendentes
+    <div class="inbox-queue-counts">
+      <a href="{{ url_for('admin.inbox',workflow='open',mode='received') }}">Pendentes <strong>{{ "{:,}".format(queue_counts.open).replace(",", ".") }}</strong></a>
+      <a href="{{ url_for('admin.inbox',workflow='resolved',mode='received') }}">Resolvidas <strong>{{ "{:,}".format(queue_counts.resolved).replace(",", ".") }}</strong></a>
+      <a href="{{ url_for('admin.inbox',workflow='open',owner='unassigned',mode='received') }}">Sem responsável <strong>{{ "{:,}".format(queue_counts.unassigned).replace(",", ".") }}</strong></a>
+      <a href="{{ url_for('admin.inbox',workflow='open',owner='mine',mode='received') }}">Minhas pendentes <strong>{{ "{:,}".format(queue_counts.mine).replace(",", ".") }}</strong></a>
+    </div>
   </div>
-  <a class="btn btn-outline btn-sm" href="{{ url_for('admin.messages') }}">Histórico de mensagens</a>
+  <div class="inbox-tool-links">
+    {% if has_permission(current_user,'messages.reply.review') %}<a class="btn btn-outline btn-sm" href="{{ url_for('admin.inbox_review') }}">Revisão de respostas</a>{% endif %}
+    {% if has_permission(current_user,'messages.quick.manage') %}<a class="btn btn-outline btn-sm" href="{{ url_for('admin.inbox_quick') }}">Respostas rápidas</a>{% endif %}
+    {% if has_permission(current_user,'messages.indicators') %}<a class="btn btn-outline btn-sm" href="{{ url_for('admin.inbox_indicators') }}">Indicadores</a>{% endif %}
+    {% if has_permission(current_user,'messages.history') %}<a class="btn btn-outline btn-sm" href="{{ url_for('admin.messages') }}">Histórico de mensagens</a>{% endif %}
+  </div>
 </div>
 <div class="inbox-layout" data-inbox-page>
   <aside class="inbox-list" aria-label="Conversas">
     <form method="get" class="inbox-search" action="{{ url_for('admin.inbox') }}">
       <input type="search" name="search" aria-label="Buscar contato" placeholder="Nome ou telefone" value="{{ search }}" maxlength="200">
       <input type="hidden" name="mode" value="{{ mode }}">
-      <button class="btn btn-primary btn-sm" type="submit">Buscar</button>
+      <button class="btn btn-primary btn-sm" type="submit">Filtrar</button>
+      <div class="inbox-queue-filters">
+        <input type="hidden" name="workflow" value="{{ workflow }}"> {# Mantém o estado selecionado nas abas. #}
+        <label>Responsável
+          <select name="owner">
+            {% for key,label in [('all','Todos'),('mine','Meus atendimentos'),('unassigned','Sem responsável')] %}
+              <option value="{{ key }}" {% if owner==key %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+        </label>
+      </div>
     </form>
     <nav class="inbox-filters" aria-label="Filtrar conversas">
-      {% for value, label in [('received','Recebidas'),('unread','Não lidas'),('read','Lidas'),('all','Todas')] %}
-      <a href="{{ url_for('admin.inbox',mode=value,search=search) }}" {% if mode==value %}class="selected" aria-current="page"{% endif %}>{{ label }}</a>
+      {% for value, label in [('open','Pendentes'),('resolved','Resolvidas'),('all','Todas')] %}
+      <a href="{{ url_for('admin.inbox',mode='received',search=search,workflow=value,owner=owner) }}" {% if workflow==value %}class="selected" aria-current="page"{% endif %}>{{ label }}</a>
       {% endfor %}
     </nav>
     <div id="inbox-list-data">
       <div class="inbox-list-count">{{ "{:,}".format(listing.total).replace(",", ".") }} conversas</div>
       <div class="inbox-contacts">
         {% for item in listing.rows %}
-        <a class="inbox-contact{% if conversation and conversation.contact.id==item.id %} selected{% endif %}" href="{{ url_for('admin.inbox',mode=mode,search=search,page=listing.page,contact_id=item.id) }}" {% if conversation and conversation.contact.id==item.id %}aria-current="true"{% endif %}>
+        <a class="inbox-contact{% if conversation and conversation.contact.id==item.id %} selected{% endif %}" href="{{ url_for('admin.inbox',mode=mode,search=search,workflow=workflow,owner=owner,page=listing.page,contact_id=item.id) }}" {% if conversation and conversation.contact.id==item.id %}aria-current="true"{% endif %}>
           <span class="inbox-avatar" aria-hidden="true">{{ (item.name or item.phone or item.wa_id or '?')[0]|upper }}</span>
           <span class="inbox-contact-main">
             <strong>{{ item.name or item.phone or item.wa_id }}</strong>
             <small>{{ item.event_at|local_datetime }}</small>
             <span class="inbox-preview">{% if item.direction=='outbound' %}Você: {% endif %}{% if item.message_type == 'reaction' %}{% if item.reaction_removed %}Reação removida{% elif item.reaction_emoji %}Reação {{ item.reaction_emoji }}{% else %}Reação{% endif %}{% else %}{{ item.body or item.template_name or item.message_type or 'Mensagem' }}{% endif %}</span>
+            {% if item.workflow_status!='none' %}
+            <span class="inbox-workflow-line"><span class="inbox-state {{ item.workflow_status }}">{{ 'Pendente' if item.workflow_status=='open' else 'Resolvida' }}</span> <span>{{ item.owner_name or 'Sem responsável' }}</span></span>
+            {% endif %}
           </span>
-          {% if item.unread_count %}<span class="inbox-unread">{{ "{:,}".format(item.unread_count).replace(",", ".") }}</span>{% endif %}
+          {# O estado operacional é exibido junto ao responsável. #}
         </a>
         {% else %}<p class="inbox-empty">Nenhuma conversa encontrada.</p>{% endfor %}
       </div>
       <div class="inbox-pages">
-        {% if listing.page>1 %}<a href="{{ url_for('admin.inbox',mode=mode,search=search,page=listing.page-1,contact_id=conversation.contact.id if conversation else none) }}">Anterior</a>{% endif %}
+        {% if listing.page>1 %}<a href="{{ url_for('admin.inbox',mode=mode,search=search,workflow=workflow,owner=owner,page=listing.page-1,contact_id=conversation.contact.id if conversation else none) }}">Anterior</a>{% endif %}
         <span>{{ listing.page }} / {{ listing.pages }}</span>
-        {% if listing.page<listing.pages %}<a href="{{ url_for('admin.inbox',mode=mode,search=search,page=listing.page+1,contact_id=conversation.contact.id if conversation else none) }}">Próxima</a>{% endif %}
+        {% if listing.page<listing.pages %}<a href="{{ url_for('admin.inbox',mode=mode,search=search,workflow=workflow,owner=owner,page=listing.page+1,contact_id=conversation.contact.id if conversation else none) }}">Próxima</a>{% endif %}
       </div>
     </div>
   </aside>
@@ -53,27 +76,17 @@
       <div class="inbox-thread-header">
         <div>
           <h2>{{ conversation.contact.name or conversation.contact.phone or conversation.contact.wa_id }}</h2>
-          <small>{{ conversation.contact.phone or conversation.contact.wa_id }} · 
-            <a href="{{ url_for('admin.contact_detail',contact_id=conversation.contact.id) }}">Ver contato</a>
+          <small>{{ conversation.contact.phone or conversation.contact.wa_id }}
+            {% if has_permission(current_user,'contacts.view') %} · <a href="{{ url_for('admin.contact_detail',contact_id=conversation.contact.id) }}">Ver contato</a>{% endif %}
           </small>
         </div>
-        {% if conversation.watermark and has_permission(current_user,'messages.read') %}
-        <form method="post" action="{{ url_for('admin.inbox_read',contact_id=conversation.contact.id) }}">
-          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-          <input type="hidden" name="watermark" value="{{ conversation.watermark }}">
-          <input type="hidden" name="mode" value="{{ mode }}">
-          <input type="hidden" name="search" value="{{ search }}">
-          <input type="hidden" name="page" value="{{ listing.page }}">
-          {% if conversation.unread %}
-          <button class="btn btn-primary btn-sm" name="action" value="read" type="submit">Marcar conversa como lida ({{ conversation.unread }})</button>
-          {% else %}
-          <button class="btn btn-outline btn-sm" name="action" value="unread" type="submit">Marcar como não lida</button>
-          {% endif %}
-        </form>
-        {% endif %}
+        {# A resolução da conversa é a única ação de conclusão. #}
       </div>
+      {% if queue_state and queue_state.workflow_status!='none' %}
+      {% include "inbox/workflow.html" %}
+      {% endif %}
       <div class="inbox-thread">
-        {% if conversation.page<conversation.pages %}<a class="inbox-older" href="{{ url_for('admin.inbox',mode=mode,search=search,page=listing.page,contact_id=conversation.contact.id,thread_page=conversation.page+1) }}">Mensagens anteriores</a>{% endif %}
+        {% if conversation.page<conversation.pages %}<a class="inbox-older" href="{{ url_for('admin.inbox',mode=mode,search=search,workflow=workflow,owner=owner,page=listing.page,contact_id=conversation.contact.id,thread_page=conversation.page+1) }}">Mensagens anteriores</a>{% endif %}
         {% for message in conversation.messages %}
         <article class="inbox-bubble {{ 'outbound' if message.direction=='outbound' else 'inbound' }}">
           {% if message.template_name %}<strong class="inbox-message-kind">Template: {{ message.template_name }}</strong>{% endif %}
@@ -82,7 +95,7 @@
               {% if message.reaction_removed %}<span>Reação removida</span>
               {% elif message.reaction_emoji %}<span class="inbox-reaction-emoji">{{ message.reaction_emoji }}</span><span>Reagiu à mensagem</span>
               {% else %}<span>Reação (emoji indisponível)</span>{% endif %}
-              {% if message.reaction_target_id %}<a href="{{ url_for('admin.message_detail',message_id=message.reaction_target_id) }}">Ver mensagem original</a>{% endif %}
+              {% if message.reaction_target_id and has_permission(current_user,'messages.history') %}<a href="{{ url_for('admin.message_detail',message_id=message.reaction_target_id) }}">Ver mensagem original</a>{% endif %}
             </div>
           {% elif message.body %}<div class="inbox-body">{{ message.body }}</div>
           {% elif message.template_name %}<div class="inbox-body inbox-muted">Mensagem de template</div>
@@ -90,14 +103,46 @@
           <div class="inbox-message-meta">
             <time>{{ message.event_at|local_datetime }}</time>
             {% if message.direction=='outbound' %}<span>{{ status_labels.get(message.status,message.status) }}</span>
-            {% elif message.unread %}<span class="inbox-new-label">Não lida na equipe</span>{% endif %}
-            <a href="{{ url_for('admin.message_detail',message_id=message.id) }}">Detalhes</a>
+            {% endif %}
+            {% if has_permission(current_user,'messages.history') %}<a href="{{ url_for('admin.message_detail',message_id=message.id) }}">Detalhes</a>{% endif %}
           </div>
         </article>
         {% else %}<p class="inbox-empty">Nenhuma mensagem nesta conversa.</p>{% endfor %}
-        {% if conversation.page>1 %}<a class="inbox-older" href="{{ url_for('admin.inbox',mode=mode,search=search,page=listing.page,contact_id=conversation.contact.id,thread_page=conversation.page-1) }}">Mensagens mais recentes</a>{% endif %}
+        {% if conversation.page>1 %}<a class="inbox-older" href="{{ url_for('admin.inbox',mode=mode,search=search,workflow=workflow,owner=owner,page=listing.page,contact_id=conversation.contact.id,thread_page=conversation.page-1) }}">Mensagens mais recentes</a>{% endif %}
       </div>
-      <div class="inbox-thread-footer">A marcação de leitura é interna e compartilhada pela equipe. O envio de respostas será habilitado em uma próxima etapa.</div>
+      <div class="inbox-thread-footer">
+        {% if reply and reply.allowed %}
+          <form class="inbox-compose" method="post" action="{{ url_for('admin.inbox_reply',contact_id=conversation.contact.id) }}" data-reply-form>
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="reply_token" value="{{ reply.token }}">
+            <input type="hidden" name="mode" value="{{ mode }}">
+          <input type="hidden" name="workflow" value="{{ workflow }}">
+          <input type="hidden" name="owner" value="{{ owner }}">
+            <input type="hidden" name="search" value="{{ search }}">
+            <input type="hidden" name="page" value="{{ listing.page }}">
+            {% if quick_replies %}
+            <div class="inbox-quick-picker">
+              <label for="quick-reply">Resposta rápida</label>
+              <select id="quick-reply" data-quick-reply aria-label="Selecionar resposta rápida">
+                <option value="">Selecionar texto</option>
+                {% for item in quick_replies %}<option value="{{ item.id }}" data-body="{{ item.body|e }}">{{ item.title }}</option>{% endfor %}
+              </select>
+              <button type="button" class="btn btn-outline btn-sm" data-quick-insert>Inserir</button>
+            </div>
+            {% endif %}
+            <label for="reply-body">Responder pelo WhatsApp</label>
+            <textarea id="reply-body" name="body" rows="3" required maxlength="4096" placeholder="Escreva sua resposta"></textarea>
+            <div class="inbox-compose-actions">
+              <small>Janela aberta até {{ reply.expires_at|local_datetime }}.</small>
+              <button type="submit" class="btn btn-primary btn-sm">Enviar resposta</button>
+            </div>
+          </form>
+        {% elif reply %}
+          <strong>Respostas indisponíveis</strong> · {{ reply.reason }}
+        {% else %}
+          A marcação de leitura é interna e compartilhada pela equipe.
+        {% endif %}
+      </div>
       {% else %}
       <div class="inbox-placeholder"><h2>Selecione uma conversa</h2><p>Escolha um contato para visualizar as mensagens.</p></div>
       {% endif %}

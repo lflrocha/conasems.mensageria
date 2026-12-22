@@ -3,12 +3,16 @@ import os
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
+from .number_format import br_decimal, br_currency_micros
 from .views.contacts import register_contacts
 from .views.templates import register_templates
 from .views.messages import register_messages
 from .views.inbox import register_inbox
+from .views.users import register_users
 from .views.groups import register_groups
 from .views.campaigns import register_campaigns
+from .views.campaign_collections import register_campaign_collections
+from .views.reports import register_reports
 from .views.campaign_import import register_campaign_import
 from .views.campaign_recipients import register_campaign_recipients
 from .views.campaign_validation import register_campaign_validation
@@ -277,7 +281,10 @@ def init_admin(app):
     register_templates(bp)
     register_messages(bp)
     register_inbox(bp)
+    register_users(bp)
     register_campaigns(bp)
+    register_campaign_collections(bp)
+    register_reports(bp)
     register_campaign_import(bp)
     register_campaign_recipients(bp)
     register_campaign_validation(bp)
@@ -292,5 +299,9 @@ def init_admin(app):
         local_datetime,
         "local_datetime"
     )
+
+    bp.add_app_template_filter(lambda value: format(value, ",d").replace(",", "."), "br_integer")
+    bp.add_app_template_filter(br_decimal, "br_decimal")
+    bp.add_app_template_filter(br_currency_micros, "br_currency_micros")
 
     app.register_blueprint(bp)

@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}{{ label }}{% endblock %}
+{% block breadcrumb %}Administração / Campanhas / Controle{% endblock %}
+{% block content %}
+<a class="back-link" href="{{ url_for('admin.campaign_collection_detail', collection_id=collection.id) }}">← Voltar para campanha</a>
+<div class="page-heading"><h1>{{ label }}</h1><p>{{ collection.name }}</p></div>
+<section class="panel">
+    {% if action == "pause" %}
+    <p>Os conjuntos agendados ou em andamento serão pausados. Novos conjuntos e agendamentos ficarão bloqueados até a retomada.</p>
+    {% elif action == "resume" %}
+    <p>Somente conjuntos pausados pela campanha serão retomados, após validação de consentimento, template e orçamento. Conjuntos pausados individualmente permanecerão pausados.</p>
+    {% elif action == "cancel" %}
+    <div class="alert alert-warning">Operação definitiva. Cancela os destinatários ainda não processados e impede novos conjuntos. Mensagens já enviadas serão preservadas.</div>
+    {% else %}
+    <p>Encerra definitivamente a campanha, desde que todos os conjuntos estejam concluídos ou sem pendências e aptos a finalizar.</p>
+    {% endif %}
+    <p>Todos os conjuntos serão verificados. Se algum impedir a ação, nenhuma alteração será aplicada.</p>
+    <form method="post">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="form-group"><label for="reason">Justificativa</label>
+        <textarea id="reason" name="reason" required maxlength="2000" rows="4">{{ reason }}</textarea></div>
+        <label><input type="checkbox" name="confirm" value="yes" required> Confirmo a operação sobre a campanha consolidada.</label>
+        <div class="form-actions"><a class="btn btn-outline" href="{{ url_for('admin.campaign_collection_detail', collection_id=collection.id) }}">Voltar</a>
+        <button type="submit" class="btn btn-primary">{{ label }}</button></div>
+    </form>
+</section>
+{% endblock %}

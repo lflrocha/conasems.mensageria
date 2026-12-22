@@ -13,6 +13,7 @@ from flask_login import current_user
 from ...storage import get_connection
 from ...exceptions import MensageriaError
 from ...services.campaigns import CampaignService
+from ...services.campaign_collection_creation import collection_for_set
 
 from ..permissions import permission_required
 
@@ -369,6 +370,7 @@ def register_campaigns(bp):
 
             return render_template(
                 "campaigns/detail.html",
+                collection=collection_for_set(conn, campaign_id),
                 campaign=campaign,
                 statistics=statistics,
                 total=sum(statistics.values()),

@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Novo usuário' if creating else 'Editar usuário' }}{% endblock %}
+{% block breadcrumb %}Administração / Usuários{% endblock %}
+{% block content %}
+<a class="back-link" href="{{ url_for('admin.users') }}">← Voltar para usuários</a>
+<div class="page-heading"><h1>{{ 'Novo usuário' if creating else 'Editar usuário' }}</h1></div>
+<section class="panel">
+  <form method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    {% if not creating %}<input type="hidden" name="version" value="{{ item.session_version }}">{% endif %}
+    <div class="form-grid">
+      <div class="form-field"><label for="name">Nome completo</label><input class="form-control" id="name" name="name" required maxlength="160" value="{{ item.name }}"></div>
+      <div class="form-field"><label for="username">Login</label><input class="form-control" id="username" name="username" required minlength="3" maxlength="64" value="{{ item.username }}" {% if not creating %}readonly{% endif %} autocomplete="off"></div>
+      <div class="form-field"><label for="email">E-mail</label><input class="form-control" id="email" name="email" type="email" maxlength="254" value="{{ item.email or '' }}"></div>
+      <div class="form-field"><label for="role">Perfil</label><select class="form-control" id="role" name="role" required>
+      {% for role in ('admin','manager','operator','viewer') %}
+        <option value="{{ role }}" {% if item.role==role %}selected{% endif %}>{{ role_labels[role] }}</option>
+      {% endfor %}
+      </select></div>
+    </div>
+    {% if creating %}
+    <div class="form-grid">
+      <div class="form-field"><label for="password">Senha inicial</label><input class="form-control" id="password" name="password" type="password" required minlength="12" maxlength="128" autocomplete="new-password"></div>
+      <div class="form-field"><label for="confirmation">Confirme a senha</label><input class="form-control" id="confirmation" name="confirmation" type="password" required minlength="12" maxlength="128" autocomplete="new-password"></div>
+    </div>
+    <p class="muted help-text">Escolha uma senha inicial forte. O usuário poderá alterá-la em Minha senha.</p>
+    {% else %}
+    <p><label><input type="checkbox" name="active" value="1" {% if item.active %}checked{% endif %}> Usuário ativo</label></p>
+    {% endif %}
+    <p><label><input type="checkbox" name="reply_enabled" value="1" {% if item.reply_enabled %}checked{% endif %}> Autorizar respostas individuais pelo WhatsApp</label></p>
+    <p class="muted help-text">Aplicável a gestores e atendentes. Administradores já possuem autorização; perfis de consulta não podem responder.</p>
+    <div class="form-actions"><a class="btn btn-outline" href="{{ url_for('admin.users') }}">Cancelar</a><button class="btn btn-primary" type="submit">Salvar usuário</button></div>
+  </form>
+</section>
+{% endblock %}

@@ -179,8 +179,8 @@
                     <thead>
 
                         <tr>
-                            <th>ID</th>
                             <th>Campanha</th>
+                            <th>Conjuntos</th>
                             <th>Destinatários</th>
                             <th>Situação</th>
                         </tr>
@@ -204,11 +204,11 @@
 
                             <tr>
 
-                                <td>{{ campaign.id }}</td>
+                                <td><a class="table-link" href="{{ url_for('admin.campaign_collection_detail', collection_id=campaign.id) }}">{{ campaign.name }}</a></td>
 
-                                <td>{{ campaign.name }}</td>
+                                <td>{{ campaign.sets|length|br_integer }}</td>
 
-                                <td>{{ "{:,}".format(campaign.recipients).replace(",", ".") }}</td>
+                                <td>{{ campaign.total|br_integer }}</td>
 
                                 <td>
 
@@ -217,7 +217,7 @@
 
                                         {{ statuses.get(
                                             campaign.status,
-                                            campaign.status
+                                            "Situações distintas" if campaign.status == "mixed" else campaign.status
                                         ) }}
 
                                     </span>
@@ -230,7 +230,7 @@
 
                             <tr>
                                 <td colspan="4">
-                                    Nenhuma campanha cadastrada.
+                                    Nenhuma campanha consolidada cadastrada.
                                 </td>
                             </tr>
 

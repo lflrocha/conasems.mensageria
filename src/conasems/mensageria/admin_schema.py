@@ -1,4 +1,6 @@
 
+from .user_permissions_schema import DDL as REPLY_PERMISSIONS_SCHEMA
+
 ADMIN_SCHEMA = """
 
 CREATE TABLE IF NOT EXISTS admin_users (
@@ -73,5 +75,5 @@ CREATE TABLE IF NOT EXISTS admin_login_limits (
 
 );
 
-"""
+""" + REPLY_PERMISSIONS_SCHEMA
 

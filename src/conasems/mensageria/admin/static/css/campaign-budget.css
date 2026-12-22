@@ -1,0 +1,26 @@
+/* Resumo financeiro: use toda a largura do painel, mantendo responsividade. */
+.collection-budget-summary {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr));
+    gap: 14px;
+    margin: 14px 0 24px;
+}
+.collection-budget-summary .metric-card {
+    min-width: 0;
+    padding: 16px;
+    background: #f7f8fb;
+}
+.collection-budget-summary .metric-label {
+    display: block;
+    min-height: 2.8em;
+    line-height: 1.4;
+    font-size: 12px;
+}
+.collection-budget-summary .metric-value {
+    font-size: clamp(17px, 1.45vw, 25px);
+    overflow-wrap: anywhere;
+    margin: 5px 0 0;
+}
+@media (max-width: 640px) {
+    .collection-budget-summary .metric-label { min-height: 0; }
+}

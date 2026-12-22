@@ -52,7 +52,7 @@
         </span>
 
         <strong class="metric-value">
-            {{ counters.total }}
+            {{ counters.total|br_integer }}
         </strong>
 
     </article>
@@ -64,7 +64,7 @@
         </span>
 
         <strong class="metric-value positive">
-            {{ counters.authorized }}
+            {{ counters.authorized|br_integer }}
         </strong>
 
     </article>
@@ -76,7 +76,7 @@
         </span>
 
         <strong class="metric-value">
-            {{ counters.unauthorized }}
+            {{ counters.unauthorized|br_integer }}
         </strong>
 
     </article>

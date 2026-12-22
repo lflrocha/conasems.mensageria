@@ -4,6 +4,10 @@ from .admin_schema import ADMIN_SCHEMA
 from .groups_schema import GROUPS_SCHEMA
 from .analytics_schema import DDL as ANALYTICS_SCHEMA
 from .inbox_schema import DDL as INBOX_SCHEMA
+from .inbox_workflow_schema import DDL as INBOX_WORKFLOW_SCHEMA
+from .inbox_tools_schema import DDL as INBOX_TOOLS_SCHEMA
+from .services.inbox_replies import DDL as INBOX_REPLIES_SCHEMA
+from .campaign_collections_schema import DDL as COLLECTIONS_SCHEMA
 
 
 SCHEMA = """
@@ -332,6 +336,10 @@ SCHEMA += ADMIN_SCHEMA
 SCHEMA += GROUPS_SCHEMA
 SCHEMA += ANALYTICS_SCHEMA
 SCHEMA += INBOX_SCHEMA
+SCHEMA += INBOX_WORKFLOW_SCHEMA
+SCHEMA += INBOX_REPLIES_SCHEMA
+SCHEMA += INBOX_TOOLS_SCHEMA
+SCHEMA += COLLECTIONS_SCHEMA
 
 
 def initialize():

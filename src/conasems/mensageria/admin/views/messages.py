@@ -20,7 +20,7 @@ from ..pagination import (
 def register_messages(bp):
 
     @bp.get("/mensagens")
-    @permission_required("messages.view")
+    @permission_required("messages.history")
     def messages():
 
         search = request.args.get(
@@ -196,7 +196,7 @@ def register_messages(bp):
             conn.close()
 
     @bp.get("/mensagens/<int:message_id>")
-    @permission_required("messages.view")
+    @permission_required("messages.history")
     def message_detail(message_id):
 
         conn = get_connection()

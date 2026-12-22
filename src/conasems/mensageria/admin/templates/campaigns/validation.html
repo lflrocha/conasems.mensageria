@@ -296,6 +296,14 @@
 
             </dl>
 
+            {% if financial.global_budget_required %}
+                <p><strong>Saldo do orçamento global:</strong>
+                    {{ financial.global_available or "Não autorizado" }}</p>
+                {% if not financial.global_budget_ok %}
+                    <div class="alert alert-warning">Orçamento global ausente, insuficiente ou com distribuição acima do limite. Consulte a campanha consolidada.</div>
+                {% endif %}
+            {% endif %}
+
             {% if financial.within_budget %}
 
                 <div class="alert alert-success">

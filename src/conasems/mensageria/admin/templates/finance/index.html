@@ -50,19 +50,19 @@
 
     {% for label, value in [
         ("Orçamento mensal",
-         summary.budget or "Não definido"),
+         summary.limit_micros|br_currency_micros if summary.limit_micros is not none else "Não definido"),
 
         ("Valor comprometido",
-         summary.committed),
+         summary.committed_micros|br_currency_micros),
 
         ("Custo apurado (provisório)",
-         summary.apuration.apured),
+         summary.apuration.apured_micros|br_currency_micros),
 
         ("Custo confirmado",
-         summary.confirmed),
+         summary.confirmed_micros|br_currency_micros),
 
         ("Saldo disponível",
-         summary.available or "Não definido")
+         (summary.limit_micros - summary.committed_micros)|br_currency_micros if summary.limit_micros is not none else "Não definido")
     ] %}
 
         <article class="metric-card">
@@ -85,13 +85,30 @@
     <h2>Apuração automática de tarifação</h2>
     <p class="muted">Calculada a partir dos eventos de entrega e leitura da Meta e das tarifas cadastradas. Não representa faturamento confirmado nem libera orçamento. Registros sem evidência suficiente permanecem em análise.</p>
     <div class="table-responsive"><table><thead><tr><th>Classificação</th><th>Registros</th></tr></thead><tbody>
-    {% for item in summary.apuration.classifications %}<tr><td>{{ item.label }}</td><td>{{ item.quantity }}</td></tr>{% endfor %}
+    {% for item in summary.apuration.classifications %}<tr><td>{{ item.label }}</td><td>{{ item.quantity|br_integer }}</td></tr>{% endfor %}
     </tbody></table></div>
 </section>
 <section class="panel section-spacing">
-    <h2>Apuração por campanha e categoria prevista</h2>
+    <h2>Apuração por campanha e categoria</h2>
     <div class="table-responsive"><table><thead><tr><th>Campanha</th><th>Categoria</th><th>Tarifáveis</th><th>Gratuitas</th><th>Em análise</th><th>Comprometido</th><th>Apurado</th><th>Confirmado</th></tr></thead><tbody>
-    {% for item in summary.apuration.groups %}<tr><td>{{ item.campaign_name or item.campaign_id }}</td><td>{{ category_labels.get(item.category,item.category) }}</td><td>{{ item.billable }}</td><td>{{ item.free }}</td><td>{{ item.unresolved }}</td><td>{{ item.committed }}</td><td>{{ item.apured }}</td><td>{{ item.confirmed }}</td></tr>{% else %}<tr><td colspan="8" class="empty-state">Nenhum registro no período.</td></tr>{% endfor %}
+    {% for item in summary.campaign_groups %}
+    <tr>
+        <td>
+            {% if item.collection_id and has_permission(current_user, "campaigns.view") %}
+                <a class="table-link" href="{{ url_for('admin.campaign_collection_detail', collection_id=item.collection_id) }}">{{ item.campaign_name }}</a>
+            {% else %}
+                {{ item.campaign_name }}
+            {% endif %}
+            <small class="table-secondary">{{ (item.sets_count|br_integer) ~ (" conjunto" if item.sets_count == 1 else " conjuntos") if item.collection_id else "Envio avulso" }}</small>
+        </td>
+        <td>{{ category_labels.get(item.category,item.category) }}</td>
+        <td>{{ item.billable|br_integer }}</td>
+        <td>{{ item.free|br_integer }}</td>
+        <td>{{ item.unresolved|br_integer }}</td>
+        <td>{{ item.committed_micros|br_currency_micros }}</td>
+        <td>{{ item.apured_micros|br_currency_micros }}</td>
+        <td>{{ item.confirmed_micros|br_currency_micros }}</td>
+    </tr>{% else %}<tr><td colspan="8" class="empty-state">Nenhum registro no período.</td></tr>{% endfor %}
     </tbody></table></div>
     <p class="muted">Falhas sem evidência de tarifação não são consideradas gratuitas confirmadas. O período segue o mês contábil da reserva.</p>
 </section>
@@ -161,11 +178,7 @@
 
             <strong>
 
-                {{ "%.1f"|format(
-                    summary.committed_micros
-                    * 100
-                    / summary.limit_micros
-                ) }}%
+                {{ (summary.committed_micros * 100 / summary.limit_micros)|br_decimal }}%
 
             </strong>
 
@@ -208,7 +221,7 @@
 
                     {% if rate.amount is not none %}
 
-                        R$ {{ rate.amount|replace(".", ",") }}
+                        R$ {{ rate.amount|br_decimal(6) }}
 
                     {% else %}
 
@@ -328,9 +341,9 @@
 
                         </td>
 
-                        <td>{{ item.quantity }}</td>
+                        <td>{{ item.quantity|br_integer }}</td>
 
-                        <td>{{ item.formatted_amount }}</td>
+                        <td>{{ item.amount|br_currency_micros }}</td>
 
                     </tr>
 

@@ -58,7 +58,7 @@ def main():
         choices=[
             "admin",
             "manager",
-            "operator",
+            "attendant",
             "viewer"
         ],
         default="viewer"
@@ -97,7 +97,7 @@ def main():
                 username=args.username,
                 name=args.nome,
                 email=args.email,
-                role=args.perfil,
+                role="operator" if args.perfil=="attendant" else args.perfil,
                 password=read_password(),
                 operator=args.operador
             )
@@ -119,6 +119,10 @@ def main():
                 "user_id": args.user_id
             }
 
+        # A chave legada permanece no banco; o CLI exibe o novo perfil.
+        for item in result if isinstance(result,list) else [result]:
+            if item.get("role")=="operator":
+                item["role"]="attendant"
         print(json.dumps(
             result,
             indent=4,

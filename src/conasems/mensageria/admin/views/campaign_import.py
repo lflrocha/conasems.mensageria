@@ -639,7 +639,8 @@ def register_campaign_import(bp):
             "Importacao concluida: "
             f"{result['inserted']} novos destinatarios, "
             f"{result['updated']} atualizados e "
-            f"{result['new_contacts']} novos contatos.",
+            f"{result['new_contacts']} novos contatos. "
+            f"{result.get('cross_set_duplicates', 0)} já presentes em outros conjuntos.",
             "success"
         )
 

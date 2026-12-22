@@ -61,6 +61,10 @@
 
             <dt>Duplicados no CSV</dt>
             <dd>{{ report.duplicates }}</dd>
+            {% if report.get("cross_set_duplicates", 0) %}
+            <dt>Já presentes em outro conjunto da campanha</dt>
+            <dd>{{ report.cross_set_duplicates|br_integer }}</dd>
+            {% endif %}
 
             <dt>Registros inválidos</dt>
             <dd>{{ report.invalid }}</dd>
@@ -202,7 +206,7 @@
 
     </div>
 
-    {% if report.invalid or report.duplicates %}
+    {% if report.invalid or report.duplicates or report.get("cross_set_duplicates", 0) %}
 
         <div class="alert alert-warning">
 

@@ -10,6 +10,7 @@ from .recipients import RecipientService
 from .template_variables import TemplateVariables
 from .campaign_validation import CampaignValidationService
 from .approval_finance import assert_finance, schedule_date
+from .collection_gate import assert_set_open
 
 
 class CampaignControlService:
@@ -342,248 +343,12 @@ class CampaignControlService:
             conn.execute("PRAGMA foreign_keys = ON")
             conn.execute("BEGIN IMMEDIATE")
 
-            campaign = RecipientService._get_campaign(
-                conn,
-                campaign_id
-            )
-
-            current = campaign["status"]
-
-            self._assert_no_processing(
-                conn,
-                campaign_id
-            )
-
-            uncertain = self._count(
-                conn,
-                campaign_id,
-                ("uncertain",)
-            )
-
-            details = {}
-            timestamp = now()
-
-            # PAUSAR
-
-            if action == "pause":
-
-                if current not in (
-                    "scheduled",
-                    "running"
-                ):
-
-                    raise MensageriaError(
-                        "Campanha nao pode ser pausada."
-                    )
-
-                new_status = "paused"
-
-                details["queued"] = self._count(
-                    conn,
-                    campaign_id,
-                    ("queued",)
-                )
-
-            # RETOMAR
-
-            elif action == "resume":
-
-                if current != "paused":
-
-                    raise MensageriaError(
-                        "Somente campanhas pausadas "
-                        "podem ser retomadas."
-                    )
-
-                if uncertain:
-
-                    raise MensageriaError(
-                        "Existem resultados incertos "
-                        "pendentes de resolucao."
-                    )
-
-                pending = self._count(
-                    conn,
-                    campaign_id,
-                    ("pending",)
-                )
-
-                if pending:
-
-                    raise MensageriaError(
-                        "Campanha possui destinatarios "
-                        "fora da fila."
-                    )
-
-                if not campaign["scheduled_at"]:
-
-                    raise MensageriaError(
-                        "Agendamento inexistente."
-                    )
-
-                details = self._validate_resume(
-                    conn,
-                    campaign,
-                    template,
-                    allow_skip
-                )
-
-                if require_finance:
-                    details["financial"] = assert_finance(conn, campaign, template,
-                        schedule_date(campaign["scheduled_at"]), "queued")
-
-                new_status = (
-                    "running"
-                    if campaign["started_at"]
-                    else "scheduled"
-                )
-
-            # CANCELAR
-
-            elif action == "cancel":
-
-                if current not in (
-                    "draft",
-                    "ready",
-                    "scheduled",
-                    "running",
-                    "paused"
-                ):
-
-                    raise MensageriaError(
-                        "Campanha nao pode ser cancelada."
-                    )
-
-                if uncertain:
-
-                    raise MensageriaError(
-                        "Resolva os resultados incertos "
-                        "antes de cancelar."
-                    )
-
-                inconsistent = conn.execute("""
-                    SELECT id
-                    FROM campaign_recipients
-                    WHERE campaign_id = ?
-                      AND status IN ('pending', 'queued')
-                      AND (
-                          attempts != 0
-                          OR message_id IS NOT NULL
-                      )
-                    LIMIT 1
-
-                """, (campaign_id,)).fetchone()
-
-                if inconsistent:
-
-                    raise MensageriaError(
-                        "Destinatario com estado inconsistente."
-                    )
-
-                cursor = conn.execute("""
-                    UPDATE campaign_recipients
-                    SET
-                        status = 'cancelled',
-                        next_attempt_at = NULL,
-                        updated_at = ?
-                    WHERE campaign_id = ?
-                      AND status IN (
-                          'pending',
-                          'queued'
-                      )
-                      AND attempts = 0
-                      AND message_id IS NULL
-
-                """, (
-                    timestamp,
-                    campaign_id
-                ))
-
-                details["cancelled_recipients"] = (
-                    cursor.rowcount
-                )
-
-                new_status = "cancelled"
-
-            # FINALIZAR
-
-            else:
-
-                if current not in (
-                    "paused",
-                    "running",
-                    "scheduled"
-                ):
-
-                    raise MensageriaError(
-                        "Campanha nao pode ser finalizada."
-                    )
-
-                remaining = self._count(
-                    conn,
-                    campaign_id,
-                    (
-                        "pending",
-                        "queued",
-                        "processing",
-                        "uncertain"
-                    )
-                )
-
-                if remaining:
-
-                    raise MensageriaError(
-                        f"Existem {remaining} destinatarios "
-                        "pendentes de processamento "
-                        "ou resolucao."
-                    )
-
-                new_status = "completed"
-
-            finished_at = (
-                timestamp
-                if new_status in (
-                    "completed",
-                    "cancelled"
-                )
-                else None
-            )
-
-            conn.execute("""
-                UPDATE campaigns
-                SET
-                    status = ?,
-                    finished_at = ?,
-                    updated_at = ?
-                WHERE id = ?
-
-            """, (
-                new_status,
-                finished_at,
-                timestamp,
-                campaign_id
-            ))
-
-            self._audit(
-                conn,
-                campaign,
-                action,
-                new_status,
-                operator,
-                reason,
-                details
-            )
-
+            if action == "resume":
+                assert_set_open(conn, campaign_id)
+            result = self._transition(conn, campaign_id, action, operator, reason,
+                                      template, allow_skip, require_finance)
             conn.commit()
-
-            return {
-                "campaign_id": campaign_id,
-                "action": action,
-                "previous_status": current,
-                "status": new_status,
-                "operator": operator,
-                "details": details
-            }
+            return result
 
         except Exception:
 
@@ -593,6 +358,250 @@ class CampaignControlService:
         finally:
 
             conn.close()
+
+    def _transition(self, conn, campaign_id, action, operator, reason,
+                    template, allow_skip, require_finance=False):
+        """Transição dentro de uma transação e lock administrados pelo chamador."""
+        campaign = RecipientService._get_campaign(
+            conn,
+            campaign_id
+        )
+
+        current = campaign["status"]
+
+        self._assert_no_processing(
+            conn,
+            campaign_id
+        )
+
+        uncertain = self._count(
+            conn,
+            campaign_id,
+            ("uncertain",)
+        )
+
+        details = {}
+        timestamp = now()
+
+        # PAUSAR
+
+        if action == "pause":
+
+            if current not in (
+                "scheduled",
+                "running"
+            ):
+
+                raise MensageriaError(
+                    "Campanha nao pode ser pausada."
+                )
+
+            new_status = "paused"
+
+            details["queued"] = self._count(
+                conn,
+                campaign_id,
+                ("queued",)
+            )
+
+        # RETOMAR
+
+        elif action == "resume":
+
+            if current != "paused":
+
+                raise MensageriaError(
+                    "Somente campanhas pausadas "
+                    "podem ser retomadas."
+                )
+
+            if uncertain:
+
+                raise MensageriaError(
+                    "Existem resultados incertos "
+                    "pendentes de resolucao."
+                )
+
+            pending = self._count(
+                conn,
+                campaign_id,
+                ("pending",)
+            )
+
+            if pending:
+
+                raise MensageriaError(
+                    "Campanha possui destinatarios "
+                    "fora da fila."
+                )
+
+            if not campaign["scheduled_at"]:
+
+                raise MensageriaError(
+                    "Agendamento inexistente."
+                )
+
+            details = self._validate_resume(
+                conn,
+                campaign,
+                template,
+                allow_skip
+            )
+
+            if require_finance:
+                details["financial"] = assert_finance(conn, campaign, template,
+                    schedule_date(campaign["scheduled_at"]), "queued")
+
+            new_status = (
+                "running"
+                if campaign["started_at"]
+                else "scheduled"
+            )
+
+        # CANCELAR
+
+        elif action == "cancel":
+
+            if current not in (
+                "draft",
+                "ready",
+                "scheduled",
+                "running",
+                "paused"
+            ):
+
+                raise MensageriaError(
+                    "Campanha nao pode ser cancelada."
+                )
+
+            if uncertain:
+
+                raise MensageriaError(
+                    "Resolva os resultados incertos "
+                    "antes de cancelar."
+                )
+
+            inconsistent = conn.execute("""
+                SELECT id
+                FROM campaign_recipients
+                WHERE campaign_id = ?
+                  AND status IN ('pending', 'queued')
+                  AND (
+                      attempts != 0
+                      OR message_id IS NOT NULL
+                  )
+                LIMIT 1
+
+            """, (campaign_id,)).fetchone()
+
+            if inconsistent:
+
+                raise MensageriaError(
+                    "Destinatario com estado inconsistente."
+                )
+
+            cursor = conn.execute("""
+                UPDATE campaign_recipients
+                SET
+                    status = 'cancelled',
+                    next_attempt_at = NULL,
+                    updated_at = ?
+                WHERE campaign_id = ?
+                  AND status IN (
+                      'pending',
+                      'queued'
+                  )
+                  AND attempts = 0
+                  AND message_id IS NULL
+
+            """, (
+                timestamp,
+                campaign_id
+            ))
+
+            details["cancelled_recipients"] = (
+                cursor.rowcount
+            )
+
+            new_status = "cancelled"
+
+        # FINALIZAR
+
+        else:
+
+            if current not in (
+                "paused",
+                "running",
+                "scheduled"
+            ):
+
+                raise MensageriaError(
+                    "Campanha nao pode ser finalizada."
+                )
+
+            remaining = self._count(
+                conn,
+                campaign_id,
+                (
+                    "pending",
+                    "queued",
+                    "processing",
+                    "uncertain"
+                )
+            )
+
+            if remaining:
+
+                raise MensageriaError(
+                    f"Existem {remaining} destinatarios "
+                    "pendentes de processamento "
+                    "ou resolucao."
+                )
+
+            new_status = "completed"
+
+        finished_at = (
+            timestamp
+            if new_status in (
+                "completed",
+                "cancelled"
+            )
+            else None
+        )
+
+        conn.execute("""
+            UPDATE campaigns
+            SET
+                status = ?,
+                finished_at = ?,
+                updated_at = ?
+            WHERE id = ?
+
+        """, (
+            new_status,
+            finished_at,
+            timestamp,
+            campaign_id
+        ))
+
+        self._audit(
+            conn,
+            campaign,
+            action,
+            new_status,
+            operator,
+            reason,
+            details
+        )
+
+        return {
+            "campaign_id": campaign_id,
+            "action": action,
+            "previous_status": current,
+            "status": new_status,
+            "operator": operator,
+            "details": details
+        }
 
     def history(self, campaign_id=None, limit=100):
 

@@ -5,6 +5,7 @@ from ..exceptions import MensageriaError
 
 from .identity import now
 from .finance import FinanceService
+from .collection_finance import assert_global_balance
 from .contacts import ContactService
 from .money import format_money
 
@@ -141,6 +142,11 @@ class FinancialReservationService:
             raise FinancialBlockError(
                 "Orcamento da campanha insuficiente."
             )
+
+        try:
+            assert_global_balance(conn,campaign_id,amount)
+        except MensageriaError as exc:
+            raise FinancialBlockError(str(exc)) from exc
 
         timestamp = now()
 
@@ -366,6 +372,11 @@ class FinancialReservationService:
         if rate["id"] != row["rate_id"]:
 
             return False, "financial_rate_changed"
+
+        try:
+            assert_global_balance(conn,row["campaign_id"],0)
+        except MensageriaError:
+            return False, "global_budget_block"
 
         return True, None
 

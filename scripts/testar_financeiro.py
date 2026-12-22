@@ -1,7 +1,4 @@
-
-import os
-import sqlite3
-import tempfile
+from fixture_financeiro import financial_test_db
 
 from decimal import Decimal
 
@@ -69,109 +66,7 @@ def main():
         lambda: to_micros("NaN")
     )
 
-    with tempfile.TemporaryDirectory() as directory:
-
-        test_db = os.path.join(
-            directory,
-            "test.db"
-        )
-
-        source = get_connection()
-        target = sqlite3.connect(test_db)
-
-        try:
-
-            source.backup(target)
-
-        finally:
-
-            source.close()
-            target.close()
-
-        os.environ["MENSAGERIA_DB_PATH"] = test_db
-
-        os.environ[
-            "MENSAGERIA_DISPATCHER_ENABLED"
-        ] = "false"
-
-        conn = get_connection()
-
-        try:
-
-            actual_db = conn.execute(
-                "PRAGMA database_list"
-            ).fetchone()[2]
-
-            if (
-                os.path.realpath(actual_db)
-                != os.path.realpath(test_db)
-            ):
-
-                raise RuntimeError(
-                    "Banco temporario nao selecionado."
-                )
-
-            conn.execute(
-                "DELETE FROM financial_ledger"
-            )
-
-            conn.execute(
-                "DELETE FROM financial_campaign_budgets"
-            )
-
-            conn.execute(
-                "DELETE FROM financial_monthly_budgets"
-            )
-
-            conn.execute(
-                "DELETE FROM financial_rates"
-            )
-
-            conn.execute(
-                "DELETE FROM financial_audit"
-            )
-
-            # Simula uma campanha ainda nao iniciada.
-
-            conn.execute("""
-                UPDATE campaigns
-                SET status = 'draft',
-                    started_at = NULL,
-                    finished_at = NULL
-                WHERE id = 1
-            """)
-
-            conn.execute("""
-                UPDATE campaign_recipients
-                SET status = 'pending',
-                    attempts = 0,
-                    message_id = NULL
-                WHERE id = 1
-                  AND campaign_id = 1
-            """)
-
-            conn.execute("""
-                UPDATE contacts
-                SET opt_in = 1
-                WHERE id = (
-                    SELECT contact_id
-                    FROM campaign_recipients
-                    WHERE id = 1
-                )
-            """)
-
-            conn.execute("""
-                UPDATE templates
-                SET category = 'UTILITY'
-                WHERE name = 'nova_aula_disponivel'
-                  AND language = 'pt_BR'
-            """)
-
-            conn.commit()
-
-        finally:
-
-            conn.close()
+    with financial_test_db():
 
         service = FinanceService()
 
@@ -339,4 +234,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-

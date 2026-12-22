@@ -11,6 +11,7 @@ from .recipients import RecipientService
 from .template_variables import TemplateVariables
 from .campaign_validation import CampaignValidationService
 from .approval_finance import assert_finance, audit_transition, schedule_date
+from .collection_gate import assert_set_open
 
 
 class QueueService:
@@ -86,6 +87,8 @@ class QueueService:
                 conn,
                 campaign_id
             )
+
+            assert_set_open(conn, campaign_id)
 
             if campaign["status"] != "ready":
 

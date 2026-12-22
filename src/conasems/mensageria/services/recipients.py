@@ -21,6 +21,7 @@ from .identity import (
 from .template_variables import TemplateVariables
 from .admin_users import AdminUserService
 from .groups import GroupService
+from .campaign_collection_creation import collection_for_set, cross_set_duplicate
 
 
 class RecipientService:
@@ -202,6 +203,7 @@ class RecipientService:
             "group_id": None,
             "group_added": 0,
             "duplicates": 0,
+            "cross_set_duplicates": 0,
             "invalid": 0,
             "eligible": 0,
             "without_consent": 0,
@@ -226,6 +228,13 @@ class RecipientService:
                 campaign_id,
                 draft_only=True
             )
+
+            collection = collection_for_set(conn, campaign_id)
+            collection_id = collection["id"] if collection else None
+            if collection and (campaign["template_name"], campaign["language"]) != (
+                collection["template_name"], collection["language"]
+            ):
+                raise MensageriaError("Template divergente da campanha consolidada.")
 
             template = self._get_template(
                 conn,
@@ -380,6 +389,13 @@ class RecipientService:
                             phone,
                             name
                         )
+
+                        if cross_set_duplicate(conn, collection_id, campaign_id,
+                                               saved["contact"]["id"]):
+                            conn.execute("ROLLBACK TO import_contact")
+                            conn.execute("RELEASE import_contact")
+                            result["cross_set_duplicates"] += 1
+                            continue
 
                     except (
                         InvalidPhoneError,
@@ -648,6 +664,9 @@ class RecipientService:
                 "invalid_phone",
                 "group_added"
             )
+
+            if collection_id is not None:
+                comparison_fields += ("cross_set_duplicates",)
 
             if expected_report is not None:
 

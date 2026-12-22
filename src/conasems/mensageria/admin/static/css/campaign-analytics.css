@@ -1,0 +1,145 @@
+/* Escopo exclusivo da página de Analytics da campanha. */
+.campaign-analytics-metrics {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
+}
+.campaign-analytics-metrics .metric-card {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+.campaign-analytics-metrics .metric-label {
+    display: block;
+    line-height: 1.4;
+    margin-bottom: 8px;
+}
+.campaign-analytics-metrics .metric-value {
+    margin-top: auto;
+    overflow-wrap: anywhere;
+}
+
+.campaign-analytics-panels {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+    align-items: stretch;
+}
+.campaign-analytics-panels > .panel {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+.campaign-analytics-panels h2 {
+    margin-bottom: 15px;
+}
+.campaign-analytics-stat-list {
+    margin: 0 0 16px;
+    display: grid;
+    gap: 0;
+}
+.campaign-analytics-stat-list > div {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 14px;
+    padding: 11px 0;
+    border-bottom: 1px solid var(--border, #e1e4eb);
+}
+.campaign-analytics-stat-list dt {
+    color: var(--muted, #667085);
+    font-size: 13px;
+    line-height: 1.45;
+}
+.campaign-analytics-stat-list dd {
+    margin: 0;
+    text-align: right;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+.campaign-analytics-stat-list > div:last-child {
+    border-bottom: 0;
+}
+.campaign-analytics-panels .help-text {
+    margin-top: auto;
+    margin-bottom: 0;
+    line-height: 1.55;
+}
+.campaign-analytics-participation .campaign-analytics-stat-list > div {
+    padding: 15px 0;
+}
+
+/* A coluna de identificação é mais larga; todos os indicadores têm
+   exatamente a mesma largura. Em telas menores, a tabela rola sem
+   deformar as colunas. */
+.campaign-analytics-results {
+    width: 100%;
+    min-width: 1000px;
+    table-layout: fixed;
+}
+.campaign-analytics-results col.campaign-analytics-set-col {
+    width: 23%;
+}
+.campaign-analytics-results col.campaign-analytics-number-col {
+    width: 11%;
+}
+.campaign-analytics-results th,
+.campaign-analytics-results td {
+    vertical-align: middle;
+    text-align: center;
+    padding-left: 9px;
+    padding-right: 9px;
+}
+.campaign-analytics-results th:first-child,
+.campaign-analytics-results td:first-child {
+    text-align: left;
+    padding-left: 14px;
+    overflow-wrap: anywhere;
+}
+.campaign-analytics-results th {
+    line-height: 1.4;
+}
+.campaign-analytics-results td:not(:first-child) {
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+.campaign-analytics-results th[title] {
+    cursor: help;
+}
+.campaign-analytics-results th[title] span {
+    text-decoration: underline dotted;
+    text-underline-offset: 3px;
+}
+.campaign-analytics-glossary {
+    margin-top: 14px;
+}
+.campaign-analytics-glossary summary {
+    cursor: pointer;
+    color: var(--brand-blue, #2d2e72);
+    font-weight: 600;
+    font-size: 13px;
+    padding: 5px 0;
+}
+.campaign-analytics-glossary dl {
+    margin: 12px 0;
+    display: grid;
+    gap: 10px;
+}
+.campaign-analytics-glossary dt {
+    font-weight: 600;
+}
+.campaign-analytics-glossary dd {
+    margin: 3px 0 0;
+    color: var(--muted, #667085);
+    line-height: 1.45;
+}
+@media (max-width: 1100px) {
+    .campaign-analytics-panels {
+        grid-template-columns: 1fr;
+    }
+}
+@media (min-width: 1101px) {
+    .campaign-analytics-participation .campaign-analytics-stat-list {
+        flex: 1;
+        grid-template-rows: repeat(3, minmax(0, 1fr));
+    }
+}
