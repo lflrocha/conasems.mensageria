@@ -31,6 +31,7 @@ REPORT_LABELS = {
     "ineligible": "Destinatarios inelegiveis",
     "invalid": "Registros invalidos",
     "invalid_parameters": "Parametros invalidos",
+    "retry_source_invalid": "Origem do reprocessamento não elegível",
     "without_consent": "Sem consentimento",
     "blocked_error": "Bloqueado por erro",
     "blocked_manual": "Bloqueado manualmente",

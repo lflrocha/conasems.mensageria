@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}Reprocessar falhas{% endblock %}
+{% block breadcrumb %}Administração / Campanhas / Reprocessar falhas{% endblock %}
+{% block content %}
+<a class="back-link" href="{{ url_for('admin.campaign_collection_detail',collection_id=p.parent.id) }}">← Voltar para campanha</a>
+<div class="page-heading"><h1>Reprocessar falhas</h1><p>{{ p.parent.name }}</p></div>
+<section class="panel section-spacing">
+    <form method="get" class="filter-bar">
+        <div class="filter-field grow"><label for="source_set">Conjunto de origem</label>
+        <select class="form-control" id="source_set" name="source_set"><option value="">Todos os conjuntos</option>{% for s in p.sets %}
+        <option value="{{ s.id }}" {% if source_set==s.id %}selected{% endif %}>{{ s.label }}</option>{% endfor %}</select></div>
+        <div class="filter-field grow"><label for="code">Código de erro</label>
+        <select class="form-control" id="code" name="code"><option value="">Todos</option>
+        {% for c,label in codes.items() %}<option value="{{ c }}" {% if code==c %}selected{% endif %}>{{ c }} · {{ label }}</option>{% endfor %}
+        </select></div><button class="btn btn-primary" type="submit">Consultar</button>
+    </form>
+</section>
+<div class="metrics-grid"><article class="metric-card"><span class="metric-label">Elegíveis para reprocessamento</span><strong class="metric-value">{{ p.total|br_integer }}</strong></article>
+<article class="metric-card"><span class="metric-label">Não elegíveis</span><strong class="metric-value">{{ p.excluded.values()|sum|br_integer }}</strong></article></div>
+<section class="panel section-spacing">
+<h2>Resultado da análise</h2>
+<p>Somente falhas temporárias confirmadas, após 30 minutos e sem entrega registrada. Cada mensagem original pode ser reprocessada uma vez. Erro 131026 e resultados incertos não são reenviados.</p>
+<dl class="detail-list">
+{% for c,n in p.codes.items() %}<dt>{{ c }} · {{ codes[c] }}</dt><dd>{{ n|br_integer }}</dd>{% endfor %}
+{% for key,n in p.excluded.items() %}<dt>{{ exclusions.get(key,key) }}</dt><dd>{{ n|br_integer }}</dd>{% endfor %}
+</dl>
+{% if p.total==0 %}<div class="alert alert-info">Nenhuma falha elegível para reprocessamento.</div>
+{% elif p.total>max_rows %}<div class="alert alert-warning">Filtre por código ou conjunto para selecionar até {{ max_rows|br_integer }} registros.</div>
+{% else %}
+<form method="post">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+<input type="hidden" name="code" value="{{ code }}">
+<input type="hidden" name="source_set" value="{{ source_set or '' }}">
+<input type="hidden" name="token" value="{{ p.token }}">
+<div class="form-group"><label for="label">Nome do conjunto</label><input class="form-control" name="label" id="label" maxlength="100" required></div>
+<div class="form-group"><label for="reason">Justificativa</label><textarea class="form-control" name="reason" id="reason" maxlength="1000" required></textarea></div>
+<div class="alert alert-info">A operação cria somente um rascunho. É necessário validar, autorizar orçamento e agendar pelos controles normais.</div>
+<label><input type="checkbox" name="confirm" value="yes" required> Confirmo que a causa temporária da falha foi resolvida e desejo criar o conjunto.</label>
+<div class="form-actions"><button class="btn btn-primary" type="submit">Criar conjunto de reprocessamento</button></div>
+</form>{% endif %}
+</section>
+{% endblock %}

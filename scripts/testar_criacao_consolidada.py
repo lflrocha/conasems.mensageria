@@ -24,6 +24,7 @@ class Tests(unittest.TestCase):
             attempts INTEGER DEFAULT 0,message_id INTEGER,created_at TEXT,updated_at TEXT,
             UNIQUE(campaign_id,contact_id));
         CREATE TABLE contacts(id INTEGER PRIMARY KEY,name TEXT);
+        CREATE TABLE contact_delivery_health(contact_id INTEGER PRIMARY KEY,block_kind TEXT);
         CREATE TABLE admin_users(id INTEGER PRIMARY KEY,username TEXT);
         INSERT INTO admin_users VALUES(1,'teste');
         CREATE TABLE admin_audit(user_id INTEGER REFERENCES admin_users(id),username TEXT,

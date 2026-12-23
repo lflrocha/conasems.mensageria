@@ -138,7 +138,7 @@ def build_pdf(data, logo_path=None):
         p(data["name"],"title"),
         p(f"{status}  |  {number(len(data['sets']))} conjuntos  |  {period}"),
         p("Retrato dos dados disponíveis no momento da emissão. Os indicadores de entrega, leitura, participação e cobrança ainda podem mudar. Recomenda-se reavaliar após alguns dias.","muted"),
-        cards([("Destinatários",number(m["total"])),("Disparos tentados",number(m["attempted"])),("Entregues (inclui lidas)",number(m["delivered"])),
+        cards([("Registros de destinatários",number(m["total"])),("Disparos tentados",number(m["attempted"])),("Entregues (inclui lidas)",number(m["delivered"])),
                ("Lidas",number(m["read"])),("Mensagens recebidas",number(data["inbound"])),("Contatos que retornaram",number(data["respondents"]))]),
         p("Entrega e leitura","h2"),
         table(["Indicador","Resultado","Indicador","Resultado"],[

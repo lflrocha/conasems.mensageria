@@ -12,6 +12,7 @@ from .template_variables import TemplateVariables
 from .campaign_validation import CampaignValidationService
 from .approval_finance import assert_finance, audit_transition, schedule_date
 from .collection_gate import assert_set_open
+from .retry_gate import retry_allowed, REASON
 
 
 class QueueService:
@@ -203,6 +204,9 @@ class QueueService:
                         recipient
                     )
                 )
+
+                if eligible and not retry_allowed(conn,recipient_id,fingerprint):
+                    eligible,reason=False,REASON
 
                 if not eligible:
 

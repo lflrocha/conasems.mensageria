@@ -161,7 +161,19 @@
 
             <h2>Preparação da campanha</h2>
 
-            {% if has_permission(
+            {% if retry_set %}
+                <div class="alert alert-info">Reprocessamento de falhas: parâmetros originais preservados. Valide o conjunto e autorize o orçamento antes de agendar.</div>
+                {% if retry_review and retry_review.count and has_permission(current_user,"campaigns.edit") and has_permission(current_user,"campaigns.approve") %}
+                <form method="post" action="{{ url_for('admin.campaign_retry_remove_invalid',campaign_id=campaign.id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="token" value="{{ retry_review.token }}">
+                    <p>{{ retry_review.count|br_integer }} registros não são mais elegíveis para reprocessamento.</p>
+                    <label><input type="checkbox" name="confirm" value="yes" required> Retirar apenas os registros nunca tentados deste rascunho.</label>
+                    <div class="form-actions"><button class="btn btn-outline" type="submit">Retirar inelegíveis</button></div>
+                </form>
+                {% endif %}
+            {% endif %}
+            {% if not retry_set and has_permission(
                 current_user,
                 "campaigns.import"
             ) %}

@@ -352,6 +352,10 @@ class AdminRecipientService:
                 draft_only=True
             )
 
+            from .retry_gate import is_retry_set
+            if is_retry_set(conn,campaign_id):
+                raise MensageriaError("Parâmetros de reprocessamento são preservados da tentativa original.")
+
             recipient = self._get(
                 conn,
                 campaign_id,

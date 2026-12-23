@@ -1,3 +1,5 @@
+from ...services.retry_gate import is_retry_set
+from ...services.campaign_retries import draft_review
 
 from flask import (
     request,
@@ -370,6 +372,8 @@ def register_campaigns(bp):
 
             return render_template(
                 "campaigns/detail.html",
+                retry_set=is_retry_set(conn,campaign_id),
+                retry_review=draft_review(conn,campaign_id),
                 collection=collection_for_set(conn, campaign_id),
                 campaign=campaign,
                 statistics=statistics,

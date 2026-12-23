@@ -4,6 +4,7 @@ from contextvars import ContextVar
 from contextlib import contextmanager
 from ..exceptions import MensageriaError
 from .contact_delivery import assert_campaign_allowed
+from .retry_gate import assert_retry_allowed
 from datetime import datetime, timezone
 from ..storage import get_connection
 from .messaging_limits import MessagingLimitsService
@@ -207,6 +208,7 @@ def authorize_http_send(endpoint, payload):
         if row is None or row['status'] != 'processing' or row['campaign_status'] != 'running':
             raise QuotaBlockError('Campanha ou destinatario fora do estado autorizado.')
         assert_campaign_allowed(conn,row['contact_id'])
+        assert_retry_allowed(conn,state['recipient_id'])
         cur=conn.execute('UPDATE messaging_quota_events SET occurred_at=MAX(occurred_at,?),source=? WHERE business_id=? AND source_key=? AND source=?',
                      (math.ceil(service.limits.clock().timestamp()),'campaign_http_attempt',service.business,key,'campaign_reservation'))
         if cur.rowcount != 1:

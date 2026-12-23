@@ -3,6 +3,7 @@ from datetime import datetime, timezone
 from decimal import Decimal
 from ..campaign_collections_schema import create_schema
 from .collection_gate import collection_state
+from .retry_gate import is_retry_set
 
 HISTORY = (
     ("insulinoterapia-2026-12-17-nao-iniciaram",
@@ -144,6 +145,7 @@ def summarize(conn, collection_id=None, *, finance=False):
         by_id = {m["id"]: m for m in members}
         for member in members:
             member["counts"] = {}
+            member["retry_set"] = is_retry_set(conn,member["id"])
         for row in conn.execute("""
             SELECT r.campaign_id,r.status,COUNT(*) AS n
             FROM campaign_collection_sets s JOIN campaign_recipients r
@@ -158,6 +160,7 @@ def summarize(conn, collection_id=None, *, finance=False):
             member["read"] = counters.get("read",0)
             member["failed"] = counters.get("failed",0)
         parent["sets"] = members
+        parent["retry_sets"] = sum(m["retry_set"] for m in members)
         parent["control_state"] = collection_state(conn,pid)
         parent["status"] = (consolidated_status([m["status"] for m in members])
                             if parent["control_state"] == "open" else parent["control_state"])

@@ -7,6 +7,7 @@ from ..exceptions import MensageriaError
 
 from .identity import now
 from .contact_delivery import DeliveryBlocked
+from .retry_gate import retry_allowed, RetryBlocked, REASON
 from .sender import Sender
 from .recipients import RecipientService
 from .template_variables import TemplateVariables
@@ -204,6 +205,9 @@ class DispatchService:
                     recipient
                 )
             )
+
+            if eligible and not retry_allowed(conn,recipient_id,fingerprint):
+                eligible,reason=False,REASON
 
             timestamp = now()
 
@@ -430,6 +434,8 @@ class DispatchService:
             if not eligible:
 
                 return False, reason
+            if not retry_allowed(conn,recipient["recipient_id"]):
+                return False, REASON
 
             return (
                 FinancialReservationService
@@ -691,7 +697,7 @@ class DispatchService:
                     language=recipient["language"]
                 )
 
-        except DeliveryBlocked as exc:
+        except (DeliveryBlocked,RetryBlocked) as exc:
             # Rejeitado antes de iniciar a requisição HTTP.
             result = self.finish(recipient_id=recipient_id, status="skipped",
                                  error_code=exc.reason, error_message=str(exc))

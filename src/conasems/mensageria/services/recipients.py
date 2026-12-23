@@ -11,6 +11,7 @@ from ..exceptions import (
 
 from .contacts import ContactService
 from .contact_delivery import block_kind
+from .retry_gate import is_retry_set
 from .conflicts import ConflictService
 
 from .identity import (
@@ -236,6 +237,8 @@ class RecipientService:
                 draft_only=True
             )
 
+            if is_retry_set(conn,campaign_id):
+                raise MensageriaError("Conjunto de reprocessamento não permite importação de novos destinatários.")
             collection = collection_for_set(conn, campaign_id)
             collection_id = collection["id"] if collection else None
             if collection and (campaign["template_name"], campaign["language"]) != (

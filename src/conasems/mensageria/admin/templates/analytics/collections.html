@@ -7,7 +7,7 @@
     <p>Desempenho consolidado de todas as campanhas.</p>
 </div>
 <div class="metrics-grid">
-    {% for label,key in [("Destinatários","total"),("Disparos tentados","attempted"),("Entregues","delivered"),("Lidas","read"),("Falhas","failed")] %}
+    {% for label,key in [("Registros de destinatários","total"),("Disparos tentados","attempted"),("Entregues","delivered"),("Lidas","read"),("Falhas","failed")] %}
     <article class="metric-card">
         <span class="metric-label">{{ label }}</span>
         <strong class="metric-value">{{ data.totals[key]|br_integer }}</strong>
@@ -19,7 +19,7 @@
     <div class="table-responsive">
         <table>
             <thead>
-                <tr><th>Campanha</th><th>Destinatários</th><th>Tentados</th><th>Entregues</th><th>Lidas</th><th>Taxa de leitura</th><th>Falhas</th><th>Situação</th><th></th></tr>
+                <tr><th>Campanha</th><th>Registros de destinatários</th><th>Tentados</th><th>Entregues</th><th>Lidas</th><th>Taxa de leitura</th><th>Falhas</th><th>Situação</th><th></th></tr>
             </thead>
             <tbody>
                 {% for c in data.collections %}

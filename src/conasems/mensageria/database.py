@@ -10,6 +10,7 @@ from .services.inbox_replies import DDL as INBOX_REPLIES_SCHEMA
 from .campaign_collections_schema import DDL as COLLECTIONS_SCHEMA
 from .contact_delivery_schema import DDL as CONTACT_DELIVERY_SCHEMA
 from .contact_corrections_schema import DDL as CONTACT_CORRECTIONS_SCHEMA
+from .retry_schema import DDL as RETRY_SCHEMA
 
 
 SCHEMA = """
@@ -344,6 +345,7 @@ SCHEMA += INBOX_TOOLS_SCHEMA
 SCHEMA += COLLECTIONS_SCHEMA
 SCHEMA += CONTACT_DELIVERY_SCHEMA
 SCHEMA += CONTACT_CORRECTIONS_SCHEMA
+SCHEMA += RETRY_SCHEMA
 
 
 def initialize():

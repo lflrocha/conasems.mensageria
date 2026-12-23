@@ -3,6 +3,7 @@ from io import BytesIO
 from flask_login import current_user
 from ...storage import get_connection
 from ...services.campaign_collections import summarize
+from ...services import campaign_retries
 from ...services.collection_analytics import report as collection_report, overview_report
 from ...services.campaign_pdf import build_pdf, report_ready
 from ...services.campaign_timing import attach_timing
@@ -218,3 +219,46 @@ def register_campaign_collections(bp):
                 conn.close()
         return render_template("campaign_collections/form.html", collection=data[0],
                                values=values, templates=[])
+
+    @bp.route("/campanhas-consolidadas/<int:collection_id>/reprocessar", methods=["GET","POST"])
+    @permission_required("campaigns.create")
+    def campaign_collection_retry(collection_id):
+        if not has_permission(current_user,"campaigns.approve"):
+            abort(403)
+        fields=request.form if request.method=="POST" else request.args
+        code=fields.get("code","")
+        raw=fields.get("source_set","")
+        source_set=None
+        try:
+            if raw:
+                source_set=int(raw)
+            if request.method=="POST":
+                if fields.get("confirm")!="yes":
+                    raise MensageriaError("Confirme a criação do rascunho.")
+                cid=campaign_retries.create(collection_id,code,source_set,fields.get("label"),
+                    fields.get("reason"),fields.get("token"),
+                    {"id":current_user.id,"username":current_user.username})
+                flash("Conjunto de reprocessamento criado. Nenhuma mensagem enviada.", "success")
+                return redirect(url_for("admin.campaign_detail",campaign_id=cid))
+            result=campaign_retries.preview(collection_id,code,source_set)
+        except (MensageriaError,ValueError) as exc:
+            flash(str(exc),"danger")
+            return redirect(url_for("admin.campaign_collection_detail",collection_id=collection_id))
+        return render_template("campaign_collections/retry.html",p=result,code=code,
+            source_set=source_set,codes=campaign_retries.CODES,exclusions=campaign_retries.EXCLUSIONS,
+            max_rows=campaign_retries.MAX_ROWS)
+
+    @bp.post("/campanhas/<int:campaign_id>/reprocessamento/retirar-inelegiveis")
+    @permission_required("campaigns.edit")
+    def campaign_retry_remove_invalid(campaign_id):
+        if not has_permission(current_user,"campaigns.approve"):
+            abort(403)
+        try:
+            if request.form.get("confirm")!="yes":
+                raise MensageriaError("Confirme a remoção dos registros inelegíveis.")
+            count=campaign_retries.remove_invalid(campaign_id,request.form.get("token"),
+                {"id":current_user.id,"username":current_user.username})
+            flash(f"Registros inelegíveis retirados do rascunho: {count}. Histórico original preservado.","success")
+        except MensageriaError as exc:
+            flash(str(exc),"danger")
+        return redirect(url_for("admin.campaign_detail",campaign_id=campaign_id))

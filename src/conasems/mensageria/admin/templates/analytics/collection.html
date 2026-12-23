@@ -20,7 +20,7 @@
 </div>
 <p class="muted">Atualizado em {{ data.snapshot_at|local_datetime }}. Os números ainda podem mudar conforme novos eventos de entrega, leitura e cobrança forem recebidos.</p>
 <div class="metrics-grid campaign-analytics-metrics">
-{% for label,value in [("Destinatários",data.metrics.total),("Disparos tentados",data.metrics.attempted),("Entregues (inclui lidas)",data.metrics.delivered),("Lidas",data.metrics.read),("Mensagens recebidas",data.inbound),("Contatos que retornaram",data.respondents)] %}
+{% for label,value in [("Registros de destinatários",data.metrics.total),("Disparos tentados",data.metrics.attempted),("Entregues (inclui lidas)",data.metrics.delivered),("Lidas",data.metrics.read),("Mensagens recebidas",data.inbound),("Contatos que retornaram",data.respondents)] %}
 <article class="metric-card"><span class="metric-label">{{ label }}</span><strong class="metric-value">{{ number(value) }}</strong></article>
 {% endfor %}
 </div>

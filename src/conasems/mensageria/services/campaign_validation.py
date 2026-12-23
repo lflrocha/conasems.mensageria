@@ -9,6 +9,7 @@ from ..templates import Templates
 from .identity import now
 from .recipients import RecipientService
 from .campaign_collection_creation import collection_for_set, cross_set_duplicate
+from .retry_gate import is_retry_set, retry_allowed, REASON
 from .template_variables import TemplateVariables
 from .approval_finance import assert_finance, audit_transition
 
@@ -86,6 +87,7 @@ class CampaignValidationService:
             "valid": False
         }
 
+        retry_set=is_retry_set(conn,campaign_id)
         collection = collection_for_set(conn, campaign_id)
         if collection:
             if (campaign["template_name"], campaign["language"]) != (
@@ -101,7 +103,7 @@ class CampaignValidationService:
                       AND other.contact_id=r.contact_id
                 )
             """, (campaign_id, collection["id"])).fetchone()[0]
-            if duplicated:
+            if duplicated and not retry_set:
                 result["errors"].append(
                     f"{duplicated} contatos também presentes em outros conjuntos da campanha."
                 )
@@ -187,6 +189,10 @@ class CampaignValidationService:
             ):
 
                 reason = "invalid_recipient_status"
+
+            elif retry_set and not retry_allowed(conn,recipient["recipient_id"],self._fingerprint(template)):
+
+                reason = REASON
 
             else:
 

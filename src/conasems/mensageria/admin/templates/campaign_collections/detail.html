@@ -19,11 +19,11 @@
 <div class="alert alert-warning">Existem conjuntos com template ou idioma divergente.</div>
 {% endif %}
 {% if collection.distinct_contacts != collection.total %}
-<div class="alert alert-warning">Existem contatos em mais de um conjunto. Contatos distintos: {{ collection.distinct_contacts|br_integer }}.</div>
+<div class="alert alert-warning">Há registros repetidos entre conjuntos (inclusive reprocessamentos autorizados). Contatos distintos: {{ collection.distinct_contacts|br_integer }}.</div>
 {% endif %}
 {# Acesso ao Analytics disponível apenas no cabeçalho da campanha. #}
 <div class="metrics-grid">
-    {% for label, value in [("Destinatários", collection.total), ("Entregues (inclui lidas)", collection.delivered), ("Lidas", collection.read), ("Falhas", collection.failed)] %}
+    {% for label, value in [("Registros de destinatários" if collection.retry_sets else "Destinatários", collection.total), ("Entregues (inclui lidas)", collection.delivered), ("Lidas", collection.read), ("Falhas", collection.failed)] %}
     <article class="metric-card">
         <span class="metric-label">{{ label }}</span>
         <strong class="metric-value">{{ value|br_integer }}</strong>
@@ -60,7 +60,12 @@
     <div class="heading-actions">
         <h2>Conjuntos de envios</h2>
         {% if collection.control_state == "open" and has_permission(current_user, "campaigns.create") %}
+        <div class="heading-actions">
+        {% if has_permission(current_user,"campaigns.approve") and collection.failed %}
+        <a class="btn btn-outline" href="{{ url_for('admin.campaign_collection_retry',collection_id=collection.id) }}">Reprocessar falhas</a>
+        {% endif %}
         <a class="btn btn-primary" href="{{ url_for('admin.campaign_collection_set_create', collection_id=collection.id) }}">+ Novo conjunto</a>
+        </div>
         {% endif %}
     </div>
     <div class="table-responsive">
@@ -69,14 +74,14 @@
             <tbody>
                 {% for s in collection.sets %}
                 <tr>
-                    <td><strong>{{ s.label }}</strong><small class="table-secondary">Registro #{{ s.id }}</small></td>
+                    <td><strong>{{ s.label }}</strong><small class="table-secondary">{% if s.retry_set %}Reprocessamento · {% endif %}Registro #{{ s.id }}</small></td>
                     <td>{{ s.total|br_integer }}</td>
                     <td>{{ s.delivered|br_integer }}</td>
                     <td>{{ s.read|br_integer }}</td>
                     <td>{{ s.failed|br_integer }}</td>
                     <td><span class="status-label status-{{ s.status }}">{{ status_labels.get(s.status, s.status) }}</span></td>
                     <td><a class="table-link" href="{{ url_for('admin.campaign_detail', campaign_id=s.id) }}">Detalhes</a>
-                        {% if s.status == "draft" and has_permission(current_user, "campaigns.import") %}
+                        {% if s.status == "draft" and not s.retry_set and has_permission(current_user, "campaigns.import") %}
                         · <a class="table-link" href="{{ url_for('admin.campaign_import_upload', campaign_id=s.id) }}">Importar CSV</a>
                         {% endif %}
                     </td>
