@@ -116,6 +116,19 @@ def register_campaign_recipients(bp):
             )
         )
 
+    @bp.post("/campanhas/<int:campaign_id>/destinatarios/remover-bloqueados")
+    @permission_required("campaigns.edit")
+    def campaign_remove_blocked(campaign_id):
+        try:
+            expected=request.form.get("count",type=int)
+            if not expected or request.form.get("confirm")!="yes":
+                raise MensageriaError("Confirme a remoção dos destinatários bloqueados.")
+            count=AdminRecipientService().remove_blocked(campaign_id,expected,actor())
+            flash(f"{count:,}".replace(",",".")+" destinatários retirados do rascunho. Contatos preservados.","success")
+        except MensageriaError as exc:
+            flash(str(exc),"warning")
+        return redirect(url_for("admin.campaign_recipients",campaign_id=campaign_id))
+
     @bp.get(
         "/campanhas/<int:campaign_id>"
         "/destinatarios/<int:recipient_id>"

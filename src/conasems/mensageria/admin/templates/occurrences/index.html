@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block title %}Ocorrências{% endblock %}
+{% block breadcrumb %}Administração / Ocorrências{% endblock %}
+{% block content %}
+<div class="page-heading">
+    <h1>Ocorrências</h1>
+    <p>Falhas, impedimentos e resultados incertos dos conjuntos de envios.</p>
+</div>
+<section class="panel section-spacing">
+    <form method="get" class="filter-bar">
+        <div class="filter-field"><label for="start">De</label><input id="start" name="start" type="date" class="form-control" value="{{ result.filters.get('start','') }}"></div>
+        <div class="filter-field"><label for="end">Até</label><input id="end" name="end" type="date" class="form-control" value="{{ result.filters.get('end','') }}"></div>
+        <div class="filter-field grow"><label for="campaign">Campanha</label>
+            <select name="campaign" id="campaign" class="form-control"><option value="">Todas</option>
+            {% for c in result.collections %}<option value="{{ c.id }}" {% if result.filters.get('campaign')==c.id|string %}selected{% endif %}>{{ c.name }}</option>{% endfor %}
+            </select>
+        </div>
+        <div class="filter-field grow"><label for="set">Conjunto</label>
+            <select name="set" id="set" class="form-control"><option value="">Todos</option>
+            {% for s in result.sets %}<option value="{{ s.id }}" {% if result.filters.get('set')==s.id|string %}selected{% endif %}>{{ s.name }}</option>{% endfor %}
+            </select>
+        </div>
+        <div class="filter-field"><label for="status">Resultado</label>
+            <select name="status" id="status" class="form-control"><option value="">Todos</option>
+            {% for key,label in statuses.items() %}<option value="{{ key }}" {% if result.filters.get('status')==key %}selected{% endif %}>{{ label }}</option>{% endfor %}
+            </select>
+        </div>
+        <div class="filter-field"><label for="category">Classificação</label>
+            <select name="category" id="category" class="form-control"><option value="">Todas</option>
+            {% for key,label in categories.items() %}<option value="{{ key }}" {% if result.filters.get('category')==key %}selected{% endif %}>{{ label }}</option>{% endfor %}
+            </select>
+        </div>
+        <div class="filter-field"><label for="review">Análise</label>
+            <select name="review" id="review" class="form-control"><option value="">Todas</option>
+                <option value="pending" {% if result.filters.get('review')=='pending' %}selected{% endif %}>Pendente</option>
+                <option value="reviewed" {% if result.filters.get('review')=='reviewed' %}selected{% endif %}>Analisada</option>
+            </select>
+        </div>
+        <div class="filter-field"><label for="code">Código</label><input name="code" id="code" class="form-control" value="{{ result.filters.get('code','') }}" placeholder="Ex.: 131026"></div>
+        <button type="submit" class="btn btn-primary">Consultar</button>
+        <a class="btn btn-outline" href="{{ url_for('admin.occurrences') }}">Limpar</a>
+    </form>
+</section>
+<div class="metrics-grid">
+    {% for label,value in [('Ocorrências',result.counts.total),('Falhas',result.counts.failed),('Impedimentos',result.counts.skipped),('Resultados incertos',result.counts.uncertain),('A analisar',result.counts.pending)] %}
+    <article class="metric-card"><span class="metric-label">{{ label }}</span><strong class="metric-value">{{ value|br_integer }}</strong></article>
+    {% endfor %}
+</div>
+{% if result.counts.uncertain %}
+<div class="alert alert-warning">Resultados incertos exigem investigação operacional. A análise não autoriza reenvios nem remove bloqueios.</div>
+{% endif %}
+<section class="panel section-spacing">
+    <h2>Ocorrências por código de erro</h2>
+    <div class="table-responsive"><table>
+        <thead><tr><th>Código</th><th>Motivo / classificação</th><th>Resultado</th><th>Total</th><th>Analisadas</th><th>Pendentes</th><th>Ações</th></tr></thead>
+        <tbody>{% for group in result.groups %}
+        <tr>
+            <td><strong>{{ group.error_code or 'Sem código' }}</strong></td>
+            <td class="break-text">{{ group.error_message or 'Não informado' }}
+                {% if group.reason_count > 1 %}<small class="muted">(+{{ (group.reason_count-1)|br_integer }} motivos)</small>{% endif %}
+                <div class="muted">{{ categories[group.category] }}</div>
+            </td>
+            <td>{{ statuses[group.status] }}</td>
+            <td>{{ group.total|br_integer }}</td>
+            <td>{{ group.reviewed|br_integer }}</td>
+            <td>{{ group.pending|br_integer }}</td>
+            <td>
+                {% if group.pending and has_permission(current_user,'occurrences.review') %}
+                <a class="btn btn-outline btn-sm" href="{{ url_for('admin.occurrence_group',key=group.key,**result.filters) }}">Analisar grupo</a>
+                {% else %}
+                <a class="table-link" href="{{ url_for('admin.occurrence_group',key=group.key,**result.filters) }}">Detalhes</a>
+                {% endif %}
+            </td>
+        </tr>
+        {% else %}<tr><td colspan="7" class="empty-state">Nenhuma ocorrência encontrada.</td></tr>{% endfor %}</tbody>
+    </table></div>
+</section>
+<p class="muted">Os filtros delimitam o grupo analisado. O período usa a última atualização, no horário de Brasília. Falhas e resultados incertos são tratados separadamente, mesmo quando têm o mesmo código.</p>
+{% endblock %}

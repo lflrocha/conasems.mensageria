@@ -10,6 +10,7 @@ from ..exceptions import (
 )
 
 from .contacts import ContactService
+from .contact_delivery import block_kind
 from .conflicts import ConflictService
 
 from .identity import (
@@ -109,6 +110,10 @@ class RecipientService:
     @staticmethod
     def eligibility(conn, contact):
 
+        kind = block_kind(conn, contact["id"])
+        if kind:
+            return False, "blocked_"+kind
+
         if not contact["opt_in"]:
 
             return False, "without_consent"
@@ -207,6 +212,8 @@ class RecipientService:
             "invalid": 0,
             "eligible": 0,
             "without_consent": 0,
+            "blocked_error": 0,
+            "blocked_manual": 0,
             "identity_conflict": 0,
             "possible_duplicate": 0,
             "missing_phone": 0,
@@ -460,6 +467,11 @@ class RecipientService:
                             "Destinatario fora do estado pending."
                         )
 
+                    # Não adiciona contatos bloqueados à nova lista de disparos.
+                    # A revisão de importação continua mostrando a quantidade.
+                    if block_kind(conn, contact_id):
+                        continue
+
                     timestamp = now()
 
                     conn.execute("""
@@ -658,6 +670,8 @@ class RecipientService:
                 "invalid",
                 "eligible",
                 "without_consent",
+                "blocked_error",
+                "blocked_manual",
                 "identity_conflict",
                 "possible_duplicate",
                 "missing_phone",
@@ -933,6 +947,8 @@ class RecipientService:
                 "total": 0,
                 "eligible": 0,
                 "without_consent": 0,
+                "blocked_error": 0,
+                "blocked_manual": 0,
                 "identity_conflict": 0,
                 "possible_duplicate": 0,
                 "missing_phone": 0,

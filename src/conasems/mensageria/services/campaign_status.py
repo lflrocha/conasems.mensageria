@@ -3,6 +3,7 @@ from datetime import datetime, timezone
 
 from ..storage import get_connection
 from ..exceptions import MensageriaError
+from .contact_delivery import refresh_message
 
 
 class CampaignStatusService:
@@ -106,6 +107,7 @@ class CampaignStatusService:
             error_message
         ))
 
+        refresh_message(conn, message_id)
         return cursor.rowcount
 
     def reconcile(

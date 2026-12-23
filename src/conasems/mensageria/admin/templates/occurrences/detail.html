@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Ocorrência #{{ item.id }}{% endblock %}
+{% block breadcrumb %}Administração / Ocorrências / Detalhes{% endblock %}
+{% block content %}
+<a class="back-link" href="{{ url_for('admin.occurrences') }}">← Voltar para ocorrências</a>
+<div class="page-heading"><h1>Ocorrência #{{ item.id }}</h1><p>{{ item.campaign_name }} • {{ item.set_name }}</p></div>
+<section class="panel section-spacing">
+    <h2>Dados da ocorrência</h2>
+    <dl class="detail-list">
+        <dt>Contato</dt><dd>{% if has_permission(current_user,'contacts.view') %}<a class="table-link" href="{{ url_for('admin.contact_detail',contact_id=item.contact_id) }}">#{{ item.contact_id }}</a>{% else %}#{{ item.contact_id }}{% endif %}</dd>
+        <dt>Resultado operacional</dt><dd>{{ statuses[item.status] }}</dd>
+        <dt>Classificação</dt><dd>{{ categories[item.category] }}</dd>
+        <dt>Código</dt><dd>{{ item.error_code or '—' }}</dd>
+        <dt>Motivo original</dt><dd class="break-text">{{ item.error_message or 'Não informado' }}</dd>
+        <dt>Tentativas</dt><dd>{{ item.attempts|br_integer }}</dd>
+        <dt>Última atualização</dt><dd>{{ item.updated_at|local_datetime }}</dd>
+        <dt>Mensagem</dt><dd>{{ item.message_id or '—' }}</dd>
+    </dl>
+</section>
+<section class="panel section-spacing">
+    <h2>Análise administrativa</h2>
+    {% if item.review_id %}
+        <p class="muted">Analisada por {{ item.reviewer }} em {{ item.reviewed_at|local_datetime }}.</p>
+    {% else %}<p class="muted">Pendente de análise no grupo de ocorrências correspondente.</p>{% endif %}
+    {% if item.status=='uncertain' %}<div class="alert alert-warning">O resultado permanece incerto mesmo após a análise. Utilize os procedimentos de recuperação operacional.</div>{% endif %}
+    <h3>Histórico de análises</h3>
+    <div class="table-responsive"><table><thead><tr><th>Data</th><th>Responsável</th><th>Resultado na ocasião</th><th>Observação</th></tr></thead>
+    <tbody>{% for row in item.reviews %}<tr><td>{{ row.created_at|local_datetime }}</td><td>{{ row.operator }}</td><td>{{ statuses.get(row.status,row.status) }}</td><td class="break-text">{{ row.reason or "—" }}</td></tr>
+    {% else %}<tr><td colspan="4" class="empty-state">Nenhuma análise registrada.</td></tr>{% endfor %}</tbody></table></div>
+</section>
+<section class="panel section-spacing"><h2>Eventos da mensagem</h2>
+    <div class="table-responsive"><table><thead><tr><th>Data</th><th>Estado</th><th>Código</th><th>Motivo</th></tr></thead>
+        <tbody>{% for row in item.events %}<tr><td>{{ row.event_at|local_datetime }}</td><td>{{ status_labels.get(row.status,row.status) }}</td><td>{{ row.error_code or '—' }}</td><td class="break-text">{{ row.error_message or '—' }}</td></tr>
+        {% else %}<tr><td colspan="4" class="empty-state">Nenhum evento vinculado.</td></tr>{% endfor %}</tbody></table></div>
+</section>
+<section class="panel section-spacing"><h2>Histórico operacional</h2>
+    <div class="table-responsive"><table><thead><tr><th>Data</th><th>Ação</th><th>Responsável</th><th>Motivo</th></tr></thead>
+        <tbody>{% for row in item.audit %}<tr><td>{{ row.created_at|local_datetime }}</td><td>{{ row.action }}</td><td>{{ row.operator }}</td><td class="break-text">{{ row.reason }}</td></tr>
+        {% else %}<tr><td colspan="4" class="empty-state">Nenhum registro operacional.</td></tr>{% endfor %}</tbody></table></div>
+</section>
+{% endblock %}

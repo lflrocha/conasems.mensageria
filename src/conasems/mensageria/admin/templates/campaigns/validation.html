@@ -130,7 +130,9 @@
             <dl class="detail-list">
 
                 <dt>Sem consentimento</dt>
-                <dd>{{ counters.without_consent }}</dd>
+                <dd>{{ counters.without_consent|br_integer }}</dd>
+                <dt>Bloqueados por erro</dt><dd>{{ counters.blocked_error|br_integer }}</dd>
+                <dt>Bloqueados manualmente</dt><dd>{{ counters.blocked_manual|br_integer }}</dd>
 
                 <dt>Conflitos de identidade</dt>
                 <dd>{{ counters.identity_conflict }}</dd>

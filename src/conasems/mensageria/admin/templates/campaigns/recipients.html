@@ -76,6 +76,20 @@
 
 </div>
 
+{% set blocked=counters.get('blocked_error',0)+counters.get('blocked_manual',0) %}
+{% if campaign.status=='draft' and blocked and has_permission(current_user,'campaigns.edit') %}
+<section class="panel section-spacing">
+    <h2>Contatos bloqueados</h2>
+    <p>{{ blocked|br_integer }} destinatários bloqueados. Retire-os do rascunho em uma única operação; os contatos e seu histórico serão preservados.</p>
+    <form method="post" action="{{ url_for('admin.campaign_remove_blocked',campaign_id=campaign.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="count" value="{{ blocked }}">
+        <label><input type="checkbox" name="confirm" value="yes" required> Confirmo a retirada dos contatos bloqueados deste conjunto.</label>
+        <div class="form-actions"><button type="submit" class="btn btn-outline">Retirar {{ blocked|br_integer }} bloqueados</button></div>
+    </form>
+</section>
+{% endif %}
+
 {% if counters.total %}
 
     <section class="panel section-spacing">

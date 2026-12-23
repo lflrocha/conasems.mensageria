@@ -3,6 +3,7 @@ import math
 from contextvars import ContextVar
 from contextlib import contextmanager
 from ..exceptions import MensageriaError
+from .contact_delivery import assert_campaign_allowed
 from datetime import datetime, timezone
 from ..storage import get_connection
 from .messaging_limits import MessagingLimitsService
@@ -202,9 +203,10 @@ def authorize_http_send(endpoint, payload):
         conn.execute('BEGIN IMMEDIATE')
         key = 'recipient:'+str(state['recipient_id'])
         quota_check(conn,service,key)
-        row = conn.execute('SELECT r.status,c.status AS campaign_status FROM campaign_recipients r JOIN campaigns c ON c.id=r.campaign_id WHERE r.id=?', (state['recipient_id'],)).fetchone()
+        row = conn.execute('SELECT r.status,r.contact_id,c.status AS campaign_status FROM campaign_recipients r JOIN campaigns c ON c.id=r.campaign_id WHERE r.id=?', (state['recipient_id'],)).fetchone()
         if row is None or row['status'] != 'processing' or row['campaign_status'] != 'running':
             raise QuotaBlockError('Campanha ou destinatario fora do estado autorizado.')
+        assert_campaign_allowed(conn,row['contact_id'])
         cur=conn.execute('UPDATE messaging_quota_events SET occurred_at=MAX(occurred_at,?),source=? WHERE business_id=? AND source_key=? AND source=?',
                      (math.ceil(service.limits.clock().timestamp()),'campaign_http_attempt',service.business,key,'campaign_reservation'))
         if cur.rowcount != 1:

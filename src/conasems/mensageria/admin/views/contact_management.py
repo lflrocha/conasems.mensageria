@@ -5,7 +5,9 @@ from flask import (
     redirect,
     url_for,
     flash,
-    abort
+    abort,
+    Response,
+    current_app
 )
 
 from flask_login import current_user
@@ -22,6 +24,10 @@ from ...services.admin_contacts import (
 )
 
 from ..permissions import permission_required
+from ...services import contact_corrections
+from ...services.contact_delivery import block_kind
+from ...services import contact_quality_batch as quality
+from itsdangerous import URLSafeTimedSerializer, BadSignature
 
 
 def actor():
@@ -244,3 +250,94 @@ def register_contact_management(bp):
             False
         )
 
+
+    @bp.route("/contatos/<int:contact_id>/entregabilidade/<action>", methods=["GET", "POST"])
+    @permission_required("contacts.manage")
+    def contact_delivery_action(contact_id, action):
+        if action not in ("block", "reactivate", "replace_phone"):
+            abort(404)
+        contact=get_contact(contact_id)
+        conn=get_connection()
+        try:
+            kind=block_kind(conn,contact_id)
+            retired=contact_corrections.replacement(conn,contact_id)
+        finally:
+            conn.close()
+        if retired or (action=="block" and kind=="manual") or (action!="block" and not kind):
+            flash("Operação indisponível para o estado atual do contato.", "warning")
+            return redirect(url_for("admin.contact_detail",contact_id=contact_id))
+        values={"reason":"","reason_code":"","phone":""}
+        if request.method=="POST":
+            values={key:request.form.get(key,"") for key in values}
+            try:
+                if request.form.get("confirm")!="yes":
+                    raise MensageriaError("Confirme a operação.")
+                target=contact_corrections.apply(contact_id,action,values["reason"],
+                    actor(),reason_code=values["reason_code"],phone=values["phone"],
+                    expected=request.form.get("expected",""))
+                flash("Telefone substituído. Registre o consentimento para o novo número."
+                      if action=="replace_phone" else "Situação de entregabilidade atualizada.", "success")
+                return redirect(url_for("admin.contact_detail",contact_id=target))
+            except (MensageriaError,InvalidPhoneError) as exc:
+                flash(str(exc),"danger")
+        return render_template("contacts/delivery_action.html",contact=contact,
+            action=action,kind=kind,reasons=contact_corrections.REASONS,values=values)
+
+    def quality_token():
+        return URLSafeTimedSerializer(current_app.secret_key,salt="contact-quality-batch-v1")
+
+    def read_quality_token(token,kind):
+        try:
+            payload=quality_token().loads(token,max_age=1800)
+            if payload.get("actor")!=current_user.id or payload.get("kind")!=kind:
+                raise BadSignature("invalid scope")
+            return payload["rows"]
+        except (BadSignature,KeyError,TypeError) as exc:
+            raise MensageriaError("Prévia inválida ou expirada. Importe o arquivo novamente.") from exc
+
+    @bp.route("/contatos/qualidade",methods=["GET","POST"])
+    @permission_required("contacts.manage")
+    def contact_quality():
+        preview=None
+        result=None
+        token=error_token=""
+        if request.method=="POST":
+            try:
+                operation=request.form.get("operation")
+                if operation=="preview":
+                    file=request.files.get("file")
+                    if not file:
+                        raise MensageriaError("Selecione o arquivo CSV.")
+                    preview=quality.preview(file.stream.read(quality.MAX_BYTES+1),actor())
+                    if preview["valid"]:
+                        token=quality_token().dumps({"actor":current_user.id,"kind":"apply","rows":preview["valid"]})
+                    if preview["errors"]:
+                        error_token=quality_token().dumps({"actor":current_user.id,"kind":"errors","rows":preview["errors"]})
+                elif operation=="apply":
+                    if request.form.get("confirm")!="yes":
+                        raise MensageriaError("Confirme a aplicação das correções.")
+                    rows=read_quality_token(request.form.get("token",""),"apply")
+                    result=quality.confirm(rows,actor())
+                    flash("Correções aplicadas com sucesso. Nenhuma mensagem foi enviada.","success")
+                elif operation=="errors":
+                    rows=read_quality_token(request.form.get("token",""),"errors")
+                    return Response(quality.errors_csv(rows),mimetype="text/csv",
+                        headers={"Content-Disposition":'attachment; filename="impedimentos_correcoes.csv"'})
+                else:
+                    raise MensageriaError("Operação inválida.")
+            except MensageriaError as exc:
+                flash(str(exc),"danger")
+        return render_template("contacts/quality.html",counts=quality.counts(),
+            filters=quality.FILTERS,preview=preview,result=result,token=token,error_token=error_token)
+
+    @bp.get("/contatos/qualidade/exportar")
+    @permission_required("contacts.manage")
+    def contact_quality_export():
+        try:
+            batch=request.args.get("batch",default=1,type=int)
+            data=quality.export_csv(request.args.get("filter","todos"),batch)
+            return Response(data,mimetype="text/csv",
+                headers={"Content-Disposition":'attachment; filename="qualidade_contatos.csv"'})
+        except MensageriaError as exc:
+            flash(str(exc),"danger")
+            return redirect(url_for("admin.contact_quality"))

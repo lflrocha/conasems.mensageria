@@ -78,6 +78,7 @@
           <h2>{{ conversation.contact.name or conversation.contact.phone or conversation.contact.wa_id }}</h2>
           <small>{{ conversation.contact.phone or conversation.contact.wa_id }}
             {% if has_permission(current_user,'contacts.view') %} · <a href="{{ url_for('admin.contact_detail',contact_id=conversation.contact.id) }}">Ver contato</a>{% endif %}
+            {% if has_permission(current_user,'contacts.manage') %} · <a href="{{ url_for('admin.contact_delivery_action',contact_id=conversation.contact.id,action='block') }}">Bloquear número</a>{% endif %}
           </small>
         </div>
         {# A resolução da conversa é a única ação de conclusão. #}

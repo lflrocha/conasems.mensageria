@@ -6,6 +6,7 @@ from .collection_gate import assert_set_open
 from ..exceptions import MensageriaError
 
 from .identity import now
+from .contact_delivery import DeliveryBlocked
 from .sender import Sender
 from .recipients import RecipientService
 from .template_variables import TemplateVariables
@@ -689,6 +690,13 @@ class DispatchService:
                     parameters=recipient["parameters"],
                     language=recipient["language"]
                 )
+
+        except DeliveryBlocked as exc:
+            # Rejeitado antes de iniciar a requisição HTTP.
+            result = self.finish(recipient_id=recipient_id, status="skipped",
+                                 error_code=exc.reason, error_message=str(exc))
+            self.update_campaign(campaign_id)
+            return result
 
         except Exception as exc:
 

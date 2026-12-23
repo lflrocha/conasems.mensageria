@@ -48,6 +48,45 @@
 
 </div>
 
+<div class="metrics-grid">
+    {% for label,key in [('Envios registrados','outbound'),('Entregues (inclui lidas)','delivered'),('Lidas','read_count'),('Falhas registradas','failed'),('Falhas consecutivas de entrega','consecutive_failures')] %}
+    <article class="metric-card">
+        <span class="metric-label">{{ label }}</span>
+        <strong class="metric-value">{{ health.get(key,0)|br_integer }}</strong>
+    </article>
+    {% endfor %}
+</div>
+<section class="panel section-spacing">
+    <h2>Entregabilidade</h2>
+    <span class="status-label {% if contact.operational_status=='active' %}status-positive{% elif contact.operational_status.startswith('blocked_') or contact.operational_status=='opt_out' %}status-warning{% endif %}">
+        {{ contact_status_labels[contact.operational_status] }}
+    </span>
+    <dl class="detail-list">
+        <dt>Falhas de entrega (131026)</dt><dd>{{ health.get('delivery_failures',0)|br_integer }}</dd>
+        <dt>Última entrega / leitura registrada</dt><dd>{{ health.last_delivery_at|local_datetime if health.get('last_delivery_at') else '—' }}</dd>
+        <dt>Última falha</dt><dd>{{ health.last_failure_at|local_datetime if health.get('last_failure_at') else '—' }}</dd>
+        {% if health.get('block_kind') %}
+        <dt>Motivo do bloqueio de campanhas</dt><dd>{{ health.block_reason }}</dd>
+        <dt>Bloqueado em</dt><dd>{{ health.blocked_at|local_datetime }}</dd>
+        {% endif %}
+    </dl>
+    <p class="muted">O bloqueio automático considera três falhas consecutivas de entrega confirmadas. Não revoga o consentimento.</p>
+    {% if replaced %}
+        <div class="alert alert-warning">Número substituído. Este cadastro é mantido para preservar o histórico e não pode ser reativado.</div>
+    {% elif has_permission(current_user,"contacts.manage") %}
+        <div class="action-bar section-spacing">
+            {% if health.get("block_kind") != "manual" %}
+                <a class="btn btn-danger-outline" href="{{ url_for('admin.contact_delivery_action',contact_id=contact.id,action='block') }}">Bloquear contato</a>
+            {% endif %}
+            {% if health.get("block_kind") %}
+                <a class="btn btn-outline" href="{{ url_for('admin.contact_delivery_action',contact_id=contact.id,action='replace_phone') }}">Corrigir telefone</a>
+                <a class="btn btn-outline" href="{{ url_for('admin.contact_delivery_action',contact_id=contact.id,action='reactivate') }}">Remover bloqueio</a>
+            {% endif %}
+        </div>
+    {% endif %}
+
+</section>
+
 <div class="dashboard-grid">
 
     <section class="panel">
@@ -102,17 +141,17 @@
             <dd>{{ contact.opt_out_at or "Não registrado" }}</dd>
 
             <dt>Mensagens enviadas</dt>
-            <dd>{{ counters.get("outbound", 0) }}</dd>
+            <dd>{{ counters.get("outbound", 0)|br_integer }}</dd>
 
 
 	                <dt>Mensagens recebidas</dt>
-            <dd>{{ counters.get("inbound", 0) }}</dd>
+            <dd>{{ counters.get("inbound", 0)|br_integer }}</dd>
 
         </dl>
 
         <div class="action-bar section-spacing">
 
-            {% if not contact.opt_in
+            {% if not replaced and not contact.opt_in
                 and has_permission(
                     current_user,
                     "contacts.consent.grant"
@@ -165,6 +204,33 @@
 
 
 </div>
+
+{% if delivery_history %}
+<section class="panel section-spacing">
+    <h2>Histórico de correções e bloqueios</h2>
+    <div class="table-responsive">
+        <table>
+            <thead><tr><th>Data</th><th>Operação</th><th>Motivo</th><th>Responsável</th><th>Cadastro relacionado</th></tr></thead>
+            <tbody>
+            {% for item in delivery_history %}
+                <tr>
+                    <td>{{ item.created_at|local_datetime }}</td>
+                    <td>{{ {'block':'Bloqueio manual','reactivate':'Remoção de bloqueio','replace_phone':'Substituição de telefone'}[item.action] }}</td>
+                    <td class="break-text">{{ item.reason }}{% if item.previous_reason %}<small class="muted"> · Bloqueio anterior: {{ item.previous_reason }}</small>{% endif %}</td>
+                    <td>{{ item.operator }}</td>
+                    <td>{% if item.replacement_id %}
+                        {% set related = item.replacement_id if item.contact_id == contact.id else item.contact_id %}
+                        <a class="table-link" href="{{ url_for('admin.contact_detail',contact_id=related) }}">
+                            {{ item.new_phone if item.contact_id == contact.id else item.old_phone }} ({{ 'novo' if item.contact_id == contact.id else 'anterior' }})
+                        </a>
+                    {% else %}—{% endif %}</td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endif %}
 
 <section class="panel section-spacing">
 

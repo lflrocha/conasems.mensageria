@@ -4,11 +4,15 @@
 
     <a
         href="{{ url_for('admin.contacts') }}"
-        class="{% if request.endpoint.startswith('admin.contact') %}active{% endif %}">
+        class="{% if request.endpoint.startswith('admin.contact') and not request.endpoint.startswith('admin.contact_quality') %}active{% endif %}">
 
         Contatos
 
     </a>
+
+    {% if has_permission(current_user,"contacts.manage") %}
+        <a href="{{ url_for('admin.contact_quality') }}" class="{% if request.endpoint.startswith('admin.contact_quality') %}active{% endif %}">Qualidade da base</a>
+    {% endif %}
 
     {% if has_permission(
         current_user,

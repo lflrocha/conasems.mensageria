@@ -8,6 +8,7 @@ from ..exceptions import MensageriaError
 
 from .conflicts import ConflictService
 from .messaging_quota import require_send_context
+from .contact_delivery import refresh_contact
 
 from .identity import (
     resolve_contact,
@@ -177,6 +178,7 @@ class Sender:
                 timestamp
             ))
 
+            refresh_contact(conn, contact_id)
             conn.commit()
 
         except Exception:

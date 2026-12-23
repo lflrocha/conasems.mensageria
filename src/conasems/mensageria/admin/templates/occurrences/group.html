@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}Grupo de ocorrências{% endblock %}
+{% block breadcrumb %}Administração / Ocorrências / Grupo{% endblock %}
+{% block content %}
+<a class="back-link" href="{{ url_for('admin.occurrences',**result.filters) }}">← Voltar para ocorrências</a>
+<div class="page-heading">
+    <h1>{{ result.group.error_code or 'Ocorrências sem código' }}</h1>
+    <p>{{ statuses[result.group.status] }} · {{ categories[result.group.category] }}</p>
+</div>
+<div class="metrics-grid">
+    {% for label,value in [('Total',result.group.total),('Analisadas',result.group.reviewed),('Pendentes',result.group.pending)] %}
+    <article class="metric-card"><span class="metric-label">{{ label }}</span><strong class="metric-value">{{ value|br_integer }}</strong></article>
+    {% endfor %}
+</div>
+<section class="panel section-spacing">
+    <h2>Análise do grupo</h2>
+    <p>{{ result.group.error_message or 'Motivo não informado' }}{% if result.group.reason_count>1 %} · {{ result.group.reason_count|br_integer }} motivos registrados para o código{% endif %}</p>
+    <p class="muted">
+        {% if result.scope %}Escopo: {% for label,value in result.scope.items() %}{{ label }}: {{ value }}{% if not loop.last %} · {% endif %}{% endfor %}
+        {% else %}Escopo: todas as campanhas e conjuntos, sem restrição de período.{% endif %}
+    </p>
+    {% if result.group.status=='uncertain' %}<div class="alert alert-warning">A análise não resolve o resultado incerto, não remove bloqueios e não autoriza reenvio.</div>{% endif %}
+    {% if result.group.pending and has_permission(current_user,'occurrences.review') %}
+    <form method="post" action="{{ url_for('admin.occurrence_group_review',key=result.group.key) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="token" value="{{ result.token }}">
+        {% for name,value in result.filters.items() %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
+        <label for="reason">Observação (opcional)</label>
+        <textarea class="form-control" name="reason" id="reason" rows="3" maxlength="1000" placeholder="Caso necessário, registre uma observação para o grupo."></textarea>
+        <div class="form-actions"><button type="submit" class="btn btn-primary">Marcar {{ result.group.pending|br_integer }} ocorrências como analisadas</button></div>
+        <p class="muted help-text">A ação abrange todas as ocorrências pendentes deste grupo e destes filtros, não apenas a página exibida. Não altera a fila, os resultados de envio nem o financeiro.</p>
+    </form>
+    {% elif result.group.pending %}<p class="muted">Aguardando análise administrativa.</p>
+    {% else %}<div class="alert alert-success">Não há ocorrências pendentes neste grupo.</div>{% endif %}
+</section>
+<section class="panel section-spacing">
+    <h2>Destinatários do grupo</h2>
+    <div class="table-responsive"><table>
+        <thead><tr><th>Última atualização</th><th>Campanha / conjunto</th><th>Contato</th><th>Motivo</th><th>Análise</th><th>Ações</th></tr></thead>
+        <tbody>{% for row in result.rows %}
+        <tr><td>{{ row.updated_at|local_datetime }}</td><td><strong>{{ row.campaign_name }}</strong><div class="muted">{{ row.set_name }}</div></td><td>#{{ row.contact_id }}</td>
+        <td class="break-text">{{ row.error_message or 'Não informado' }}</td>
+        <td>{% if row.review_id %}<span class="status-label status-positive">Analisada</span>{% else %}<span class="status-label">Pendente</span>{% endif %}</td>
+        <td><a class="table-link" href="{{ url_for('admin.occurrence_detail',recipient_id=row.id) }}">Detalhes</a></td></tr>
+        {% else %}<tr><td colspan="6" class="empty-state">Nenhuma ocorrência encontrada.</td></tr>{% endfor %}</tbody>
+    </table></div>
+    <div class="pagination-bar"><span class="muted">{{ result.group.total|br_integer }} registros</span>
+        <nav class="pagination-controls" aria-label="Paginação">
+            {% if result.page>1 %}<a class="btn btn-outline btn-sm" href="{{ url_for('admin.occurrence_group',key=result.group.key,page=result.page-1,**result.filters) }}">Anterior</a>{% endif %}
+            <span>Página {{ result.page|br_integer }} de {{ result.pages|br_integer }}</span>
+            {% if result.page<result.pages %}<a class="btn btn-outline btn-sm" href="{{ url_for('admin.occurrence_group',key=result.group.key,page=result.page+1,**result.filters) }}">Próxima</a>{% endif %}
+        </nav>
+    </div>
+</section>
+{% endblock %}

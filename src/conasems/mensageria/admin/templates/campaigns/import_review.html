@@ -70,7 +70,9 @@
             <dd>{{ report.invalid }}</dd>
 
             <dt>Sem consentimento</dt>
-            <dd>{{ report.without_consent }}</dd>
+            <dd>{{ report.without_consent | br_integer }}</dd>
+            <dt>Bloqueados por erro (não adicionados)</dt><dd>{{ report.blocked_error|br_integer }}</dd>
+            <dt>Bloqueados manualmente (não adicionados)</dt><dd>{{ report.blocked_manual|br_integer }}</dd>
 
             <dt>Conflitos de identidade</dt>
             <dd>{{ report.identity_conflict }}</dd>

@@ -44,43 +44,12 @@
 {% include "components/contact_tabs.html" %}
 
 <div class="metrics-grid">
-
+    {% for key,label in [('total','Total de contatos'),('active','Ativos'),('no_consent','Sem consentimento'),('opt_out','Opt-out'),('blocked_error','Bloqueados por erro'),('blocked_manual','Bloqueados manualmente')] %}
     <article class="metric-card">
-
-        <span class="metric-label">
-            Total de contatos
-        </span>
-
-        <strong class="metric-value">
-            {{ counters.total|br_integer }}
-        </strong>
-
+        <span class="metric-label">{{ label }}</span>
+        <strong class="metric-value{% if key=='active' %} positive{% endif %}">{{ counters[key]|br_integer }}</strong>
     </article>
-
-    <article class="metric-card">
-
-        <span class="metric-label">
-            Com consentimento
-        </span>
-
-        <strong class="metric-value positive">
-            {{ counters.authorized|br_integer }}
-        </strong>
-
-    </article>
-
-    <article class="metric-card">
-
-        <span class="metric-label">
-            Sem consentimento
-        </span>
-
-        <strong class="metric-value">
-            {{ counters.unauthorized|br_integer }}
-        </strong>
-
-    </article>
-
+    {% endfor %}
 </div>
 
 <section class="panel">
@@ -104,29 +73,12 @@
 
         <div class="filter-field">
 
-            <label for="opt_in">
-                Consentimento
-            </label>
-
-            <select
-                id="opt_in"
-                name="opt_in"
-                class="form-control">
-
-                <option value="">
-                    Todos
-                </option>
-
-                <option value="1"
-                    {% if opt_in == "1" %}selected{% endif %}>
-                    Autorizado
-                </option>
-
-                <option value="0"
-                    {% if opt_in == "0" %}selected{% endif %}>
-                    Não autorizado
-                </option>
-
+            <label for="status">Status</label>
+            <select id="status" name="status" class="form-control">
+                <option value="">Todos</option>
+                {% for key,label in contact_status_labels.items() %}
+                <option value="{{ key }}" {% if status==key %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
             </select>
 
         </div>
@@ -156,7 +108,7 @@
                     <th>ID</th>
                     <th>Nome</th>
                     <th>Telefone</th>
-                    <th>Consentimento</th>
+                    <th>Status</th>
                     <th>Ações</th>
                 </tr>
             </thead>
@@ -181,18 +133,11 @@
 
                         <td>
 
-                            {% if contact.opt_in %}
-
-                                <span class="status-label status-positive">
-                                    Autorizado
-                                </span>
-
-                            {% else %}
-
-                                <span class="status-label">
-                                    Não autorizado
-                                </span>
-
+                            <span class="status-label {% if contact.operational_status=='active' %}status-positive{% elif contact.operational_status.startswith('blocked_') or contact.operational_status=='opt_out' %}status-warning{% endif %}">
+                                {{ contact_status_labels[contact.operational_status] }}
+                            </span>
+                            {% if contact.operational_status=='active' and contact.consecutive_failures %}
+                            <small class="muted">{{ contact.consecutive_failures|br_integer }} falha(s) consecutiva(s)</small>
                             {% endif %}
 
                         </td>

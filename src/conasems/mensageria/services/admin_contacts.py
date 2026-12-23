@@ -214,6 +214,9 @@ class AdminContactService:
             )
 
             if authorized:
+                from .contact_corrections import replacement
+                if replacement(conn,contact_id):
+                    raise MensageriaError("Número substituído. Registre autorização no novo cadastro.")
 
                 phone = ContactService.normalize_phone(
                     contact["phone"]

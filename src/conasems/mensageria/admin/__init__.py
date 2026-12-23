@@ -18,6 +18,7 @@ from .views.campaign_recipients import register_campaign_recipients
 from .views.campaign_validation import register_campaign_validation
 from .views.finance import register_finance
 from .views.operation import register_operation
+from .views.occurrences import register_occurrences
 from .views.analytics import register_analytics
 from .views.campaign_actions import register_campaign_actions
 from .views.campaign_monitor import register_campaign_monitor
@@ -290,6 +291,7 @@ def init_admin(app):
     register_campaign_validation(bp)
     register_finance(bp)
     register_operation(bp)
+    register_occurrences(bp)
     register_analytics(bp)
     register_campaign_actions(bp)
     register_campaign_monitor(bp)

@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% set title = {'block':'Bloquear contato','reactivate':'Remover bloqueio','replace_phone':'Corrigir telefone'}[action] %}
+{% block title %}{{ title }}{% endblock %}
+{% block breadcrumb %}Administração / Contatos / {{ title }}{% endblock %}
+{% block content %}
+<a class="back-link" href="{{ url_for('admin.contact_detail',contact_id=contact.id) }}">← Voltar para o contato</a>
+<div class="page-heading">
+    <h1>{{ title }}</h1>
+    <p>{{ contact.name or 'Contato sem nome' }} · {{ contact.phone or contact.wa_id }}</p>
+</div>
+<section class="panel form-panel">
+    <div class="alert alert-warning">
+        {% if action=='block' %}
+            Impede novos disparos de campanhas, sem revogar o consentimento. O atendimento individual permanece disponível.
+        {% elif action=='reactivate' %}
+            Zera a sequência de falhas para novas mensagens. O consentimento e o histórico anterior não serão alterados.
+        {% else %}
+            O número anterior continuará bloqueado e com seu histórico preservado. O novo número terá um cadastro vinculado e herdará os grupos, mas não o consentimento nem os envios anteriores.
+        {% endif %}
+    </div>
+    <form method="post">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="expected" value="{{ kind or '' }}">
+        {% if action=='block' %}
+        <div class="form-group">
+            <label for="reason_code">Motivo *</label>
+            <select id="reason_code" name="reason_code" class="form-control" required>
+                <option value="">Selecione</option>
+                {% for key,label in reasons.items() %}
+                <option value="{{ key }}" {% if values.reason_code==key %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        {% endif %}
+        {% if action=='replace_phone' %}
+        <div class="form-group">
+            <label for="phone">Novo telefone *</label>
+            <input id="phone" name="phone" type="tel" class="form-control" value="{{ values.phone }}" required placeholder="DDD e telefone ou número internacional">
+        </div>
+        {% endif %}
+        <div class="form-group">
+            <label for="reason">Justificativa *</label>
+            <textarea id="reason" name="reason" class="form-control" rows="4" maxlength="1000" required>{{ values.reason }}</textarea>
+        </div>
+        <div class="form-group">
+            <label class="checkbox-label"><input type="checkbox" name="confirm" value="yes" required> Confirmo que conferi os dados e desejo realizar a operação.</label>
+        </div>
+        <div class="form-actions">
+            <a class="btn btn-outline" href="{{ url_for('admin.contact_detail',contact_id=contact.id) }}">Cancelar</a>
+            <button type="submit" class="btn {{ 'btn-danger' if action=='block' else 'btn-primary' }}">{{ title }}</button>
+        </div>
+    </form>
+</section>
+{% endblock %}

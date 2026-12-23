@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+{% block title %}Qualidade da base{% endblock %}
+{% block breadcrumb %}Administração / Contatos / Qualidade da base{% endblock %}
+{% block content %}
+<div class="page-heading">
+    <h1>Qualidade da base</h1>
+    <p>Identifique números com problemas de entrega e importe as correções do call center.</p>
+</div>
+{% include "components/contact_tabs.html" %}
+<div class="metrics-grid">
+    {% for key,label in filters.items() %}
+    <article class="metric-card">
+        <span class="metric-label">{{ label }}</span>
+        <strong class="metric-value">{{ counts[key]|br_integer }}</strong>
+    </article>
+    {% endfor %}
+</div>
+<section class="panel section-spacing">
+    <h2>Exportar contatos para revisão</h2>
+    <p class="muted">O arquivo contém somente contatos com falhas consecutivas ou bloqueio vigente. Números substituídos e contatos com opt-out são excluídos.</p>
+    <form method="get" action="{{ url_for('admin.contact_quality_export') }}" class="filter-bar">
+        <div class="filter-field grow">
+            <label for="filter">Contatos</label>
+            <select id="filter" name="filter" class="form-control">
+                {% for key,label in filters.items() %}
+                <option value="{{ key }}">{{ label }} ({{ counts[key]|br_integer }})</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="filter-field">
+            <label for="batch">Lote (até 10.000 contatos)</label>
+            <input id="batch" name="batch" type="number" min="1" max="100000" value="1" class="form-control" required>
+        </div>
+        <button class="btn btn-primary" type="submit">Exportar CSV</button>
+    </form>
+</section>
+<section class="panel section-spacing">
+    <h2>Importar correções do call center</h2>
+    <p>Preencha exclusivamente as três últimas colunas do CSV exportado. Preserve as demais colunas, incluindo ID, telefone atual e referência. Salve em UTF-8, com separador ponto e vírgula.</p>
+    <div class="table-responsive">
+        <table>
+            <thead><tr><th>Ação</th><th>Novo telefone</th><th>Resultado</th></tr></thead>
+            <tbody>
+                <tr><td><code>CORRIGIR_TELEFONE</code></td><td>Obrigatório</td><td>Bloqueia o número anterior e cria cadastro vinculado sem consentimento automático.</td></tr>
+                <tr><td><code>NUMERO_VALIDADO</code></td><td>Em branco</td><td>Remove o bloqueio e zera as falhas consecutivas, preservando o consentimento.</td></tr>
+                <tr><td><code>BLOQUEAR</code></td><td>Em branco</td><td>Bloqueia manualmente número incorreto ou inválido.</td></tr>
+                <tr><td>Em branco ou <code>SEM_ALTERACAO</code></td><td>Em branco</td><td>Nenhuma alteração.</td></tr>
+            </tbody>
+        </table>
+    </div>
+    <p class="muted">A justificativa é obrigatória nas três ações de correção. Até 10.000 registros, 8 MB por arquivo. Nenhum envio de mensagem é realizado por esta operação.</p>
+    <form method="post" enctype="multipart/form-data">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="operation" value="preview">
+        <div class="form-group">
+            <label for="file">CSV revisado *</label>
+            <input type="file" id="file" name="file" accept=".csv,text/csv" required class="form-control">
+        </div>
+        <button class="btn btn-primary" type="submit">Validar arquivo</button>
+    </form>
+</section>
+{% set labels={'CORRIGIR_TELEFONE':'Telefones corrigidos','NUMERO_VALIDADO':'Números validados','BLOQUEAR':'Bloqueios manuais'} %}
+{% if preview is not none %}
+<section class="panel section-spacing">
+    <h2>Resultado da validação</h2>
+    <div class="metrics-grid">
+        {% for key,label in labels.items() %}
+        <article class="metric-card"><span class="metric-label">{{ label }}</span><strong class="metric-value">{{ preview.counts.get(key,0)|br_integer }}</strong></article>
+        {% endfor %}
+        <article class="metric-card"><span class="metric-label">Impedimentos</span><strong class="metric-value">{{ preview.errors|length|br_integer }}</strong></article>
+        <article class="metric-card"><span class="metric-label">Sem alteração</span><strong class="metric-value">{{ preview.ignored|br_integer }}</strong></article>
+    </div>
+    {% if preview.errors %}
+    <div class="alert alert-warning">As linhas com impedimentos não serão importadas. Baixe o relatório para revisá-las em lote.</div>
+    <form method="post">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="operation" value="errors">
+        <input type="hidden" name="token" value="{{ error_token }}">
+        <button type="submit" class="btn btn-outline">Exportar impedimentos</button>
+    </form>
+    <div class="table-responsive section-spacing">
+        <table><thead><tr><th>Linha</th><th>ID</th><th>Impedimento</th></tr></thead>
+        <tbody>{% for item in preview.errors[:50] %}<tr><td>{{ item.line|br_integer }}</td><td>{{ item.id }}</td><td>{{ item.error }}</td></tr>{% endfor %}</tbody></table>
+    </div>
+    {% if preview.errors|length>50 %}<p class="muted">Exibindo até 50 impedimentos. A exportação inclui todos.</p>{% endif %}
+    {% endif %}
+    {% if token %}
+    <form method="post" class="section-spacing">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="operation" value="apply">
+        <input type="hidden" name="token" value="{{ token }}">
+        <div class="form-group"><label class="checkbox-label"><input type="checkbox" name="confirm" value="yes" required> Confirmo a aplicação das {{ preview.valid|length|br_integer }} correções válidas. As demais linhas não serão alteradas.</label></div>
+        <button class="btn btn-primary" type="submit">Aplicar correções válidas</button>
+    </form>
+    <p class="muted">A validação não alterou a base. A prévia expira em 30 minutos. Se algum contato mudar, nenhuma correção será aplicada até nova validação.</p>
+    {% else %}
+    <div class="alert alert-info">Nenhuma correção válida disponível para aplicação.</div>
+    {% endif %}
+</section>
+{% endif %}
+{% if result is not none %}
+<section class="panel section-spacing">
+    <h2>Correções aplicadas</h2>
+    <dl class="detail-list">{% for key,label in labels.items() %}<dt>{{ label }}</dt><dd>{{ result.get(key,0)|br_integer }}</dd>{% endfor %}</dl>
+    <p class="muted">Os novos telefones precisam de autorização para o recebimento de campanhas. As alterações foram registradas no histórico de cada contato.</p>
+</section>
+{% endif %}
+{% endblock %}

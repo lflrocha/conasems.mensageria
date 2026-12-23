@@ -8,6 +8,8 @@ from .inbox_workflow_schema import DDL as INBOX_WORKFLOW_SCHEMA
 from .inbox_tools_schema import DDL as INBOX_TOOLS_SCHEMA
 from .services.inbox_replies import DDL as INBOX_REPLIES_SCHEMA
 from .campaign_collections_schema import DDL as COLLECTIONS_SCHEMA
+from .contact_delivery_schema import DDL as CONTACT_DELIVERY_SCHEMA
+from .contact_corrections_schema import DDL as CONTACT_CORRECTIONS_SCHEMA
 
 
 SCHEMA = """
@@ -340,6 +342,8 @@ SCHEMA += INBOX_WORKFLOW_SCHEMA
 SCHEMA += INBOX_REPLIES_SCHEMA
 SCHEMA += INBOX_TOOLS_SCHEMA
 SCHEMA += COLLECTIONS_SCHEMA
+SCHEMA += CONTACT_DELIVERY_SCHEMA
+SCHEMA += CONTACT_CORRECTIONS_SCHEMA
 
 
 def initialize():

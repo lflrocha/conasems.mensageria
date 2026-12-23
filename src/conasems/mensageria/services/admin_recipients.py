@@ -14,6 +14,8 @@ class AdminRecipientService:
 
     REASONS = {
         "without_consent": "Sem consentimento",
+        "blocked_error": "Bloqueado por erro",
+        "blocked_manual": "Bloqueado manualmente",
         "identity_conflict": "Conflito de identidade",
         "possible_duplicate": "Possível duplicidade",
         "missing_phone": "Telefone ausente",
@@ -163,6 +165,8 @@ class AdminRecipientService:
                 "total": 0,
                 "eligible": 0,
                 "without_consent": 0,
+                "blocked_error": 0,
+                "blocked_manual": 0,
                 "identity_conflict": 0,
                 "possible_duplicate": 0,
                 "missing_phone": 0,
@@ -556,3 +560,33 @@ class AdminRecipientService:
 
             conn.close()
 
+
+    def remove_blocked(self, campaign_id, expected_count, actor):
+        """Remoção coletiva somente de destinatários nunca tentados em rascunho."""
+        conn=get_connection()
+        try:
+            conn.execute("PRAGMA foreign_keys=ON")
+            conn.execute("BEGIN IMMEDIATE")
+            RecipientService._get_campaign(conn,campaign_id,draft_only=True)
+            rows=conn.execute("""SELECT r.id,r.contact_id FROM campaign_recipients r
+                JOIN contact_delivery_health h ON h.contact_id=r.contact_id
+                WHERE r.campaign_id=? AND r.status='pending' AND r.attempts=0
+                  AND r.message_id IS NULL AND h.block_kind IS NOT NULL ORDER BY r.id""",
+                (campaign_id,)).fetchall()
+            if not rows or expected_count!=len(rows):
+                raise MensageriaError("A quantidade de bloqueados mudou. Atualize a página e confira novamente.")
+            conn.executemany("""DELETE FROM campaign_recipients WHERE id=? AND campaign_id=?
+                AND status='pending' AND attempts=0 AND message_id IS NULL""",
+                [(r["id"],campaign_id) for r in rows])
+            conn.execute("""UPDATE campaigns SET updated_at=?,validated_at=NULL,
+                template_fingerprint=NULL,validation_report=NULL WHERE id=?""",(now(),campaign_id))
+            self._audit(conn,actor,"campaign.recipients_remove_blocked",{
+                "campaign_id":campaign_id,"count":len(rows),
+                "recipient_ids":[r["id"] for r in rows]})
+            conn.commit()
+            return len(rows)
+        except Exception:
+            conn.rollback()
+            raise
+        finally:
+            conn.close()

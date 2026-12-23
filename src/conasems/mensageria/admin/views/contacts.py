@@ -6,8 +6,10 @@ from flask import (
 )
 
 from ...storage import get_connection
+from ...services.contact_delivery import STATUS_SQL, STATUS_LABELS as CONTACT_STATUS_LABELS
 
 from ..permissions import permission_required
+from ...services.contact_corrections import history, replacement
 
 from ..pagination import (
     get_pagination,
@@ -28,6 +30,10 @@ def register_contacts(bp):
         opt_in = request.args.get(
             "opt_in", ""
         )
+
+        status = request.args.get("status", "")
+        if status not in CONTACT_STATUS_LABELS:
+            status = ""
 
         page, per_page = get_pagination()
 
@@ -58,7 +64,12 @@ def register_contacts(bp):
                 int(opt_in)
             )
 
+        if status:
+            filters.append("("+STATUS_SQL+") = ?")
+            parameters.append(status)
+
         where = " AND ".join(filters)
+        source = " FROM contacts c LEFT JOIN contact_delivery_health h ON h.contact_id=c.id "
 
         conn = get_connection()
 
@@ -66,42 +77,19 @@ def register_contacts(bp):
 
             conn.execute("BEGIN")
 
-            counters = conn.execute("""
-                SELECT
-                    COUNT(*) AS total,
+            groups = conn.execute("SELECT "+STATUS_SQL+" AS operational_status, COUNT(*) AS total"
+                                  +source+" GROUP BY operational_status").fetchall()
+            counters = {key:0 for key in CONTACT_STATUS_LABELS}
+            counters.update({row["operational_status"]:row["total"] for row in groups})
+            counters["total"] = sum(counters.values())
 
-                    COALESCE(
-                        SUM(
-                            CASE WHEN opt_in = 1
-                            THEN 1 ELSE 0 END
-                        ), 0
-                    ) AS authorized,
-
-                    COALESCE(
-                        SUM(
-                            CASE WHEN opt_in = 0
-                            THEN 1 ELSE 0 END
-                        ), 0
-                    ) AS unauthorized
-
-                FROM contacts
-            """).fetchone()
-
-            total = conn.execute(
-                "SELECT COUNT(*) "
-                "FROM contacts c WHERE "
-                + where,
-                parameters
-            ).fetchone()[0]
+            total = conn.execute("SELECT COUNT(*) "+source+" WHERE "+where,parameters).fetchone()[0]
 
             rows = conn.execute(
                 """
-                SELECT c.*
-
-                FROM contacts c
-
-                WHERE
+                SELECT c.*, COALESCE(h.consecutive_failures,0) AS consecutive_failures,
                 """
+                + STATUS_SQL + " AS operational_status " + source + " WHERE "
                 + where
                 + """
                 ORDER BY c.name COLLATE NOCASE, c.id
@@ -124,6 +112,8 @@ def register_contacts(bp):
                 counters=dict(counters),
                 search=search,
                 opt_in=opt_in,
+                status=status,
+                contact_status_labels=CONTACT_STATUS_LABELS,
                 pagination=pagination_data(
                     total,
                     page,
@@ -146,11 +136,11 @@ def register_contacts(bp):
 
             conn.execute("BEGIN")
 
-            contact = conn.execute("""
-                SELECT *
-                FROM contacts
-                WHERE id = ?
-            """, (contact_id,)).fetchone()
+            contact = conn.execute("SELECT c.*, "+STATUS_SQL+" AS operational_status "
+                "FROM contacts c LEFT JOIN contact_delivery_health h ON h.contact_id=c.id WHERE c.id=?",
+                (contact_id,)).fetchone()
+            health = conn.execute("SELECT * FROM contact_delivery_health WHERE contact_id=?",
+                                  (contact_id,)).fetchone()
 
             if not contact:
 
@@ -231,6 +221,10 @@ def register_contacts(bp):
             return render_template(
                 "contacts/detail.html",
                 contact=dict(contact),
+                health=dict(health) if health else {},
+                delivery_history=history(conn,contact_id),
+                replaced=bool(replacement(conn,contact_id)),
+                contact_status_labels=CONTACT_STATUS_LABELS,
                 aliases=[
                     dict(row)
                     for row in aliases

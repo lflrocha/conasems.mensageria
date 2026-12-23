@@ -32,6 +32,8 @@ REPORT_LABELS = {
     "invalid": "Registros invalidos",
     "invalid_parameters": "Parametros invalidos",
     "without_consent": "Sem consentimento",
+    "blocked_error": "Bloqueado por erro",
+    "blocked_manual": "Bloqueado manualmente",
     "identity_conflict": "Conflito de identidade",
     "possible_duplicate": "Possivel duplicidade",
     "missing_phone": "Telefone ausente",
