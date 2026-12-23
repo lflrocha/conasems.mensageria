@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+{% block title %}Conciliação financeira{% endblock %}
+{% block breadcrumb %}Administração / Financeiro / Conciliação{% endblock %}
+{% block content %}
+<a class="back-link" href="{{ url_for('admin.finance', month=result.month) }}">← Voltar para financeiro</a>
+<div class="page-heading">
+    <h1>Conciliação financeira</h1>
+    <p>Fechamento por mês e acompanhamento financeiro das campanhas.</p>
+</div>
+{% include "components/finance_tabs.html" %}
+<section class="panel section-spacing">
+    <div class="heading-actions">
+        <h2>Fechamento consolidado do mês</h2>
+        {% if billing.closed and has_permission(current_user,"finance.reconcile") %}
+        <a class="btn btn-primary" href="{{ url_for('admin.finance_reconciliation_month',month=billing.month) }}">{{ "Revisar fechamento" if billing.record else "Registrar fechamento" }}</a>
+        {% endif %}
+    </div>
+    <div class="metrics-grid">
+        <article class="metric-card"><span class="metric-label">Apurado no mês</span><strong class="metric-value">{{ billing.live.apured_micros|br_currency_micros }}</strong></article>
+        <article class="metric-card"><span class="metric-label">Faturado informado</span><strong class="metric-value">{{ billing.record.billed_micros|br_currency_micros if billing.record else "Não registrado" }}</strong></article>
+        <article class="metric-card"><span class="metric-label">Diferença atual</span><strong class="metric-value">{{ billing.current_difference|br_currency_micros if billing.record else "—" }}</strong></article>
+    </div>
+    {% if billing.record %}
+    <dl class="detail-list">
+        <dt>Referências</dt><dd class="break-text">{{ billing.record.reference }}</dd>
+        <dt>Responsável</dt><dd>{{ billing.record.operator }}</dd>
+        <dt>Registro</dt><dd>{{ billing.record.recorded_at|local_datetime }} · Revisão {{ billing.record.revision|br_integer }}</dd>
+        <dt>Apuração na confirmação</dt><dd>{{ billing.saved.apured_micros|br_currency_micros }}</dd>
+        <dt>Diferença na confirmação</dt><dd>{{ billing.saved_difference|br_currency_micros }}</dd>
+        <dt>Observações</dt><dd class="break-text">{{ billing.record.reason }}</dd>
+    </dl>
+    {% if billing.changed_since_record %}
+    <div class="alert alert-warning">A apuração foi atualizada desde o fechamento. Revise os documentos antes de registrar uma nova revisão.</div>
+    {% elif billing.current_difference != 0 %}
+    <div class="alert alert-warning">Há diferença entre o faturamento informado e a apuração. Consulte a justificativa e verifique a cobrança.</div>
+    {% else %}
+    <div class="alert alert-success">O total informado coincide com a apuração arredondada em centavos. Isso não confirma custos por mensagem.</div>
+    {% endif %}
+    {% elif not billing.closed %}
+    <p class="muted">Mês em andamento. O fechamento estará disponível após o término do mês civil.</p>
+    {% else %}
+    <p class="muted">Nenhum fechamento registrado para este mês.</p>
+    {% endif %}
+    <p class="muted help-text">A comparação é mensal, para todos os lançamentos em BRL do razão de campanhas, independentemente dos filtros abaixo. Não altera orçamento ou custos individuais. Use apenas valores de mensageria com o mesmo escopo e período.</p>
+</section>
+
+<section class="panel section-spacing">
+    <form method="get" class="filter-bar">
+        <div class="filter-field"><label for="month">Mês contábil</label>
+            <input type="month" class="form-control" id="month" name="month" required value="{{ result.month }}"></div>
+        <div class="filter-field grow"><label for="scope">Campanha</label>
+            <select class="form-control" name="scope" id="scope">
+                <option value="">Todas</option>
+                {% for key, name in result.choices.items() %}
+                <option value="{{ key }}" {% if result.scope == key %}selected{% endif %}>{{ name }}{% if key.startswith('s:') %} (avulsa){% endif %}</option>
+                {% endfor %}
+            </select></div>
+        <div class="filter-field"><label for="state">Lançamentos</label><select id="state" name="state" class="form-control">
+            {% for key, name in [('pending','Estimados / incertos'),('confirmed','Confirmados individualmente'),('all','Todos')] %}
+            <option value="{{ key }}" {% if result.state == key %}selected{% endif %}>{{ name }}</option>
+            {% endfor %}
+        </select></div>
+        <button class="btn btn-primary" type="submit">Consultar</button>
+    </form>
+</section>
+<div class="metrics-grid">
+    {% for label, value in [('Comprometido',result.totals.committed_micros),('Apurado (provisório)',result.totals.apured_micros),('Confirmado individualmente',result.totals.confirmed_micros)] %}
+    <article class="metric-card"><span class="metric-label">{{ label }}</span><strong class="metric-value financial-value">{{ value|br_currency_micros }}</strong></article>
+    {% endfor %}
+    <article class="metric-card"><span class="metric-label">Registros em análise da tarifação</span><strong class="metric-value">{{ result.totals.unresolved|br_integer }}</strong></article>
+</div>
+<section class="panel section-spacing">
+    <h2>Comparativo por campanha</h2>
+    <div class="table-responsive"><table>
+        <thead><tr><th>Campanha</th><th>Categoria</th><th>Comprometido</th><th>Apurado</th><th>Confirmado individualmente</th></tr></thead>
+        <tbody>{% for g in result.groups %}<tr><td>{{ g.campaign_name }}</td><td>{{ category_labels.get(g.category,g.category) }}</td>
+        <td>{{ g.committed_micros|br_currency_micros }}</td><td>{{ g.apured_micros|br_currency_micros }}</td><td>{{ g.confirmed_micros|br_currency_micros }}</td></tr>
+        {% else %}<tr><td colspan="5" class="empty-state">Nenhum lançamento no período.</td></tr>{% endfor %}</tbody>
+    </table></div>
+    <p class="muted help-text">Os indicadores consideram todos os lançamentos do mês e da campanha selecionada, independentemente do filtro de situação. Apurado não representa o faturamento definitivo.</p>
+</section>
+<section class="panel section-spacing">
+    <h2>Lançamentos individuais — consulta</h2>
+    <p class="muted">A apuração por mensagem é automática. Esta listagem serve apenas para conferência e investigação de divergências; não é necessário conciliar cada lançamento.</p>
+    <div class="table-responsive"><table>
+        <thead><tr><th>Registro</th><th>Campanha / conjunto</th><th>Entrega</th><th>Situação financeira</th><th>Estimado</th><th>Confirmado individualmente</th>{% if has_permission(current_user,"finance.reconcile") %}<th>Ações</th>{% endif %}</tr></thead>
+        <tbody>
+        {% for item in result.rows %}
+        <tr>
+            <td>#{{ item.id }}</td><td>{{ item.collection_name or item.set_name }}{% if item.collection_name %}<small class="table-secondary">{{ item.set_label }}</small>{% endif %}</td>
+            <td>{{ status_labels.get(item.recipient_status,item.recipient_status) if item.recipient_status else "—" }}</td>
+            <td>{{ {"reserved":"Reservado","estimated":"Estimado","uncertain":"Incerto","confirmed":"Confirmado","released":"Liberado"}.get(item.status,item.status) }}</td>
+            <td>R$ {{ item.estimated_amount|br_decimal(6) }}</td>
+            <td>{% if item.confirmed_micros is not none %}R$ {{ item.confirmed_amount|br_decimal(6) }}{% else %}—{% endif %}</td>
+            {% if has_permission(current_user,"finance.reconcile") %}<td><a class="table-link" href="{{ url_for('admin.finance_reconciliation_item', ledger_id=item.id) }}">Detalhes</a></td>{% endif %}
+        </tr>
+        {% else %}<tr><td colspan="{{ 7 if has_permission(current_user,'finance.reconcile') else 6 }}" class="empty-state">Nenhum lançamento encontrado.</td></tr>{% endfor %}
+        </tbody>
+    </table></div>
+    <div class="pagination-bar">
+        <span class="muted">{{ result.count|br_integer }} registros</span>
+        <nav class="pagination-controls" aria-label="Paginação">
+            {% if result.page > 1 %}<a class="btn btn-outline btn-sm" href="{{ url_for('admin.finance_reconciliation',month=result.month,scope=result.scope,state=result.state,page=result.page-1) }}">Anterior</a>{% endif %}
+            <span class="page-number">Página {{ result.page|br_integer }} de {{ result.pages|br_integer }}</span>
+            {% if result.page < result.pages %}<a class="btn btn-outline btn-sm" href="{{ url_for('admin.finance_reconciliation',month=result.month,scope=result.scope,state=result.state,page=result.page+1) }}">Próxima</a>{% endif %}
+        </nav>
+    </div>
+</section>
+{% endblock %}

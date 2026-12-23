@@ -106,6 +106,9 @@
                     <th>Vigência</th>
                     <th>Fonte</th>
                     <th>Cadastrada por</th>
+                    {% if has_permission(current_user, "finance.manage_rates") %}
+                        <th>Ações</th>
+                    {% endif %}
 
                 </tr>
 
@@ -140,13 +143,22 @@
 
                         <td>{{ rate.created_by }}</td>
 
+                        {% if has_permission(current_user, "finance.manage_rates") %}
+                            <td>
+                                <a class="table-link"
+                                   href="{{ url_for('admin.finance_rate_source', rate_id=rate.id) }}">
+                                    Editar fonte
+                                </a>
+                            </td>
+                        {% endif %}
+
                     </tr>
 
                 {% else %}
 
                     <tr>
 
-                        <td colspan="5" class="empty-state">
+                        <td colspan="{{ 6 if has_permission(current_user, 'finance.manage_rates') else 5 }}" class="empty-state">
 
                             Nenhuma tarifa cadastrada.
 

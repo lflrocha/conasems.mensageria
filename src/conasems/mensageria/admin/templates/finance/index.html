@@ -8,15 +8,12 @@
 
 {% block content %}
 
-<div class="page-heading">
-
-    <h1>Financeiro</h1>
-
-    <p>
-        Acompanhe os custos e limites orçamentários
-        das operações de mensageria.
-    </p>
-
+<div class="page-heading heading-actions">
+    <div>
+        <h1>Financeiro</h1>
+        <p>Acompanhe os custos e limites orçamentários das operações de mensageria.</p>
+    </div>
+    <a class="btn btn-outline" href="{{ url_for('admin.finance_reconciliation', month=month) }}">Conciliação financeira</a>
 </div>
 
 {% include "components/finance_tabs.html" %}
@@ -58,7 +55,7 @@
         ("Custo apurado (provisório)",
          summary.apuration.apured_micros|br_currency_micros),
 
-        ("Custo confirmado",
+        ("Custo confirmado individualmente",
          summary.confirmed_micros|br_currency_micros),
 
         ("Saldo disponível",

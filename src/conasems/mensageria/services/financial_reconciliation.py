@@ -21,7 +21,8 @@ class FinancialReconciliationService:
         amount,
         reference,
         operator,
-        reason
+        reason,
+        require_finalized=False
     ):
 
         FinanceService.validate_operator(
@@ -87,6 +88,25 @@ class FinancialReconciliationService:
                     "Resolva primeiro a ocorrencia "
                     "operacional do destinatario."
                 )
+
+            if require_finalized:
+                # Recheck delivery and campaign status under the same write lock.
+                delivery = conn.execute("""
+                    SELECT c.status AS campaign_status, m.wamid
+                    FROM campaigns c
+                    LEFT JOIN messages m ON m.id = ?
+                    WHERE c.id = ?
+                """, (row["message_id"], row["campaign_id"])).fetchone()
+                if (
+                    row["currency"] != "BRL"
+                    or not delivery
+                    or delivery["campaign_status"] not in ("completed", "cancelled")
+                    or row["recipient_status"] not in ("delivered", "read", "failed")
+                    or not delivery["wamid"]
+                ):
+                    raise MensageriaError(
+                        "Lançamento sem condição final para confirmação individual."
+                    )
 
             timestamp = now()
 

@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Conciliação de lançamento{% endblock %}
+{% block breadcrumb %}Administração / Financeiro / Conciliação / Lançamento{% endblock %}
+{% block content %}
+<a class="back-link" href="{{ url_for('admin.finance_reconciliation',month=item.accounting_month) }}">← Voltar para conciliação</a>
+<div class="page-heading"><h1>Lançamento #{{ item.id }}</h1><p>{{ item.collection_name or item.set_name }}{% if item.collection_name %} · {{ item.set_label }}{% endif %}</p></div>
+<section class="panel section-spacing">
+    <h2>Dados do lançamento</h2>
+    <dl class="detail-list">
+        <dt>Mês contábil</dt><dd>{{ item.accounting_month }}</dd>
+        <dt>Categoria</dt><dd>{{ category_labels.get(item.category,item.category) }}</dd>
+        <dt>Identificador Meta</dt><dd class="break-text">{{ item.wamid or "Indisponível" }}</dd>
+        <dt>Valor estimado</dt><dd>R$ {{ item.estimated_amount|br_decimal(6) }}</dd>
+        <dt>Valor confirmado</dt><dd>{% if item.confirmed_micros is not none %}R$ {{ item.confirmed_amount|br_decimal(6) }}{% else %}—{% endif %}</dd>
+        {% if item.billing_reference %}<dt>Referência da cobrança</dt><dd class="break-text">{{ item.billing_reference }}</dd>{% endif %}
+        {% if item.confirmed_at %}<dt>Confirmado em</dt><dd>{{ item.confirmed_at|local_datetime }}</dd>{% endif %}
+    </dl>
+</section>
+<p class="muted">Consulta individual para auditoria. Registre o demonstrativo consolidado na página de conciliação, sem distribuir valores entre mensagens.</p>
+{% endblock %}

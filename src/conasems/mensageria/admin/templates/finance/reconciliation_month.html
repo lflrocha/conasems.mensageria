@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}Fechamento mensal{% endblock %}
+{% block breadcrumb %}Administração / Financeiro / Conciliação / Fechamento mensal{% endblock %}
+{% block content %}
+<a class="back-link" href="{{ url_for('admin.finance_reconciliation',month=billing.month) }}">← Voltar para conciliação</a>
+<div class="page-heading">
+    <h1>{{ "Revisar fechamento" if billing.record else "Registrar fechamento" }}</h1>
+    <p>Demonstrativo consolidado de mensageria · {{ billing.month }}</p>
+</div>
+<div class="metrics-grid">
+    <article class="metric-card"><span class="metric-label">Apurado (provisório)</span><strong class="metric-value">{{ billing.live.apured_micros|br_currency_micros }}</strong></article>
+    <article class="metric-card"><span class="metric-label">Valor comprometido</span><strong class="metric-value">{{ billing.live.committed_micros|br_currency_micros }}</strong></article>
+    <article class="metric-card"><span class="metric-label">Registros em análise</span><strong class="metric-value">{{ billing.live.unresolved|br_integer }}</strong></article>
+</div>
+{% if billing.closed %}
+<section class="panel section-spacing">
+    <h2>Demonstrativo de cobrança</h2>
+    <div class="alert alert-info">Informe o total de mensageria em BRL correspondente ao mês civil completo, somando os documentos aplicáveis sem duplicidade. Não use um pagamento parcial, saldo pré-pago, tributos ou serviços de outro período. Este registro não modifica os custos individuais ou libera orçamento.</div>
+    {% if comparison is not none %}
+    <dl class="detail-list">
+        <dt>Total informado</dt><dd>{{ comparison.billed|br_currency_micros }}</dd>
+        <dt>Diferença (faturado menos apurado)</dt><dd>{{ comparison.difference|br_currency_micros }}</dd>
+    </dl>
+    <p class="muted break-text">{{ values.reference }}</p>
+    <p class="muted break-text">{{ values.reason }}</p>
+    <form method="post">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="token" value="{{ billing.token }}">
+        <input type="hidden" name="action" value="save">
+        {% for key,value in values.items() %}<input type="hidden" name="{{ key }}" value="{{ value }}">{% endfor %}
+        <div class="form-group"><label><input type="checkbox" name="confirm" value="yes" required> Confirmo que verifiquei os documentos e que o valor corresponde à mensageria do mês completo, no mesmo escopo da apuração.</label></div>
+        <div class="form-actions">
+            <a class="btn btn-outline" href="{{ url_for('admin.finance_reconciliation_month',month=billing.month) }}">Voltar e revisar</a>
+            <button class="btn btn-primary" type="submit">Confirmar fechamento</button>
+        </div>
+    </form>
+    {% else %}
+    <form method="post">
+        <input type="hidden" name="action" value="preview">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="token" value="{{ billing.token }}">
+        <div class="form-group">
+            <label for="billed">Total faturado comparável (R$)</label>
+            <input type="text" inputmode="decimal" class="form-control" name="billed" id="billed" required maxlength="13" placeholder="342,16" value="{{ values.billed }}">
+        </div>
+        <div class="form-group">
+            <label for="reference">Referências dos demonstrativos / faturas</label>
+            <textarea class="form-control" id="reference" name="reference" required maxlength="1000" rows="3">{{ values.reference }}</textarea>
+        </div>
+        <div class="form-group">
+            <label for="reason">Justificativa e observações sobre o período e eventuais divergências</label>
+            <textarea class="form-control" id="reason" name="reason" required maxlength="1000" rows="3">{{ values.reason }}</textarea>
+        </div>
+        <div class="form-actions">
+            <a class="btn btn-outline" href="{{ url_for('admin.finance_reconciliation',month=billing.month) }}">Cancelar</a>
+            <button type="submit" class="btn btn-primary">Conferir valores</button>
+        </div>
+    </form>
+    {% endif %}
+</section>
+{% else %}
+<div class="alert alert-warning">O mês ainda está em andamento. A comparação definitiva deve aguardar seu encerramento e os demonstrativos correspondentes.</div>
+{% endif %}
+{% endblock %}

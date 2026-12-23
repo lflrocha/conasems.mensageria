@@ -13,7 +13,12 @@ from ...storage import get_connection
 from ...exceptions import MensageriaError
 
 from ...services.finance import FinanceService
+from ...services.rate_sources import (
+    get_source_rate, correct_source, RateSourceConflict
+)
 from ...services.financial_apuration import summarize
+from ...services.reconciliation_review import get_review, get_item
+from ...services.monthly_billing import get_preview, record_month, parse_brl, round_cents
 from ...services.admin_overview import consolidate_apuration
 
 from ...services.money import (
@@ -227,6 +232,84 @@ def register_finance(bp):
             month=month
         )
 
+    @bp.get("/financeiro/conciliacao")
+    @permission_required("finance.view")
+    def finance_reconciliation():
+        month = request.args.get("month", FinanceService.today()[:7])
+        try:
+            month = FinanceService.validate_month(month)
+        except MensageriaError:
+            flash("Mês inválido.", "danger")
+            return redirect(url_for("admin.finance_reconciliation"))
+        try:
+            result = get_review(
+                month, request.args.get("scope", ""),
+                request.args.get("state", "all"),
+                request.args.get("page", 1, type=int)
+            )
+        except MensageriaError as exc:
+            flash(str(exc), "danger")
+            return redirect(url_for("admin.finance_reconciliation", month=month))
+        return render_template("finance/reconciliation.html", result=result,
+                               billing=get_preview(month))
+
+    @bp.route("/financeiro/conciliacao/fechamento", methods=["GET", "POST"])
+    @permission_required("finance.view")
+    @permission_required("finance.reconcile")
+    def finance_reconciliation_month():
+        month = request.args.get("month", FinanceService.today()[:7])
+        try:
+            billing = get_preview(month)
+        except MensageriaError as exc:
+            flash(str(exc), "danger")
+            return redirect(url_for("admin.finance_reconciliation"))
+        record = billing["record"]
+        values = {
+            "billed": format_brl(record["billed_micros"]).replace("R$ ", "").replace(".", "") if record else "",
+            "reference": record["reference"] if record else "",
+            "reason": ""
+        }
+        comparison = None
+        if request.method == "POST":
+            values = {key: request.form.get(key, "") for key in values}
+            try:
+                if request.form.get("action") == "preview":
+                    if not billing["closed"]:
+                        raise MensageriaError("O mês ainda está em andamento.")
+                    micros = parse_brl(values["billed"])
+                    if (not values["reference"].strip() or not values["reason"].strip()
+                            or len(values["reference"]) > 1000 or len(values["reason"]) > 1000):
+                        raise MensageriaError("Informe as referências e a justificativa (até 1.000 caracteres cada).")
+                    comparison = {"billed": micros,
+                                  "difference": micros - round_cents(billing["live"]["apured_micros"])}
+                    return render_template("finance/reconciliation_month.html", billing=billing,
+                                           values=values, comparison=comparison)
+                if request.form.get("action") != "save":
+                    raise MensageriaError("Operação inválida.")
+                changed = record_month(
+                    month, values["billed"], values["reference"], values["reason"],
+                    current_user.username, request.form.get("token",""),
+                    request.form.get("confirm") == "yes"
+                )
+            except MensageriaError as exc:
+                flash(str(exc), "danger")
+                return redirect(url_for("admin.finance_reconciliation_month", month=month))
+            else:
+                flash("Fechamento registrado." if changed else "Nenhuma alteração.", "success")
+                return redirect(url_for("admin.finance_reconciliation", month=month))
+        return render_template("finance/reconciliation_month.html", billing=billing,
+                               values=values, comparison=comparison)
+
+    @bp.get("/financeiro/conciliacao/<int:ledger_id>")
+    @permission_required("finance.view")
+    @permission_required("finance.reconcile")
+    def finance_reconciliation_item(ledger_id):
+        item = get_item(ledger_id)
+        if item is None:
+            abort(404)
+        return render_template("finance/reconciliation_item.html", item=item)
+
+
     @bp.get("/financeiro/tarifas")
     @permission_required("finance.view")
     def finance_rates():
@@ -236,6 +319,52 @@ def register_finance(bp):
             rates=FinanceService().list_rates(),
             active_rates=get_active_rates()
         )
+
+    @bp.route(
+        "/financeiro/tarifas/<int:rate_id>/fonte",
+        methods=["GET", "POST"]
+    )
+    @permission_required("finance.view")
+    @permission_required("finance.manage_rates")
+    def finance_rate_source(rate_id):
+        rate = get_source_rate(rate_id)
+        if rate is None:
+            abort(404)
+
+        values = {"source": rate["source"], "reason": ""}
+        if request.method == "POST":
+            values = {
+                "source": request.form.get("source", ""),
+                "reason": request.form.get("reason", "")
+            }
+            try:
+                changed = correct_source(
+                    rate_id, values["source"],
+                    request.form.get("source_token", ""),
+                    current_user.username, values["reason"]
+                )
+            except RateSourceConflict as exc:
+                flash(str(exc), "warning")
+                return redirect(
+                    url_for("admin.finance_rate_source", rate_id=rate_id)
+                )
+            except MensageriaError as exc:
+                flash(str(exc), "danger")
+                # Não renovar o token de uma edição submetida com erro:
+                # evita sobrescrever uma fonte atualizada em outra sessão.
+                rate["source_token"] = request.form.get("source_token", "")
+            else:
+                flash(
+                    "Fonte corrigida com sucesso." if changed
+                    else "Nenhuma alteração na fonte.",
+                    "success" if changed else "info"
+                )
+                return redirect(url_for("admin.finance_rates"))
+
+        return render_template(
+            "finance/rate_source_form.html", rate=rate, values=values
+        )
+
 
     @bp.route(
         "/financeiro/tarifas/nova",

@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+
+{% block title %}Editar fonte da tarifa{% endblock %}
+
+{% block breadcrumb %}
+    Administração / Financeiro / Tarifas / Editar fonte
+{% endblock %}
+
+{% block content %}
+<a class="back-link" href="{{ url_for('admin.finance_rates') }}">
+    ← Voltar para tarifas
+</a>
+
+<div class="page-heading">
+    <h1>Editar fonte da tarifa</h1>
+    <p>Corrija a referência documental sem alterar a tarifa cadastrada.</p>
+</div>
+
+{% include "components/finance_tabs.html" %}
+
+<div class="metrics-grid">
+    <article class="metric-card">
+        <span class="metric-label">Categoria</span>
+        <strong>{{ category_labels.get(rate.category, rate.category) }}</strong>
+    </article>
+    <article class="metric-card">
+        <span class="metric-label">Valor unitário</span>
+        <strong class="metric-value financial-value">R$ {{ rate.amount|replace(".", ",") }}</strong>
+    </article>
+    <article class="metric-card">
+        <span class="metric-label">Vigência</span>
+        <strong>{{ rate.effective_from }}</strong>
+    </article>
+</div>
+
+<section class="panel">
+    <h2>Referência documental</h2>
+
+    <p class="muted">Fonte atual</p>
+    <p class="break-text">{{ rate.source }}</p>
+
+    <form method="post">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="source_token" value="{{ rate.source_token }}">
+
+        <div class="form-group section-spacing">
+            <label for="source">Nova fonte</label>
+            <input type="text" class="form-control" name="source" id="source"
+                   maxlength="1000" required value="{{ values.source }}">
+        </div>
+        <div class="form-group section-spacing">
+            <label for="reason">Justificativa da correção</label>
+            <textarea class="form-control" name="reason" id="reason"
+                      maxlength="500" rows="3" required>{{ values.reason }}</textarea>
+        </div>
+        <div class="alert alert-info section-spacing">
+            A correção será registrada no histórico financeiro. Nenhum valor,
+            orçamento ou lançamento financeiro será alterado.
+        </div>
+        <div class="form-actions">
+            <a class="btn btn-outline" href="{{ url_for('admin.finance_rates') }}">Cancelar</a>
+            <button type="submit" class="btn btn-primary">Salvar correção</button>
+        </div>
+    </form>
+</section>
+{% endblock %}
