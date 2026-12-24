@@ -1,4 +1,10 @@
 
+# Entrada padronizada: instala as proteções antes de importar a aplicação.
+if __name__ == "__main__":
+    from suporte_testes import executar_arquivo
+    raise SystemExit(executar_arquivo(__file__))
+
+
 import os
 import tempfile
 import secrets
@@ -322,7 +328,9 @@ def main():
         )
 
 
-if __name__ == "__main__":
+import unittest
 
-    main()
 
+class FluxoIntegradoTests(unittest.TestCase):
+    def test_fluxo_integrado(self):
+        main()

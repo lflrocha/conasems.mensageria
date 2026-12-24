@@ -1,4 +1,10 @@
 """Exclusão e proteções, em SQLite temporário. Nunca acessa a API."""
+
+# Entrada padronizada: instala as proteções antes de importar a aplicação.
+if __name__ == "__main__":
+    from suporte_testes import executar_arquivo
+    raise SystemExit(executar_arquivo(__file__))
+
 import json
 import os
 import tempfile
@@ -159,5 +165,3 @@ class Tests(unittest.TestCase):
         self.assertEqual(self.c.execute("SELECT COUNT(*) FROM campaign_recipients").fetchone()[0],1)
         self.assertEqual(self.c.execute("SELECT COUNT(*) FROM admin_audit WHERE action='campaign.delete'").fetchone()[0],0)
 
-if __name__=="__main__":
-    unittest.main(verbosity=2)

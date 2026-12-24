@@ -1,4 +1,10 @@
 """Testes isolados — não usam a base de produção nem a API."""
+
+# Entrada padronizada: instala as proteções antes de importar a aplicação.
+if __name__ == "__main__":
+    from suporte_testes import executar_arquivo
+    raise SystemExit(executar_arquivo(__file__))
+
 import sqlite3
 import tempfile
 import unittest
@@ -170,5 +176,3 @@ class Tests(unittest.TestCase):
         with self.assertRaises(MensageriaError):
             s.review_group({"campaign":"1"},g["group"]["key"],g["token"],"admin")
 
-if __name__=="__main__":
-    unittest.main(verbosity=2)

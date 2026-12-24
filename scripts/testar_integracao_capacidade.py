@@ -1,3 +1,9 @@
+
+# Entrada padronizada: instala as proteções antes de importar a aplicação.
+if __name__ == "__main__":
+    from suporte_testes import executar_arquivo
+    raise SystemExit(executar_arquivo(__file__))
+
 import os, tempfile
 from datetime import datetime, timezone, timedelta
 from conasems.mensageria.storage import get_connection
@@ -44,4 +50,11 @@ def main():
             blocked(require_send_context)
         finally: c.close()
     print('OK: bootstrap, reserva, rollback, limite, aumento, validade, qualidade, janela e contexto de envio.')
-if __name__=='__main__':main()
+
+
+import unittest
+
+
+class FluxoIntegradoTests(unittest.TestCase):
+    def test_fluxo_integrado(self):
+        main()

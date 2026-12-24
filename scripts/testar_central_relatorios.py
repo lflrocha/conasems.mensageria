@@ -1,4 +1,10 @@
 """Tests on temporary SQLite fixtures, not production."""
+
+# Entrada padronizada: instala as proteções antes de importar a aplicação.
+if __name__ == "__main__":
+    from suporte_testes import executar_arquivo
+    raise SystemExit(executar_arquivo(__file__))
+
 import csv
 import io
 import sqlite3
@@ -127,5 +133,3 @@ class Tests(unittest.TestCase):
             self.assertEqual(c.execute("SELECT COUNT(*) FROM admin_audit WHERE action='export_contacts'").fetchone()[0],1)
             c.close()
 
-if __name__=="__main__":
-    unittest.main(verbosity=2)

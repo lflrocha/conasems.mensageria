@@ -1,4 +1,10 @@
 """Testes isolados: SQLite em memória, sem Meta, sem base real."""
+
+# Entrada padronizada: instala as proteções antes de importar a aplicação.
+if __name__ == "__main__":
+    from suporte_testes import executar_arquivo
+    raise SystemExit(executar_arquivo(__file__))
+
 import sqlite3
 import unittest
 from unittest.mock import patch,MagicMock
@@ -167,5 +173,3 @@ class Tests(unittest.TestCase):
         self.assertEqual([r["acao"] for r in migrate(self.c,True,True,"teste")["historico"]],["preservado","preservado"])
         self.assertEqual(self.c.execute("SELECT COUNT(*) FROM financial_audit").fetchone()[0],count)
 
-if __name__=="__main__":
-    unittest.main(verbosity=2)

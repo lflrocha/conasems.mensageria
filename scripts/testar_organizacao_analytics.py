@@ -1,4 +1,10 @@
 """Testa agregação da página inicial sem usar o banco de produção."""
+
+# Entrada padronizada: instala as proteções antes de importar a aplicação.
+if __name__ == "__main__":
+    from suporte_testes import executar_arquivo
+    raise SystemExit(executar_arquivo(__file__))
+
 import unittest
 import testar_analytics_campanha
 from conasems.mensageria.services.collection_analytics import overview_report
@@ -40,5 +46,3 @@ class OverviewTests(unittest.TestCase):
         self.assertEqual(overview_report(self.c)["totals"]["total"],5)
 
 
-if __name__=="__main__":
-    unittest.main(verbosity=2)

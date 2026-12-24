@@ -1,4 +1,10 @@
 """Renderiza a página de Analytics em memória, sem banco de produção."""
+
+# Entrada padronizada: instala as proteções antes de importar a aplicação.
+if __name__ == "__main__":
+    from suporte_testes import executar_arquivo
+    raise SystemExit(executar_arquivo(__file__))
+
 import unittest
 from pathlib import Path
 from html.parser import HTMLParser
@@ -10,11 +16,14 @@ def render(data=None, base=None):
     name="analytics/collection.html"
     env=Environment(loader=DictLoader({
         "base.html":base or "{% block content %}{% endblock %}",
-        name:(ROOT/"templates"/name).read_text()
+        name:(ROOT/"templates"/name).read_text(),
+        "components/execution_timing.html":(ROOT/"templates/components/execution_timing.html").read_text()
     }),undefined=StrictUndefined,autoescape=True)
     env.filters.update(br_integer=lambda n:format(n,",d").replace(",","."),local_datetime=str,
                        br_currency_micros=lambda n:"R$ "+f"{n/1000000:,.2f}".translate(str.maketrans(",.",".,")))
     env.globals["url_for"]=lambda endpoint,**kw:"/"+endpoint
+    env.globals.update(has_permission=lambda user, permission: True,
+                       can_export=lambda user, kind: True)
     metrics=dict(total=5596,attempted=5596,delivered=5383,read=2869,
                  failed=133,awaiting=80,pending=0,skipped=0,cancelled=0,uncertain=0,
                  delivery_rate="96,2%",read_rate="53,3%")
@@ -25,7 +34,7 @@ def render(data=None, base=None):
                  "Manhã – lote inicial","Tarde – lote inicial"),1)],
         metrics=metrics,inbound=176,respondents=137,distinct_contacts=5596,
         snapshot_at="18/12/2026 15:00",meta=dict(start="2026-12-17",end="2026-12-18",templates=[]))
-    return env.get_template(name).render(data=data)
+    return env.get_template(name).render(data=data,current_user=None,pdf_ready=False)
 
 
 class TableParser(HTMLParser):
@@ -76,5 +85,3 @@ class Tests(unittest.TestCase):
         self.assertIn("O que significa cada coluna?",html)
         self.assertIn("sem comprovar resposta direta",html)
 
-if __name__=="__main__":
-    unittest.main(verbosity=2)

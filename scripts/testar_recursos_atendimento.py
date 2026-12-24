@@ -1,4 +1,10 @@
 """Testes isolados de textos internos e indicadores, sem acesso à produção."""
+
+# Entrada padronizada: instala as proteções antes de importar a aplicação.
+if __name__ == "__main__":
+    from suporte_testes import executar_arquivo
+    raise SystemExit(executar_arquivo(__file__))
+
 import sqlite3
 import tempfile
 import unittest
@@ -122,5 +128,3 @@ class Tests(unittest.TestCase):
         self.assertEqual(data["received"],0)
         with self.assertRaises(ValueError): tools.period(8)
 
-if __name__=="__main__":
-    unittest.main(verbosity=2)

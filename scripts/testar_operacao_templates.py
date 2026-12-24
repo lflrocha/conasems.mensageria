@@ -1,3 +1,9 @@
+
+# Entrada padronizada: instala as proteções antes de importar a aplicação.
+if __name__ == "__main__":
+    from suporte_testes import executar_arquivo
+    raise SystemExit(executar_arquivo(__file__))
+
 import os, tempfile
 from datetime import datetime, timezone
 from conasems.mensageria.storage import get_connection, get_db_path
@@ -54,4 +60,10 @@ def main():
         assert 'operation.view' in ROLE_PERMISSIONS['manager'] and 'operation.view' not in ROLE_PERMISSIONS['operator'] and 'operation.view' not in ROLE_PERMISSIONS['viewer']
     print('OK: exclusao logica, preservacao, reativacao, paginacao, protecao contra lista vazia e incompleta, previsao e permissoes.')
 
-if __name__=='__main__': main()
+
+import unittest
+
+
+class FluxoIntegradoTests(unittest.TestCase):
+    def test_fluxo_integrado(self):
+        main()

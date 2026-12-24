@@ -1,4 +1,10 @@
 """Testes com SQLite temporário, sem API, sem acesso à base em uso."""
+
+# Entrada padronizada: instala as proteções antes de importar a aplicação.
+if __name__ == "__main__":
+    from suporte_testes import executar_arquivo
+    raise SystemExit(executar_arquivo(__file__))
+
 import os
 import tempfile
 import unittest
@@ -129,5 +135,3 @@ class Tests(unittest.TestCase):
         self.assertEqual(self.c.execute("SELECT COUNT(*) FROM messages WHERE contact_id=1").fetchone()[0],3)
         self.assertEqual(d.block_kind(self.c,1),"error")
 
-if __name__=="__main__":
-    unittest.main(verbosity=2)

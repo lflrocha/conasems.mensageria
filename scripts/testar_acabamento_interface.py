@@ -1,4 +1,10 @@
 """Testes de apresentação: não acessam banco, servidor ou API."""
+
+# Entrada padronizada: instala as proteções antes de importar a aplicação.
+if __name__ == "__main__":
+    from suporte_testes import executar_arquivo
+    raise SystemExit(executar_arquivo(__file__))
+
 import struct
 import unittest
 from decimal import Decimal
@@ -69,5 +75,3 @@ class Tests(unittest.TestCase):
         self.assertEqual(number,"10.184")
 
 
-if __name__=="__main__":
-    unittest.main(verbosity=2)

@@ -1,4 +1,10 @@
 """Sem rede; usa exclusivamente banco temporário e transporte simulado."""
+
+# Entrada padronizada: instala as proteções antes de importar a aplicação.
+if __name__ == "__main__":
+    from suporte_testes import executar_arquivo
+    raise SystemExit(executar_arquivo(__file__))
+
 import json
 import os
 import sqlite3
@@ -152,5 +158,3 @@ class Tests(unittest.TestCase):
         self.assertEqual(self.conn.execute("SELECT COUNT(*) FROM inbox_replies").fetchone()[0],0)
         self.assertEqual(self.calls,0)
 
-if __name__=="__main__":
-    unittest.main(verbosity=2)

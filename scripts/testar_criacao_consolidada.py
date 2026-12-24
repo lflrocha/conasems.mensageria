@@ -1,3 +1,9 @@
+
+# Entrada padronizada: instala as proteções antes de importar a aplicação.
+if __name__ == "__main__":
+    from suporte_testes import executar_arquivo
+    raise SystemExit(executar_arquivo(__file__))
+
 import sqlite3
 import unittest
 from unittest.mock import patch, MagicMock
@@ -133,5 +139,3 @@ class Tests(unittest.TestCase):
                 repeat=mod.RecipientService().import_csv(b,str(csv),[],dry_run=True)
                 self.assertEqual((repeat["cross_set_duplicates"],repeat["updated"]),(1,1))
 
-if __name__=="__main__":
-    unittest.main(verbosity=2)

@@ -1,4 +1,10 @@
 """Testes isolados, sem chamadas reais nem banco de produção."""
+
+# Entrada padronizada: instala as proteções antes de importar a aplicação.
+if __name__ == "__main__":
+    from suporte_testes import executar_arquivo
+    raise SystemExit(executar_arquivo(__file__))
+
 import os
 import sqlite3
 import unittest
@@ -93,5 +99,3 @@ class RecoveryTests(unittest.TestCase):
                 self.assertEqual(r.send(1,uuid.uuid4().hex,"Oi",2,"op","127.0.0.1",self.api),"accepted")
         self.assertEqual(self.calls,1)
 
-if __name__=="__main__":
-    unittest.main(verbosity=2)

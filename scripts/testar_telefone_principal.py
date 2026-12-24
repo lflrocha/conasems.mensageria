@@ -1,3 +1,9 @@
+
+# Entrada padronizada: instala as proteções antes de importar a aplicação.
+if __name__ == "__main__":
+    from suporte_testes import executar_arquivo
+    raise SystemExit(executar_arquivo(__file__))
+
 import sqlite3
 import unittest
 from unittest.mock import patch
@@ -65,5 +71,3 @@ class Tests(unittest.TestCase):
         self.db.rollback()
         self.assertEqual(self.contact()["phone"],OLD)
 
-if __name__=="__main__":
-    unittest.main(verbosity=2)

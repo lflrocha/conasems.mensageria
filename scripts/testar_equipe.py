@@ -1,4 +1,10 @@
 """Testes em banco temporário, sem contas nem envios de produção."""
+
+# Entrada padronizada: instala as proteções antes de importar a aplicação.
+if __name__ == "__main__":
+    from suporte_testes import executar_arquivo
+    raise SystemExit(executar_arquivo(__file__))
+
 import os
 import sqlite3
 import tempfile
@@ -100,5 +106,3 @@ class Tests(unittest.TestCase):
         self.assertNotIn("users.manage",ROLE_PERMISSIONS["manager"])
         self.assertIn("analytics.view",ROLE_PERMISSIONS["viewer"])
 
-if __name__=="__main__":
-    unittest.main(verbosity=2)

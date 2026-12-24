@@ -1,4 +1,10 @@
 """Testes do fluxo em lote, em SQLite temporário e sem API."""
+
+# Entrada padronizada: instala as proteções antes de importar a aplicação.
+if __name__ == "__main__":
+    from suporte_testes import executar_arquivo
+    raise SystemExit(executar_arquivo(__file__))
+
 import csv
 import io
 import os
@@ -138,5 +144,3 @@ class Tests(unittest.TestCase):
         rows[0].update(acao="APAGAR",justificativa="Inválido")
         self.assertEqual(len(q.preview(self.csv(rows),ACTOR)["errors"]),1)
 
-if __name__=="__main__":
-    unittest.main(verbosity=2)

@@ -1,1930 +1,674 @@
-
 # Conasems Mensageria
 
-Sistema de gerenciamento e envio de mensagens institucionais
-do Conselho Nacional de Secretarias Municipais de Saúde
-(Conasems), integrado à WhatsApp Business Cloud API da Meta.
+Plataforma institucional de comunicação do Conselho Nacional de Secretarias Municipais de Saúde (Conasems), integrada à WhatsApp Business Cloud API da Meta.
 
-O projeto tem como objetivo disponibilizar uma infraestrutura
-centralizada para comunicação com alunos, profissionais de
-saúde, gestores municipais e outros públicos do Conasems.
+O sistema centraliza campanhas de comunicação, contatos e consentimentos, atendimento, acompanhamento de entregas, indicadores, gestão financeira e relatórios. A interface administrativa é uma aplicação web própria, sem dependência do Plone.
 
-A solução contempla notificações educacionais, acompanhamento
-de mensagens, gerenciamento de contatos, controle de
-consentimento e, futuramente, campanhas de comunicação em lote.
+**Versão 1.0 — homologação funcional concluída.** Em 23/12/2026 (horário de Brasília), a execução consolidada no servidor registrou 55 suítes e 213 testes aprovados, sem falhas, erros ou testes ignorados. A revisão documental, o commit e a publicação da tag de versão são etapas de fechamento; a existência desta documentação não significa que a tag já foi criada.
 
----
+- Administração: <https://conasemsmensageria.lflr.com.br/admin/>
+- Saúde da aplicação: <https://conasemsmensageria.lflr.com.br/health>
+- Webhook: `/webhook/whatsapp`
+
+## Sumário
+
+1. [Funcionalidades](#1-funcionalidades)
+2. [Arquitetura e tecnologia](#2-arquitetura-e-tecnologia)
+3. [Instalação e configuração](#3-instalação-e-configuração)
+4. [Implantação e serviços](#4-implantação-e-serviços)
+5. [Campanhas e disparos](#5-campanhas-e-disparos)
+6. [Contatos e entregabilidade](#6-contatos-e-entregabilidade)
+7. [Atendimento](#7-atendimento)
+8. [Financeiro](#8-financeiro)
+9. [Analytics e relatórios](#9-analytics-e-relatórios)
+10. [Usuários e segurança](#10-usuários-e-segurança)
+11. [Operação e diagnóstico](#11-operação-e-diagnóstico)
+12. [Banco de dados, backup e migrações](#12-banco-de-dados-backup-e-migrações)
+13. [Testes automatizados](#13-testes-automatizados)
+14. [Manutenção e evolução](#14-manutenção-e-evolução)
 
 ## 1. Funcionalidades
 
-### Implementadas
+| Módulo | Recursos disponíveis |
+|---|---|
+| Visão geral | Indicadores consolidados de campanhas, mensagens, contatos e situação operacional |
+| Campanhas | Campanha com um template e vários conjuntos de envios; importação CSV, validação, aprovação, orçamento, agendamento, pausa, retomada, cancelamento e acompanhamento |
+| Operação | Dispatcher contínuo, fila, estimativa de conclusão, capacidade em janela móvel, qualidade da conta e bloqueios de segurança |
+| Contatos | Cadastro, grupos, consentimentos, identificação por aliases, normalização de telefones, bloqueios e correções cadastrais |
+| Templates | Sincronização com a Meta, consulta de categoria, idioma, situação e variáveis |
+| Caixa de entrada | Conversas recebidas, atribuição de atendimentos, respostas rápidas, resposta condicionada à janela de atendimento e resolução |
+| Mensagens | Histórico de mensagens enviadas e recebidas, status e eventos |
+| Financeiro | Tarifas históricas por vigência, orçamentos, reserva, apuração e conciliação mensal |
+| Analytics | Resultados consolidados, análise por campanha e conjunto, indicadores de templates e cliques da Meta |
+| Relatórios | PDF executivo por campanha, exportações CSV de públicos, destinatários, resultados e qualidade da base |
+| Ocorrências | Análise de falhas por grupo de erro, histórico e reprocessamento controlado, quando elegível |
+| Administração | Usuários, perfis, autorização individual de respostas, auditoria e controle de acesso às exportações |
 
-- Integração com a WhatsApp Business Cloud API.
-- Envio de mensagens de texto.
-- Envio de mensagens utilizando templates.
-- Consulta de templates cadastrados na Meta.
-- Verificação de aprovação dos templates.
-- Sincronização periódica dos templates.
-- Recebimento de webhooks.
-- Validação do token de verificação do webhook.
-- Validação criptográfica da assinatura dos eventos.
-- Armazenamento dos eventos brutos.
-- Processamento assíncrono dos eventos.
-- Prevenção de duplicidade de eventos.
-- Registro das mensagens enviadas e recebidas.
-- Acompanhamento dos status de entrega e leitura.
-- Registro de falhas de envio.
-- Histórico de alterações dos status das mensagens.
-- Cadastro automático de contatos.
-- Importação de contatos por CSV.
-- Simulação de importação.
-- Normalização e validação de telefones.
-- Pesquisa e listagem de contatos.
-- Controle de opt-in e opt-out.
-- Histórico de consentimentos.
-- Separação entre telefone e WhatsApp ID.
-- Resolução de identidade por aliases.
-- Unificação administrativa de contatos duplicados.
-- Serviços systemd.
-- Diagnóstico operacional por linha de comando.
+As funções estão implementadas. A disponibilidade de cada ação depende do perfil, das configurações, do estado da campanha ou do atendimento e dos controles operacionais.
 
-O envio utilizando templates está implementado, mas sua
-validação completa depende da aprovação dos modelos pela Meta.
+## 2. Arquitetura e tecnologia
 
-### Em desenvolvimento
+- Python 3, Flask, Jinja, Flask-Login, Werkzeug e Gunicorn.
+- SQLite em modo WAL, com transações e registros de auditoria.
+- Requests, python-dotenv, phonenumbers e ReportLab.
+- Nginx como proxy reverso HTTPS, systemd para serviços e tarefas periódicas.
+- WhatsApp Business Cloud API para comunicação com a Meta.
 
-- Cancelamento automático de notificações pelo WhatsApp.
-- Tratamento administrativo de conflitos de identidade.
-- Gerenciamento de campanhas.
-- Segmentação dos destinatários.
-- Personalização de variáveis dos templates.
-- Fila de disparos.
-- Agendamento de campanhas.
-- Controle de velocidade de envio.
-- Tratamento de retentativas.
-- Prevenção de disparos duplicados.
-- Controle de custos.
-- Dashboard de acompanhamento.
-- Interface administrativa integrada ao Plone.
-- Relatórios e exportação de dados.
-- Controle de acesso e auditoria.
-
----
-
-## 2. Tecnologias
-
-- Python 3
-- Flask
-- Gunicorn
-- SQLite
-- Requests
-- Python Dotenv
-- Phonenumbers
-- Nginx
-- Systemd
-- WhatsApp Business Cloud API
-
-O projeto utiliza uma arquitetura modular, com separação
-entre comunicação com a API, persistência, processamento
-de eventos e regras de negócio.
-
-A compatibilidade com Python 3.8 é um objetivo do projeto,
-especialmente para futura integração com Plone 5.2.
-
----
-
-## 3. Arquitetura
+Utilize a versão de Python e as dependências declaradas no pacote e no ambiente virtual homologado. Não se pressupõe compatibilidade com Python 3.8 ou integração com Plone.
 
 ```mermaid
-flowchart TD
-    M[Meta WhatsApp Cloud API]
-    N[Nginx HTTPS]
-    G[Gunicorn]
-    F[Flask Webhooks]
-    E[Eventos brutos]
-    W[Worker de eventos]
-    D[(SQLite)]
-    S[Sender Service]
-    C[Contact Service]
-    I[Identity Service]
-    T[Template Service]
-    P[Timer systemd]
-
-    M --> N
-    N --> G
-    G --> F
-    F --> E
-    E --> D
-    D --> W
+flowchart LR
+    U[Equipe Conasems] --> N[Nginx HTTPS]
+    M[WhatsApp Cloud API] --> N
+    N --> F[Gunicorn / Flask]
+    F --> A[Interface administrativa]
+    F --> H[Webhook]
+    A --> D[(SQLite)]
+    H --> D
+    D --> W[Worker de eventos]
     W --> D
+    D --> Q[Dispatcher]
+    Q --> M
+    Q --> D
+    A --> R[Serviço de respostas]
+    R --> M
+    R --> D
+    T[Timers systemd] --> S[Sincronizações]
     S --> M
     S --> D
-    C --> I
-    S --> I
-    W --> I
-    I --> D
-    P --> T
-    T --> M
-    T --> D
 ```
 
-### Recebimento de mensagens
+**Recebimento:** o webhook valida as requisições da Meta, armazena os eventos brutos de forma deduplicada e responde à API. O worker processa eventos pendentes, atualizando contatos, mensagens, status e dados de tarifação.
 
-1. A Meta envia um evento ao webhook.
-2. O Nginx encaminha a requisição ao Gunicorn.
-3. A aplicação Flask valida a assinatura.
-4. O evento bruto é armazenado no SQLite.
-5. O webhook responde à Meta.
-6. O worker identifica os eventos pendentes.
-7. Os contatos e mensagens são registrados.
-8. O evento é marcado como processado.
+**Envio em lote:** o dispatcher seleciona destinatários elegíveis, verifica controles de operação, capacidade e financeiro, registra a tentativa e envia pela API. A confirmação de entrega e leitura chega de forma assíncrona.
 
-### Envio de mensagens
+**Atendimento:** as respostas são submetidas a controles próprios de identidade, prazo, perfil, atribuição e autorização. Resultados incertos exigem revisão.
 
-1. O Sender Service recebe uma solicitação.
-2. A biblioteca WhatsApp realiza a chamada à Meta.
-3. A Meta retorna o identificador da mensagem.
-4. O Sender Service registra a mensagem no banco.
-5. O webhook recebe atualizações de status.
-6. O worker atualiza a situação da mensagem.
-
----
-
-## 4. Estrutura do projeto
+### Estrutura do repositório
 
 ```text
 conasems.mensageria/
 ├── README.md
-├── setup.py
-├── .env.example
-├── .gitignore
-├── deploy/
-│   ├── systemd/
-│   └── nginx/
-├── data/
-├── imports/
-├── scripts/
-│   ├── init_db.py
-│   ├── teste.py
-│   ├── listar_eventos.py
-│   ├── processar_eventos.py
-│   ├── listar_mensagens.py
-│   ├── listar_templates.py
-│   ├── listar_templates_local.py
-│   ├── sincronizar_templates.py
-│   ├── enviar_mensagem.py
-│   ├── enviar_template.py
-│   ├── importar_contatos.py
-│   ├── listar_contatos.py
-│   ├── consentimento.py
-│   ├── migrar_contatos.py
-│   ├── unificar_contatos.py
-│   └── status.py
-└── src/
-    └── conasems/
-        └── mensageria/
-            ├── config.py
-            ├── database.py
-            ├── exceptions.py
-            ├── storage.py
-            ├── templates.py
-            ├── whatsapp.py
-            ├── webhooks.py
-            ├── worker.py
-            └── services/
-                ├── contacts.py
-                ├── events.py
-                ├── identity.py
-                ├── sender.py
-                └── templates.py
+├── scripts/                       # administração, migrações e testes
+├── src/conasems/mensageria/
+│   ├── admin/                     # rotas, templates HTML e arquivos estáticos
+│   ├── services/                  # regras de negócio
+│   ├── access_policy.py           # política de acesso
+│   ├── config.py                  # configuração Meta
+│   ├── database.py                # esquema principal
+│   ├── *_schema.py                # esquemas complementares
+│   ├── storage.py                 # persistência
+│   ├── webhooks.py                # aplicação HTTP
+│   ├── worker.py                  # processamento de eventos
+│   ├── dispatcher.py              # processamento contínuo de disparos
+│   └── whatsapp.py                # cliente da API
+├── deploy/                        # modelos de implantação
+├── data/                          # dados locais, fora do Git
+├── imports/                       # arquivos operacionais, fora do Git
+└── venv/                          # ambiente virtual local
 ```
 
-Os diretórios data e imports são locais e não devem ser
-versionados no Git.
+## 3. Instalação e configuração
 
----
+As instruções de infraestrutura descrevem o ambiente Linux/systemd já utilizado pelo projeto. Em uma instalação nova, confira os arquivos de empacotamento e de implantação do checkout antes de aplicá-los. A atualização de um sistema existente **não** exige recriar o banco nem substituir seu arquivo `.env`.
 
-## 5. Pré-requisitos
+### 3.1. Pré-requisitos
 
-- Servidor Linux com systemd.
-- Python 3 e suporte a ambientes virtuais.
-- Git.
-- Nginx.
-- Domínio ou subdomínio com HTTPS.
-- Aplicativo cadastrado na Meta.
-- Conta WhatsApp Business (WABA).
-- Número de telefone registrado na Meta.
-- Token de acesso com as permissões necessárias.
+Servidor Linux, Git, Python 3 com suporte a venv, Nginx, SQLite, domínio HTTPS e conta empresarial do WhatsApp com aplicativo e número registrados na Meta.
 
-Os exemplos de instalação utilizam Debian ou Ubuntu.
+Exemplo Debian/Ubuntu:
 
 ```bash
-apt update
-
-apt install -y \
-    python3 \
-    python3-venv \
-    python3-pip \
-    git \
-    nginx \
-    sqlite3 \
-    curl
+sudo apt update
+sudo apt install python3 python3-venv python3-pip git nginx sqlite3 curl
 ```
 
----
-
-## 6. Instalação
-
-### 6.1. Criar usuário de serviço
+Crie o usuário de serviço se ainda não existir:
 
 ```bash
-id mensageria >/dev/null 2>&1 || \
-    useradd \
-        --system \
-        --user-group \
-        --home-dir /opt/conasems.mensageria \
-        --no-create-home \
-        --shell /usr/sbin/nologin \
-        mensageria
+id mensageria >/dev/null 2>&1 || sudo useradd \
+  --system --user-group --home-dir /opt/conasems.mensageria \
+  --no-create-home --shell /usr/sbin/nologin mensageria
 ```
 
-### 6.2. Clonar o repositório
+Clone o repositório privado com credencial autorizada e instale o pacote:
 
 ```bash
 cd /opt
-
-git clone \
-    git@github.com:lflrocha/conasems.mensageria.git
-
+git clone git@github.com:lflrocha/conasems.mensageria.git
 cd conasems.mensageria
-```
-
-O acesso ao repositório privado deve estar configurado
-previamente por uma credencial autorizada.
-
-### 6.3. Criar ambiente virtual
-
-```bash
 python3 -m venv venv
-
-source venv/bin/activate
-
-pip install --upgrade pip
-
-pip install -e .
+venv/bin/python -m pip install -e .
 ```
 
-### 6.4. Criar diretórios locais
+O checkout deve pertencer a um usuário responsável pela manutenção; o usuário de serviço precisa conseguir ler o código e executar o ambiente virtual. Ajuste as permissões de travessia dos diretórios superiores.
 
 ```bash
 mkdir -p data imports
-
-chown mensageria:mensageria data imports
-
-chmod 700 data imports
+sudo chown mensageria:mensageria data imports
+sudo chmod 700 data imports
 ```
 
-### 6.5. Configurar variáveis de ambiente
+### 3.2. Configuração da Meta
 
-```bash
-cp .env.example .env
+São necessários aplicativo, portfólio empresarial, WABA, número de telefone registrado, usuário de sistema, token e permissões compatíveis com as operações utilizadas. A integração utiliza `whatsapp_business_management` e `whatsapp_business_messaging`.
 
-vim .env
-```
+Configure o webhook HTTPS para `/webhook/whatsapp`, o token de verificação e a inscrição nos eventos de mensagens da WABA. A verificação GET e a assinatura das notificações POST são validadas pelo sistema. O endereço de health check não substitui um teste real da integração.
 
-Após preencher as configurações:
+Não fixe IDs reais ou credenciais nesta documentação. Verifique a versão suportada da Graph API e as permissões do aplicativo na configuração da Meta antes de atualizar uma instalação.
 
-```bash
-chown mensageria:mensageria .env
+### 3.3. Variáveis de ambiente
 
-chmod 600 .env
-```
+Utilize o modelo `deploy/.env.example` (ou o modelo equivalente no checkout) para criar `.env` **somente se ainda não existir**. Os serviços devem utilizar o mesmo arquivo e escopo.
 
-O usuário mensageria precisa ter acesso de leitura ao
-código-fonte e ao ambiente virtual.
-
-O usuário de serviço deve possuir acesso de escrita
-somente aos diretórios de dados necessários.
-
-### 6.6. Inicializar o banco
-
-```bash
-sudo -u mensageria venv/bin/python \
-    scripts/init_db.py
-```
-
-### 6.7. Verificar a instalação
-
-```bash
-venv/bin/python -m compileall -q src scripts
-
-sudo -u mensageria venv/bin/python \
-    scripts/status.py
-```
-
----
-
-## 7. Configuração da Meta
-
-O projeto utiliza a WhatsApp Business Cloud API.
-
-São necessárias as seguintes configurações:
-
-- Aplicativo na plataforma Meta for Developers.
-- Portfólio empresarial.
-- WhatsApp Business Account (WABA).
-- Número de telefone empresarial.
-- Usuário do sistema.
-- Token de acesso.
-- Permissões de gerenciamento e envio.
-- Configuração de webhooks.
-
-Permissões utilizadas pela integração:
-
-- whatsapp_business_management
-- whatsapp_business_messaging
-
-A configuração do usuário do sistema e seus ativos deve
-ser realizada no ambiente empresarial da Meta.
-
-Os identificadores e credenciais devem ser armazenados
-exclusivamente no arquivo .env.
-
----
-
-## 8. Variáveis de ambiente
-
-| Variável | Descrição |
+| Variável | Finalidade |
 |---|---|
-| META_API_VERSION | Versão da Graph API |
-| META_ACCESS_TOKEN | Token de acesso |
-| META_PHONE_NUMBER_ID | Identificador do número |
-| META_BUSINESS_ID | Identificador empresarial |
-| META_APP_ID | Identificador do aplicativo |
-| META_WABA_ID | Identificador da conta WhatsApp Business |
-| META_APP_SECRET | Chave secreta do aplicativo |
-| META_WEBHOOK_VERIFY_TOKEN | Token de verificação do webhook |
-| MENSAGERIA_DB_PATH | Caminho do banco SQLite |
-| MENSAGERIA_WORKER_INTERVAL | Intervalo do worker em segundos |
-| MENSAGERIA_WORKER_BATCH_SIZE | Quantidade de eventos por lote |
+| `META_API_VERSION` | Versão configurada da Graph API (padrão do código: v25.0) |
+| `META_ACCESS_TOKEN` | Token de acesso |
+| `META_PHONE_NUMBER_ID` | ID do número |
+| `META_BUSINESS_ID` | ID do portfólio empresarial |
+| `META_WABA_ID` | ID da WABA |
+| `META_APP_ID` | ID do aplicativo |
+| `META_APP_SECRET` | Segredo para validação da assinatura |
+| `META_WEBHOOK_VERIFY_TOKEN` | Token de verificação do webhook |
+| `MENSAGERIA_DB_PATH` | Caminho do SQLite; preferir caminho absoluto |
+| `MENSAGERIA_WORKER_INTERVAL` | Intervalo do worker em segundos |
+| `MENSAGERIA_WORKER_BATCH_SIZE` | Quantidade de eventos por lote |
+| `MENSAGERIA_ADMIN_ENABLED` | Habilita a área administrativa |
+| `MENSAGERIA_ADMIN_SECRET_KEY` | Chave de sessão, com pelo menos 64 caracteres |
+| `MENSAGERIA_ADMIN_SESSION_MINUTES` | Duração da sessão, entre 5 e 480 minutos (padrão: 60) |
+| `MENSAGERIA_DISPATCHER_ENABLED` | Habilita processamento automático de disparos |
+| `MENSAGERIA_DISPATCHER_INTERVAL` | Intervalo de consulta em inatividade, entre 0,5 e 300 segundos |
+| `MENSAGERIA_DISPATCHER_RATE` | Velocidade máxima configurada, maior que zero e até 1 mensagem/s |
+| `MENSAGERIA_DISPATCHER_RECOVERY_TIMEOUT` | Parâmetro de recuperação de tentativas |
+| `MENSAGERIA_LIMITS_MAX_AGE` | Idade máxima do último registro de limite, em segundos (padrão: 900) |
+| `MENSAGERIA_LIMITS_SAFETY_MARGIN` | Margem operacional subtraída do limite nominal (padrão: 100) |
+| `MENSAGERIA_INBOX_REPLY_ENABLED` | Habilita respostas pelo atendimento |
+| `MENSAGERIA_INBOX_REPLY_STAFF_ENABLED` | Habilita a possibilidade de resposta por membros da equipe autorizados |
+| `MENSAGERIA_INBOX_REPLY_TEST_CONTACT_ID` | Quando preenchida, restringe respostas a um contato de teste |
 
-Exemplo:
+Exemplo inicial conservador (preencha credenciais e chave por canal seguro):
 
 ```ini
 META_API_VERSION=v25.0
 META_ACCESS_TOKEN=
 META_PHONE_NUMBER_ID=
 META_BUSINESS_ID=
-META_APP_ID=
 META_WABA_ID=
+META_APP_ID=
 META_APP_SECRET=
 META_WEBHOOK_VERIFY_TOKEN=
 
-MENSAGERIA_DB_PATH=./data/mensageria.db
-
+MENSAGERIA_DB_PATH=/opt/conasems.mensageria/data/mensageria.db
 MENSAGERIA_WORKER_INTERVAL=2
 MENSAGERIA_WORKER_BATCH_SIZE=100
+
+MENSAGERIA_ADMIN_ENABLED=true
+MENSAGERIA_ADMIN_SECRET_KEY=
+MENSAGERIA_ADMIN_SESSION_MINUTES=60
+
+MENSAGERIA_DISPATCHER_ENABLED=false
+MENSAGERIA_DISPATCHER_INTERVAL=1
+MENSAGERIA_DISPATCHER_RATE=1
+MENSAGERIA_LIMITS_MAX_AGE=900
+MENSAGERIA_LIMITS_SAFETY_MARGIN=100
+
+MENSAGERIA_INBOX_REPLY_ENABLED=false
+MENSAGERIA_INBOX_REPLY_STAFF_ENABLED=false
+MENSAGERIA_INBOX_REPLY_TEST_CONTACT_ID=
 ```
 
-A versão da API deverá ser revisada periodicamente,
-considerando o ciclo de suporte da Meta.
+Gere uma chave de sessão aleatória, por exemplo com `venv/bin/python -c 'import secrets; print(secrets.token_hex(48))'`. Não publique o resultado. Proteja o `.env` com permissões restritas (por exemplo, proprietário autorizado e grupo do serviço, modo 640; se o serviço for o proprietário, 600).
 
----
+### 3.4. Inicialização
 
-## 9. Implantação em produção
+Os comandos a seguir são **somente para uma base nova e vazia**. A sequência não substitui migrações históricas de uma instalação existente.
 
-Diretório padrão:
-
-```text
-/opt/conasems.mensageria
+```bash
+cd /opt/conasems.mensageria
+sudo -u mensageria venv/bin/python -c 'from conasems.mensageria.storage import init_db; init_db()'
+sudo -u mensageria venv/bin/python scripts/init_db.py
+sudo -u mensageria venv/bin/python scripts/migrar_limites.py
+sudo -u mensageria venv/bin/python scripts/capacidade.py migrar
+sudo -u mensageria venv/bin/python scripts/migrar_equipe.py
+sudo -u mensageria venv/bin/python scripts/migrar_controle_consolidado.py --confirmar
+sudo -u mensageria venv/bin/python scripts/migrar_conciliacao_mensal.py --confirmar
+sudo -u mensageria venv/bin/python scripts/migrar_correcoes_contatos.py
+sudo -u mensageria venv/bin/python scripts/migrar_ocorrencias.py --confirmar
+sudo -u mensageria venv/bin/python scripts/migrar_reprocessamento.py
 ```
 
-Usuário de serviço:
+Crie o primeiro administrador. A senha é solicitada interativamente:
 
-```text
-mensageria
+```bash
+sudo -u mensageria venv/bin/python scripts/usuarios.py criar admin \
+  --nome "Administrador" --perfil admin --operador instalacao
 ```
 
-Endereço público da aplicação:
+Execute os testes e confira o esquema. Antes de habilitar o dispatcher, sincronize templates e limites e inicialize a capacidade local. O bootstrap importa histórico e **só pode ser realizado uma vez por escopo**; escolha a reserva histórica de acordo com os dados disponíveis, sem pressupor capacidade não consumida.
 
-```text
-https://conasemsmensageria.lflr.com.br
+```bash
+sudo -u mensageria venv/bin/python scripts/sincronizar_templates.py
+sudo -u mensageria venv/bin/python scripts/sincronizar_limites.py
+sudo -u mensageria venv/bin/python scripts/capacidade.py importar-historico --reserva-historica 100
 ```
 
-Endereço interno do Gunicorn:
+O último comando é uma simulação. Revise o resultado e adicione `--confirmar` apenas quando a reserva estiver adequada. Não repita o bootstrap em produção já inicializada.
 
-```text
-127.0.0.1:8091
-```
+**Observação:** a sequência de instalação nova foi documentada a partir do código e das migrações existentes; deve ser validada em uma instalação de teste antes de provisionar um novo ambiente.
 
-O Gunicorn não deve ser exposto diretamente à internet.
+## 4. Implantação e serviços
 
-A aplicação utiliza o Nginx como proxy reverso.
+Ambiente de referência: `/opt/conasems.mensageria`, usuário `mensageria`, Gunicorn em loopback (`127.0.0.1:8091`) e Nginx na frente do serviço HTTP. Confirme a porta nas unidades do checkout.
 
----
-
-## 10. Serviços systemd
-
-Os arquivos de configuração estão disponíveis em:
-
-```text
-deploy/systemd/
-```
-
-### Serviços
-
-| Unidade | Finalidade |
+| Unidade systemd | Finalidade |
 |---|---|
-| conasems-mensageria.service | Aplicação HTTP e webhooks |
-| conasems-mensageria-worker.service | Processamento de eventos |
-| conasems-mensageria-templates.service | Sincronização dos templates |
-| conasems-mensageria-templates.timer | Agendamento da sincronização |
+| `conasems-mensageria.service` | HTTP, administração e webhooks |
+| `conasems-mensageria-worker.service` | Processamento assíncrono de eventos |
+| `conasems-mensageria-dispatcher.service` | Envio contínuo das campanhas |
+| `conasems-mensageria-templates.timer` e serviço correspondente | Sincronização periódica dos templates |
+| `conasems-mensageria-limits.timer` e serviço correspondente | Atualização de limite e qualidade Meta |
+| `conasems-mensageria-analytics.timer` e serviço correspondente | Atualização das métricas de templates |
 
-### 10.1. Instalação
+Na configuração observada em produção, templates e limites são sincronizados a cada cinco minutos, e analytics a cada 30 minutos. Consulte as unidades efetivas para confirmar a frequência.
 
-Revise os arquivos antes de instalá-los, especialmente
-os caminhos e configurações do ambiente virtual.
-
-```bash
-install -m 644 \
-    deploy/systemd/*.service \
-    /etc/systemd/system/
-
-install -m 644 \
-    deploy/systemd/*.timer \
-    /etc/systemd/system/
-
-systemctl daemon-reload
-```
-
-### 10.2. Habilitar aplicação
+Revise os modelos em `deploy/systemd/` antes de instalá-los. Em uma implantação inicial:
 
 ```bash
-systemctl enable --now conasems-mensageria
+sudo install -m 644 deploy/systemd/*.service /etc/systemd/system/
+sudo install -m 644 deploy/systemd/*.timer /etc/systemd/system/
+sudo systemctl daemon-reload
+
+sudo systemctl enable --now conasems-mensageria.service
+sudo systemctl enable --now conasems-mensageria-worker.service
+sudo systemctl enable --now conasems-mensageria-templates.timer
+sudo systemctl enable --now conasems-mensageria-limits.timer
+sudo systemctl enable --now conasems-mensageria-analytics.timer
 ```
 
-### 10.3. Habilitar worker
+Configure o Nginx a partir de `deploy/nginx/conasems-mensageria.conf`, ajuste domínio e certificados, mantenha o Gunicorn fora da internet e valide com `sudo nginx -t` antes de recarregar o proxy.
+
+O dispatcher deve ser habilitado deliberadamente após a conferência de configurações, fila, limites, tarifas e orçamentos. Ao habilitá-lo, campanhas elegíveis já agendadas podem começar a ser enviadas.
 
 ```bash
-systemctl enable --now conasems-mensageria-worker
+sudo systemctl start conasems-mensageria-dispatcher.service
 ```
 
-### 10.4. Habilitar sincronização de templates
+Para uma parada controlada, use `sudo systemctl stop conasems-mensageria-dispatcher.service` e aguarde a conclusão do processo. Não force a interrupção de uma chamada de envio em andamento. Não execute um segundo dispatcher ou disparos manuais em paralelo.
 
-```bash
-systemctl enable --now \
-    conasems-mensageria-templates.timer
-```
+## 5. Campanhas e disparos
 
-O timer está configurado para executar a sincronização
-periodicamente, em intervalos de cinco minutos.
+### 5.1. Conceitos
 
-### 10.5. Verificar serviços
+Uma **campanha** representa uma ação de comunicação e possui um único template e idioma. Pode conter diversos **conjuntos de envios**, cada um com destinatários, orçamento, agendamento e histórico próprios. O consolidado agrega os resultados desses conjuntos.
 
-```bash
-systemctl status conasems-mensageria --no-pager
+Internamente, o modelo original `campaigns` contém os conjuntos; `campaign_collections` identifica as campanhas consolidadas. Por compatibilidade, vários comandos legados utilizam `campaign_id` para identificar **o conjunto**, não a campanha consolidada. Confira os IDs antes de agir.
 
-systemctl status \
-    conasems-mensageria-worker --no-pager
+### 5.2. Fluxo recomendado pela interface
 
-systemctl list-timers --all | grep conasems
-```
+1. Crie uma campanha e selecione o template.
+2. Crie um conjunto de envios.
+3. Importe o CSV, mapeie telefone, nome e variáveis do template, revise a prévia e confirme.
+4. Revise destinatários inválidos, duplicados, bloqueados, sem consentimento ou em conflito.
+5. Valide a campanha e os destinatários.
+6. Autorize os orçamentos mensal, global da campanha e do conjunto.
+7. Aprove e agende conforme o fluxo apresentado pela interface.
+8. Acompanhe a fila, previsão de conclusão, status, falhas e valores.
+9. Após a conclusão, consulte Analytics e gere os relatórios.
 
-### 10.6. Reiniciar serviços
+O sistema registra horário de início e término dos conjuntos. O término do processamento não significa que todos os destinatários receberam ou leram a mensagem.
 
-```bash
-systemctl restart conasems-mensageria
+Contatos já presentes nos outros conjuntos da mesma campanha são protegidos contra duplicação na importação normal. Reprocessamento é uma ação específica, que exige nova conferência e não equivale à importação comum.
 
-systemctl restart conasems-mensageria-worker
-```
+O administrador pode excluir campanhas ou conjuntos nunca executados, desde que a verificação de segurança permita. Havendo tentativas, mensagens ou outros vínculos protegidos, a exclusão é bloqueada; use encerramento ou cancelamento quando apropriado.
 
-### 10.7. Sincronizar templates imediatamente
+### 5.3. Status dos destinatários
 
-```bash
-systemctl start \
-    conasems-mensageria-templates.service
-```
-
----
-
-## 11. Configuração do Nginx
-
-O modelo de configuração está em:
-
-```text
-deploy/nginx/conasems-mensageria.conf
-```
-
-Em servidores que utilizam sites-available:
-
-```bash
-install -m 644 \
-    deploy/nginx/conasems-mensageria.conf \
-    /etc/nginx/sites-available/conasems-mensageria
-```
-
-Habilite o site:
-
-```bash
-ln -s \
-    /etc/nginx/sites-available/conasems-mensageria \
-    /etc/nginx/sites-enabled/conasems-mensageria
-```
-
-Em uma nova instalação, ajuste o domínio e os caminhos
-dos certificados HTTPS antes de habilitar o site.
-
-Valide a configuração:
-
-```bash
-nginx -t
-```
-
-Após validação:
-
-```bash
-systemctl reload nginx
-```
-
-O backend deve apontar para:
-
-```text
-http://127.0.0.1:8091
-```
-
----
-
-## 12. Webhooks
-
-Endpoint de produção:
-
-```text
-https://conasemsmensageria.lflr.com.br/webhook/whatsapp
-```
-
-### GET /webhook/whatsapp
-
-Utilizado pela Meta para verificar o endpoint.
-
-Parâmetros:
-
-- hub.mode
-- hub.verify_token
-- hub.challenge
-
-O token recebido é comparado com o valor configurado
-em META_WEBHOOK_VERIFY_TOKEN.
-
-Em caso de sucesso, a aplicação retorna o challenge.
-
-### POST /webhook/whatsapp
-
-Utilizado para recebimento de eventos.
-
-A aplicação valida a assinatura enviada no cabeçalho:
-
-```text
-X-Hub-Signature-256
-```
-
-A assinatura é calculada utilizando HMAC SHA256,
-o corpo bruto da requisição e META_APP_SECRET.
-
-Eventos com assinatura inválida são rejeitados.
-
-Os eventos válidos são armazenados para processamento
-assíncrono pelo worker.
-
-### Inscrição do aplicativo na WABA
-
-Configure o aplicativo para receber os eventos da
-WhatsApp Business Account.
-
-Endpoint da Graph API:
-
-```text
-POST /{WABA_ID}/subscribed_apps
-```
-
-A inscrição pode ser consultada em:
-
-```text
-GET /{WABA_ID}/subscribed_apps
-```
-
-O token deve ser enviado no cabeçalho Authorization.
-
-A inscrição do aplicativo é necessária para que os
-eventos reais da conta sejam encaminhados ao webhook.
-
----
-
-## 13. Health check
-
-Teste local:
-
-```bash
-curl http://127.0.0.1:8091/health
-```
-
-Teste externo:
-
-```bash
-curl https://conasemsmensageria.lflr.com.br/health
-```
-
-Resposta esperada:
-
-```json
-{"status":"ok"}
-```
-
-O health check indica que a aplicação HTTP está
-respondendo, mas não substitui a verificação do worker,
-do banco de dados e da integração com a Meta.
-
----
-
-## 14. Banco de dados
-
-O projeto utiliza SQLite com WAL.
-
-Arquivo padrão:
-
-```text
-data/mensageria.db
-```
-
-### Tabelas
-
-| Tabela | Finalidade |
+| Status interno | Significado |
 |---|---|
-| webhook_events | Eventos brutos recebidos |
-| contacts | Cadastro dos contatos |
-| contact_aliases | Identificadores alternativos |
-| contact_consents | Histórico de consentimentos |
-| messages | Mensagens enviadas e recebidas |
-| message_status | Histórico dos status |
-| templates | Templates sincronizados da Meta |
+| `pending` | Aguardando preparação |
+| `queued` | Na fila de disparos |
+| `processing` | Tentativa em processamento |
+| `accepted` | Solicitação aceita pela API, sem confirmação posterior de envio |
+| `sent` | Envio reportado pela Meta, sem confirmação de entrega |
+| `delivered` | Entrega confirmada, sem leitura registrada |
+| `read` | Leitura confirmada |
+| `failed` | Falha registrada |
+| `skipped` / `cancelled` | Ignorado ou cancelado |
+| `uncertain` | Resultado que exige verificação administrativa |
 
-### Relacionamentos
+Os status atuais são mutuamente exclusivos. Para contabilizar **entregues incluindo lidas**, some `delivered + read`. A taxa de leitura deve explicitar esse denominador. Os números podem mudar após o encerramento porque os webhooks continuam chegando.
 
-```mermaid
-erDiagram
-    CONTACTS ||--o{ CONTACT_ALIASES : possui
-    CONTACTS ||--o{ CONTACT_CONSENTS : possui
-    CONTACTS ||--o{ MESSAGES : possui
-    MESSAGES ||--o{ MESSAGE_STATUS : possui
-```
+### 5.4. Limites e dispatcher
 
-O banco de dados não deve ser armazenado no Git.
+O sistema consulta limite e qualidade do telefone e da WABA, valida consistência e atualidade da consulta e contabiliza o consumo local em janela móvel de 24 horas. A capacidade é uma **estimativa conservadora**, não uma consulta ao consumo total de todos os aplicativos do portfólio.
 
----
+O pressuposto operacional atual é que somente esta plataforma utiliza o portfólio para os disparos. Se houver outros emissores, reavalie a política de capacidade e a margem antes de enviar.
 
-## 15. Processamento de eventos
+O dispatcher respeita o menor espaço disponível imposto por capacidade, elegibilidade e orçamento. A cadência de até uma mensagem por segundo considera o tempo do processamento; atrasos da API podem reduzir a velocidade efetiva.
 
-O worker executa continuamente e consulta os eventos
-pendentes no banco de dados.
+Se a capacidade estiver esgotada, a fila aguarda a liberação pela janela móvel ou uma atualização válida do limite. Não faça novos disparos manuais para contornar o bloqueio. Falhas de configuração, qualidade, dados desatualizados e tentativas incertas também podem impedir o envio.
 
-Configuração padrão:
+## 6. Contatos e entregabilidade
 
-- Intervalo: 2 segundos.
-- Tamanho do lote: 100 eventos.
+- Consentimento e histórico de opt-in/opt-out.
+- Grupos de contatos e exportação de registros.
+- Normalização de telefones nacionais com DDD, presumindo Brasil quando o DDI estiver ausente; números internacionais devem ser informados de modo inequívoco.
+- Avaliação de números legados de oito dígitos e inclusão do nono dígito quando aplicável, sem confundir número principal e identificador recebido da Meta.
+- Preservação de aliases e análise de conflitos de identidade.
 
-Eventos processados recebem uma data de processamento.
+### Status operacional
 
-Eventos com erro recebem uma descrição da falha e não
-são selecionados automaticamente nos lotes seguintes.
-
-A análise e reexecução de eventos com erro devem ser
-realizadas de forma controlada.
-
-### Listar eventos
-
-```bash
-venv/bin/python scripts/listar_eventos.py
-```
-
-### Consultar eventos em JSON
-
-```bash
-venv/bin/python scripts/listar_eventos.py --json
-```
-
-O resultado pode conter dados pessoais.
-
-### Processar eventos manualmente
-
-Preferencialmente interrompa o worker antes de
-executar um processamento administrativo manual.
-
-```bash
-systemctl stop conasems-mensageria-worker
-
-sudo -u mensageria venv/bin/python \
-    scripts/processar_eventos.py --limit 100
-
-systemctl start conasems-mensageria-worker
-```
-
----
-
-## 16. Gerenciamento de contatos
-
-### Listar contatos
-
-```bash
-venv/bin/python scripts/listar_contatos.py
-```
-
-### Pesquisar por nome
-
-```bash
-venv/bin/python scripts/listar_contatos.py \
-    --search "Nome"
-```
-
-### Pesquisar por telefone
-
-```bash
-venv/bin/python scripts/listar_contatos.py \
-    --search 6199999
-```
-
-### Listar contatos autorizados
-
-```bash
-venv/bin/python scripts/listar_contatos.py --opt-in
-```
-
-### Listar contatos sem autorização
-
-```bash
-venv/bin/python scripts/listar_contatos.py --sem-opt-in
-```
-
-### Paginação
-
-```bash
-venv/bin/python scripts/listar_contatos.py \
-    --limit 100 \
-    --offset 0
-```
-
----
-
-## 17. Importação de contatos
-
-Os arquivos devem estar no formato CSV, codificados
-em UTF-8.
-
-Colunas:
-
-- nome
-- telefone
-
-A coluna telefone é obrigatória.
-
-Exemplo:
-
-```csv
-nome;telefone
-Aluno Exemplo;+55 61 99999-9999
-Outro Aluno;+55 11 98888-8888
-```
-
-Os telefones acima são apenas exemplos de formatação.
-
-O importador aceita os seguintes separadores:
-
-- Ponto e vírgula.
-- Vírgula.
-- Tabulação.
-
-Os telefones são normalizados e validados utilizando
-a biblioteca phonenumbers.
-
-A validação não garante que o número esteja ativo
-ou cadastrado no WhatsApp.
-
-### Simular importação
-
-```bash
-sudo -u mensageria venv/bin/python \
-    scripts/importar_contatos.py \
-    imports/contatos.csv \
-    --dry-run
-```
-
-### Realizar importação
-
-```bash
-sudo -u mensageria venv/bin/python \
-    scripts/importar_contatos.py \
-    imports/contatos.csv
-```
-
-A importação informa:
-
-- Total de registros.
-- Novos contatos.
-- Contatos atualizados.
-- Duplicidades.
-- Telefones inválidos.
-
-Importar um contato não concede autorização para envio
-de mensagens.
-
-O consentimento existente é preservado.
-
----
-
-## 18. Consentimento
-
-O sistema mantém o estado atual de autorização e o
-histórico de alterações de cada contato.
-
-O consentimento deve possuir uma origem identificável.
-
-O opt-in exige o registro de uma evidência.
-
-### Registrar autorização
-
-Substitua TELEFONE pelo número do destinatário.
-
-```bash
-sudo -u mensageria venv/bin/python \
-    scripts/consentimento.py \
-    TELEFONE \
-    opt-in \
-    --source "formulario_inscricao" \
-    --evidence "Referencia da autorizacao registrada"
-```
-
-A evidência deve corresponder a uma autorização real.
-
-### Registrar cancelamento
-
-```bash
-sudo -u mensageria venv/bin/python \
-    scripts/consentimento.py \
-    TELEFONE \
-    opt-out \
-    --source "solicitacao_titular"
-```
-
-### Consultar autorizados
-
-```bash
-venv/bin/python scripts/listar_contatos.py --opt-in
-```
-
-O cancelamento automático por mensagens recebidas
-ainda não está implementado.
-
-A aplicação de envio em lote deverá verificar o
-consentimento imediatamente antes de cada disparo.
-
----
-
-## 19. Identidade dos contatos
-
-A aplicação diferencia dois identificadores:
-
-- phone: telefone normalizado para envio.
-- wa_id: identificador utilizado pelo WhatsApp.
-
-Em determinados casos, especialmente envolvendo
-números brasileiros, o telefone informado pode ser
-diferente do identificador retornado pela Meta.
-
-A tabela contact_aliases associa diferentes
-identificadores a um mesmo contato.
-
-### Regras
-
-- Não remover automaticamente o nono dígito.
-- Não unificar contatos apenas pela semelhança
-  entre os números.
-- Utilizar associações previamente confirmadas.
-- Preservar o histórico de mensagens.
-- Preservar o histórico de consentimentos.
-- Sinalizar conflitos de identidade.
-
-Contatos importados ainda podem possuir um wa_id
-provisório, até que exista confirmação pela Meta.
-
----
-
-## 20. Migração da estrutura de contatos
-
-Esta migração se destina a instalações antigas,
-anteriores à introdução da coluna phone e da
-tabela contact_aliases.
-
-Em instalações novas, a estrutura deve ser criada
-pelo script de inicialização do banco.
-
-Antes de executar:
-
-1. Realize backup.
-2. Interrompa o worker.
-3. Suspenda envios e importações administrativas.
-
-```bash
-systemctl stop conasems-mensageria-worker
-
-sudo -u mensageria venv/bin/python \
-    scripts/migrar_contatos.py
-```
-
-Após a migração, garanta que os serviços utilizem
-a resolução de identidade por aliases.
-
-Valide a aplicação e reinicie os serviços.
-
-```bash
-systemctl restart conasems-mensageria
-
-systemctl start conasems-mensageria-worker
-```
-
----
-
-## 21. Unificação de contatos
-
-O script de unificação permite corrigir contatos
-duplicados mediante confirmação de identidade.
-
-A operação preserva:
-
-- Mensagens.
-- Histórico de consentimentos.
-- Aliases.
-- Identificador interno principal.
-
-O consentimento resultante considera a autorização
-ou revogação explícita mais recente.
-
-### Simulação
-
-```bash
-sudo -u mensageria venv/bin/python \
-    scripts/unificar_contatos.py \
-    ID_PRINCIPAL ID_DUPLICADO \
-    --phone TELEFONE \
-    --wa-id WHATSAPP_ID
-```
-
-### Aplicação definitiva
-
-Após validar a simulação e realizar backup:
-
-```bash
-sudo -u mensageria venv/bin/python \
-    scripts/unificar_contatos.py \
-    ID_PRINCIPAL ID_DUPLICADO \
-    --phone TELEFONE \
-    --wa-id WHATSAPP_ID \
-    --apply
-```
-
-A execução deve ocorrer sem operações concorrentes
-de envio, importação ou processamento de eventos.
-
-Não executar unificações sem confirmar que os dois
-registros pertencem ao mesmo destinatário.
-
----
-
-## 22. Gerenciamento de templates
-
-### Consultar templates diretamente na Meta
-
-```bash
-venv/bin/python scripts/listar_templates.py
-```
-
-### Sincronizar com o banco local
-
-```bash
-sudo -u mensageria venv/bin/python \
-    scripts/sincronizar_templates.py
-```
-
-### Consultar templates locais
-
-```bash
-venv/bin/python scripts/listar_templates_local.py
-```
-
-### Consultar aprovados
-
-```bash
-venv/bin/python scripts/listar_templates_local.py \
-    --status APPROVED
-```
-
-### Consultar templates de utilidade
-
-```bash
-venv/bin/python scripts/listar_templates_local.py \
-    --category UTILITY
-```
-
-### Consultar aprovados de utilidade
-
-```bash
-venv/bin/python scripts/listar_templates_local.py \
-    --status APPROVED \
-    --category UTILITY
-```
-
-A sincronização automática é realizada pelo timer
-do systemd.
-
-O Sender Service mantém a validação do template
-diretamente na Meta antes do envio.
-
-A base local funciona como cache administrativo.
-
-### Templates cadastrados durante o desenvolvimento
-
-| Template | Finalidade |
+| Status | Tratamento |
 |---|---|
-| lembrete_curso_nao_iniciado | Lembrete para iniciar curso |
-| lembrete_inicio_curso | Notificação de início de curso |
-| nova_aula_disponivel | Notificação de nova aula |
+| Ativo | Pode ser elegível a campanhas, conforme consentimento e demais regras |
+| Opt-out | Não autoriza campanhas; respeitar cancelamento |
+| Bloqueado por erro | Suspende campanhas até revisão e reativação |
+| Bloqueado manualmente | Suspende campanhas por decisão administrativa, inclusive número de outra pessoa |
 
-A aprovação e a categoria devem ser verificadas
-diretamente na Meta antes da utilização.
+A apuração de entregabilidade contabiliza entregas, leituras e falhas. O bloqueio automático ocorre após três falhas consecutivas de entrega classificadas pelo sistema (código 131026). Uma entrega confirmada interrompe a sequência antes do bloqueio. Depois de bloqueado, o contato exige revisão administrativa.
 
----
+A correção do número é auditada; a normalização não comprova titularidade, consentimento ou existência de WhatsApp. Não altere números históricos de mensagens enviadas para simular uma entrega diferente.
 
-## 23. Envio de mensagens
+A área de qualidade e os relatórios CSV permitem encaminhar problemas ao call center para saneamento controlado da base. A equipe deve confirmar a identidade e o número correto antes de reativar um contato.
 
-### Texto livre
+## 7. Atendimento
 
-```bash
-sudo -u mensageria venv/bin/python \
-    scripts/enviar_mensagem.py \
-    TELEFONE \
-    "Mensagem de teste"
-```
+A Caixa de entrada apresenta conversas e mensagens recebidas, incluindo reações quando identificadas. O atendimento é organizado em **aberto** ou **resolvido**, com responsável quando atribuído. Os registros internos de leitura são preservados, mas não substituem o fluxo de resolução.
 
-Mensagens de texto livre devem respeitar a janela
-de atendimento do WhatsApp.
+Atendentes podem assumir conversas abertas sem responsável, responder quando autorizados e resolver seus atendimentos. Gestores e administradores possuem controles adicionais conforme a política de acesso. Uma nova mensagem pode reabrir o atendimento, de acordo com o estado registrado.
 
-O envio administrativo não deve ser utilizado
-para realizar disparos em massa.
+Respostas rápidas facilitam a operação. A resposta em texto requer habilitação do recurso, permissão do usuário, identificação confirmada, atendimento elegível e mensagem recebida dentro da janela de 24 horas. Usuários não administradores precisam de autorização individual e assumir o atendimento antes de responder. Restrições de consentimento e identidade continuam sendo avaliadas. Bloqueio por falhas de campanha não equivale, por si só, a proibição de atendimento.
 
-A autorização do destinatário deve ser respeitada.
+Não tente reenviar resposta incerta sem revisar o resultado anterior. Não confunda a resolução interna do atendimento com confirmação de leitura pelo destinatário.
 
-### Envio de templates
+## 8. Financeiro
 
-```bash
-sudo -u mensageria venv/bin/python \
-    scripts/enviar_template.py \
-    TELEFONE \
-    nova_aula_disponivel \
-    "Nome do aluno" \
-    "Nome do curso" \
-    "Nome da aula"
-```
+### 8.1. Orçamentos e tarifas
 
-O exemplo pressupõe que o template tenha sido aprovado
-com três parâmetros no corpo.
+O financeiro usa números inteiros em milionésimos de real e cálculos monetários precisos. A interface formata valores em reais no padrão brasileiro, mantendo a precisão unitária necessária.
 
-A quantidade, a ordem e o tipo dos parâmetros devem
-corresponder ao template efetivamente aprovado.
+- Tarifas por categoria e data de vigência, com fonte e histórico.
+- Orçamento mensal da plataforma.
+- Orçamento global por campanha consolidada.
+- Distribuição e limites por conjunto de envios.
+- Reserva financeira antes de cada disparo.
+- Bloqueio preventivo por tarifa ou orçamento insuficiente.
 
-O idioma padrão é pt_BR.
+Alterações de fonte são auditadas sem reescrever a tarifa histórica. Alterações de valor devem respeitar vigência e regras financeiras. Não edite diretamente tabelas financeiras.
 
-### Informar idioma explicitamente
+### 8.2. Apuração e conciliação
 
-```bash
-sudo -u mensageria venv/bin/python \
-    scripts/enviar_template.py \
-    TELEFONE \
-    NOME_TEMPLATE \
-    --language pt_BR
-```
-
-Acrescente os parâmetros exigidos pelo template.
-
----
-
-## 24. Status das mensagens
-
-| Status | Descrição |
+| Conceito | Significado |
 |---|---|
-| pending | Registro pendente |
-| accepted | Solicitação aceita pela API |
-| sent | Mensagem enviada |
-| delivered | Mensagem entregue |
-| read | Mensagem lida |
-| failed | Falha de envio ou entrega |
+| Autorizado | Limite aprovado |
+| Comprometido | Valores reservados, estimados, incertos ou confirmados segundo as regras do ledger |
+| Apurado | Estimativa calculada a partir dos eventos de tarifação e das tarifas cadastradas |
+| Confirmado | Valor confirmado mediante procedimento de reconciliação |
+| Disponível | Saldo de orçamento conforme compromissos registrados |
 
-A aceitação pela API não garante a entrega.
+O ledger registra estados `reserved`, `estimated`, `uncertain`, `released` e `confirmed`. Eventos de pricing da Meta informam se a mensagem é tarifável, gratuita ou se há informação insuficiente/divergente. Os eventos de uma mesma mensagem não devem ser somados como cobranças diferentes.
 
-As atualizações são recebidas pelo webhook e
-processadas pelo worker.
+A apuração distingue falhas de entrega e valores pendentes. A confirmação da fatura **não** se deduz apenas dos webhooks. A conciliação mensal permite registrar e revisar valores de cobrança, sem exigir confirmação manual de cada mensagem e sem alterar automaticamente o saldo do ledger. Divergências e resultados incertos devem ser acompanhados.
 
-O histórico das alterações é armazenado na tabela
-message_status.
+A análise operacional de falhas é agrupada por código de erro (ou motivo, quando não houver código), evitando revisar centenas de ocorrências individualmente.
 
-### Listar mensagens
+A tarifa efetiva deve ser mantida conforme a categoria, vigência e contrato aplicáveis; valores de testes e estimativas históricas não são uma tabela de preços atual.
 
-```bash
-venv/bin/python scripts/listar_mensagens.py
-```
+## 9. Analytics e relatórios
 
-### Limitar quantidade
+A página principal do Analytics apresenta os resultados consolidados de campanhas, com navegação para o detalhe. Cada campanha permite consultar seus conjuntos e resultados consolidados, como destinatários, entregues, lidas, falhas, participação e valores.
 
-```bash
-venv/bin/python scripts/listar_mensagens.py --limit 50
-```
+**Origem dos dados:**
 
----
+- Entrega e leitura: eventos locais da Meta associados às mensagens e aos conjuntos.
+- Respostas: mensagens recebidas após os envios, associadas segundo o critério de atribuição do sistema. Indicam associação temporal, não causalidade comprovada.
+- Cliques: métricas agregadas pela Meta por template e dia UTC. Não existe atribuição individual confiável dos cliques a uma campanha ou conjunto apenas com esses dados.
+- Cliques únicos diários somados não equivalem necessariamente ao número de pessoas únicas no período.
+- Métricas ausentes não são zeros; os totais podem ser parciais.
 
-## 25. Diagnóstico operacional
+O período da consulta à Meta deve abranger a data dos disparos e a evolução do engajamento. A virada do dia UTC ocorre antes da meia-noite em Brasília. Leituras, cliques e respostas podem chegar após o envio; reavalie os resultados após alguns dias.
 
-```bash
-venv/bin/python scripts/status.py
-```
+### Exportações
 
-O script apresenta:
+A central de relatórios e o detalhe de campanha/conjunto oferecem exportações conforme permissões e escopo:
 
-- Eventos recebidos.
-- Eventos processados.
-- Eventos pendentes.
-- Eventos com erro.
-- Contatos cadastrados.
-- Contatos autorizados.
-- Mensagens recebidas.
-- Mensagens de saída.
-- Mensagens entregues.
-- Mensagens lidas.
-- Mensagens com falha.
+- Relatório executivo PDF de campanha encerrada.
+- CSV de resultados por campanha ou conjunto.
+- CSV de destinatários, com status de envio, entrega, leitura e falha.
+- CSV de contatos, mensagens, qualidade cadastral e erros de entrega, conforme perfil.
 
-Em operação normal, espera-se que os eventos pendentes
-sejam processados continuamente e que não existam erros
-de processamento.
+Exportações com dados pessoais exigem autorização e tratamento restrito. IDs e telefones não devem ser formatados como números de quantidade. Quantidades usam ponto de milhar e valores exibidos em reais usam vírgula decimal.
 
-Falhas de entrega de mensagens não representam,
-necessariamente, falhas da infraestrutura.
+## 10. Usuários e segurança
 
----
+| Perfil | Escopo resumido |
+|---|---|
+| Administrador | Administração integral, permissões, auditoria, tarifas, exclusão elegível e análise de ocorrências |
+| Gestor | Gestão operacional de campanhas, contatos, orçamento, conciliação, atendimento e relatórios conforme política |
+| Atendente | Caixa de entrada, fluxo de atendimento e respostas condicionadas à autorização |
+| Consulta | Visão geral, Analytics e relatórios consolidados sem exportação pessoal por padrão |
 
-## 26. Logs
+O perfil Atendente corresponde à chave legada `operator` no banco, e a CLI utiliza `attendant` para o cadastro. A autorização de respostas por equipe não é concedida automaticamente pelo perfil.
 
-### Aplicação HTTP
+A política efetiva encontra-se em `access_policy.py` e nas validações dos serviços. Permissões desconhecidas são recusadas. A interface não é a única barreira de acesso.
 
-```bash
-journalctl -u conasems-mensageria -n 100
-```
+Práticas operacionais:
 
-### Acompanhar aplicação em tempo real
+- Restringir acesso ao `.env`, banco, backups e arquivos de importação/exportação.
+- Não armazenar tokens, senhas ou dados pessoais no Git.
+- Manter HTTPS, senhas individuais, sessões protegidas e contas sem compartilhamento.
+- Registrar consentimento, respeitar opt-out e usar apenas públicos autorizados.
+- Revisar usuários ativos, permissões e logs regularmente.
+- Manter auditoria de operações sensíveis. Justificativas são exigidas nas ações que efetivamente requerem motivação; os fluxos rotineiros não devem impor texto redundante.
+- Aplicar política institucional de acesso, retenção, descarte e tratamento de dados pessoais.
 
-```bash
-journalctl -u conasems-mensageria -f
-```
+## 11. Operação e diagnóstico
 
-### Worker
+Execute a partir da raiz do projeto. Nos exemplos, `mpy` é o atalho de operação utilizado no servidor. Em ambientes sem o atalho, utilize `sudo -u mensageria /opt/conasems.mensageria/venv/bin/python` no lugar de `mpy`. Para testes, o comando pode ser executado diretamente pelo Python do ambiente virtual, sem acessar as credenciais reais.
 
-```bash
-journalctl \
-    -u conasems-mensageria-worker \
-    -n 100
-```
-
-### Acompanhar worker em tempo real
-
-```bash
-journalctl \
-    -u conasems-mensageria-worker \
-    -f
-```
-
-### Sincronização dos templates
-
-```bash
-journalctl \
-    -u conasems-mensageria-templates \
-    -n 100
-```
-
-### Logs desde o último boot
-
-```bash
-journalctl -b -u conasems-mensageria
-```
-
----
-
-## 27. Backup do banco de dados
-
-O banco utiliza SQLite com WAL.
-
-Não é recomendado copiar apenas o arquivo principal
-enquanto a aplicação estiver escrevendo no banco.
-
-Utilize o mecanismo de backup do SQLite.
+### 11.1. Consultas e sincronizações
 
 ```bash
 cd /opt/conasems.mensageria
 
+curl -fsS https://conasemsmensageria.lflr.com.br/health
+mpy scripts/status.py
+mpy scripts/status_dispatcher.py
+mpy scripts/fila.py estatisticas
+mpy scripts/campanhas.py listar
+mpy scripts/limites.py status
+mpy scripts/capacidade.py status
+mpy scripts/financeiro.py orcamentos
+mpy scripts/apurar_financeiro.py --mes AAAA-MM
+mpy scripts/reconciliar_financeiro.py relatorio --mes AAAA-MM
+mpy scripts/respostas.py pendencias
+```
+
+Substitua `AAAA-MM` pelo mês desejado. A consulta financeira não confirma cobrança nem altera orçamento.
+
+Sincronizações (fazem consultas externas e/ou atualizam a base):
+
+```bash
+mpy scripts/sincronizar_templates.py
+mpy scripts/sincronizar_limites.py
+mpy scripts/analytics.py sincronizar --inicio AAAA-MM-DD --fim AAAA-MM-DD
+```
+
+Para consultar a base local de Analytics sem sincronizar, use `scripts/analytics.py relatorio` com as mesmas datas.
+
+Comandos adicionais: `listar_contatos.py`, `listar_mensagens.py`, `listar_eventos.py`, `listar_templates_local.py`, `listar_conflitos.py`, `validar_campanha.py`, `controlar_campanha.py`, `registros_financeiros.py`, `financeiro.py`, `recuperar_disparos.py`, `corrigir_telefones_legados.py` e `usuarios.py`. Consulte `--help` dos que utilizam argumentos. Prefira a interface administrativa para operações de negócio; scripts antigos podem utilizar IDs de conjuntos e ter controles de confirmação próprios.
+
+### 11.2. Serviços e logs
+
+```bash
+systemctl status conasems-mensageria.service --no-pager
+systemctl status conasems-mensageria-worker.service --no-pager
+systemctl status conasems-mensageria-dispatcher.service --no-pager
+systemctl list-timers --all | grep mensageria
+
+sudo journalctl -u conasems-mensageria.service -n 50 --no-pager
+sudo journalctl -u conasems-mensageria-worker.service -n 50 --no-pager
+sudo journalctl -u conasems-mensageria-dispatcher.service -f
+sudo journalctl -u conasems-mensageria-limits.service -n 30 --no-pager
+sudo journalctl -u conasems-mensageria-analytics.service -n 30 --no-pager
+```
+
+O monitor do dispatcher diferencia configuração habilitada, estado systemd, sinal recente e situação de processamento. A aplicação pode estar saudável enquanto o dispatcher estiver parado ou bloqueado.
+
+### 11.3. Diagnóstico rápido
+
+| Sintoma | Conferência |
+|---|---|
+| Health indisponível | Nginx, Gunicorn, serviço HTTP, porta, permissões e logs |
+| Eventos não chegam | HTTPS, inscrição da WABA, configuração/assinatura do webhook |
+| Eventos pendentes | Serviço worker e erros de processamento |
+| Campanha não começa | Status, agendamento, validação, elegibilidade, orçamento, disponibilidade do dispatcher |
+| Fila aguardando capacidade | Limite e qualidade, atualidade do snapshot e unidades em janela móvel |
+| Financeiro pendente | Eventos de pricing, tarifas vigentes e conciliação mensal |
+| Cliques ausentes | Período UTC, última sincronização, template e dados disponibilizados pela Meta |
+| Resposta indisponível | Habilitação, contato de teste, prazo, consentimento, identidade, perfil, autorização e atribuição |
+| Erro 131026 | Ocorrências agrupadas, histórico de entregas e qualidade cadastral; não presumir automaticamente a causa individual |
+| Erro 131047 | Verificar a janela de atendimento e se o uso de template é necessário |
+| Estado incerto | Interromper novas tentativas relacionadas, verificar eventos e usar recuperação administrativa |
+
+Os comandos `scripts/recuperar_disparos.py listar` e `scripts/respostas.py pendencias` ajudam na verificação de tentativas. Não repita chamadas com resultado desconhecido. Reprocessamento de falhas exige elegibilidade, revisão e autorização; não há reenvio automático indiscriminado.
+
+## 12. Banco de dados, backup e migrações
+
+Principais domínios de persistência:
+
+| Domínio | Tabelas de referência |
+|---|---|
+| Eventos | `webhook_events`, `message_status`, `message_pricing` |
+| Identidade | `contacts`, `contact_consents`, `contact_aliases`, `contact_conflicts` |
+| Grupos e qualidade | `contact_groups`, `contact_group_members`, `contact_delivery_health`, `contact_delivery_actions` |
+| Mensagens e atendimento | `messages`, `inbox_conversation_state`, `inbox_message_reads`, `inbox_quick_replies` |
+| Campanhas | `campaign_collections`, `campaign_collection_sets`, `campaigns`, `campaign_recipients`, tabelas de auditoria |
+| Financeiro | `financial_rates`, `financial_monthly_budgets`, `financial_collection_budgets`, `financial_campaign_budgets`, `financial_ledger`, `financial_monthly_reconciliations` |
+| Capacidade | `messaging_limit_snapshots`, `messaging_quota_events`, `messaging_quota_bootstrap` |
+| Analytics | `template_analytics_daily`, `template_analytics_sync` |
+| Administração | `admin_users`, `admin_audit`, `admin_reply_permissions` |
+
+### Backup consistente
+
+O SQLite utiliza WAL. Não copie apenas o arquivo principal enquanto houver escrita. Utilize a API de backup SQLite:
+
+```bash
+cd /opt/conasems.mensageria
 sudo -u mensageria venv/bin/python - <<'PY'
 import os
 import sqlite3
-
 from datetime import datetime
-from conasems.mensageria.storage import get_connection
+from pathlib import Path
+from conasems.mensageria.storage import get_connection, get_db_path
 
 os.umask(0o077)
-
-filename = (
-    "data/backup_"
-    + datetime.now().strftime("%Y%m%d_%H%M%S")
-    + ".db"
-)
-
+path = get_db_path().parent / ("backup_" + datetime.now().strftime("%Y%m%d_%H%M%S_%f") + ".db")
 source = get_connection()
-backup = sqlite3.connect(filename)
-
 try:
-    source.backup(backup)
-    print("Backup realizado:", filename)
+    backup = sqlite3.connect(str(path))
+    try:
+        source.backup(backup)
+        assert backup.execute("PRAGMA integrity_check").fetchone()[0] == "ok"
+        print("Backup validado:", path)
+    finally:
+        backup.close()
 finally:
-    backup.close()
     source.close()
 PY
 ```
 
-Os backups devem ser armazenados em ambiente protegido,
-com política de retenção e acesso restrito.
+Mantenha uma cópia protegida fora do servidor, com retenção e teste de restauração. Faça backup antes de migrações, intervenções administrativas em massa ou atualização relevante.
 
-### Verificar integridade
+Para restauração, interrompa os serviços que escrevem no banco e os timers pertinentes, preserve uma cópia do conjunto de arquivos anterior (incluindo WAL/SHM se existirem), valide a cópia a restaurar e restaure com proprietário e permissões adequados. Não misture um WAL antigo com uma base restaurada. Confirme a integridade e o estado da fila antes de reabilitar o dispatcher.
+
+### Migrações
+
+`scripts/migrar_*.py` e os módulos de esquema documentam as evoluções do banco. Parte dos comandos exige `--confirmar`; outros escrevem imediatamente. Não há pressuposto de que todos tenham o mesmo modo de simulação ou possam ser executados indiscriminadamente em ordem alfabética.
+
+Para atualizar uma instalação existente:
+
+1. Verifique versão do código, configuração e esquema atual.
+2. Faça backup e valide em uma cópia isolada.
+3. Pare de forma controlada os processos que possam interferir na migração.
+4. Aplique apenas as migrações exigidas pela versão, conforme instrução de manutenção.
+5. Valide integridade, vínculos, fila, configuração, sincronizações e saúde.
+6. Reative os serviços apropriados.
+
+## 13. Testes automatizados
+
+As suítes `scripts/testar_*.py` utilizam saída padronizada de `unittest`. O executador central é `scripts/testar_tudo.py`. Cada suíte roda em um processo separado, com ambiente sanitizado e banco temporário ou em memória.
 
 ```bash
-sqlite3 data/mensageria.db "PRAGMA integrity_check;"
+# Executar toda a suíte
+venv/bin/python scripts/testar_tudo.py
+
+# Listar as suítes
+venv/bin/python scripts/testar_tudo.py --listar
+
+# Executar suítes selecionadas por trecho do nome
+venv/bin/python scripts/testar_tudo.py --suite financeiro
+venv/bin/python scripts/testar_tudo.py --suite atendimento --suite respostas
+
+# Executar uma suíte diretamente
+venv/bin/python scripts/testar_dispatcher.py
 ```
 
-Resultado esperado:
+A opção `--timeout` define o tempo máximo por suíte (padrão: 180 segundos). Não execute com a opção `-O` do Python, pois testes legados utilizam `assert`.
+
+### Cobertura funcional
+
+- Administração, autenticação, equipe, permissões, auditoria, visões gerais e layout.
+- Campanhas, conjuntos, importação, destinatários, exclusão, controle operacional e recuperação.
+- Contatos, consentimentos, grupos, qualidade, correções e normalização.
+- Dispatcher, velocidade, capacidade, limites, bloqueios e reserva financeira.
+- Financeiro, tarifas, estimativas, orçamento global, apuração e conciliação.
+- Atendimento, respostas, recursos da caixa de entrada e fluxo de resolução.
+- Analytics, relatórios PDF e exportações.
+
+### Isolamento e padrão
+
+`suporte_testes.py` prepara um ambiente independente antes da importação do código em cada execução. Protege contra conexões SQLite fora do diretório temporário, chamadas acidentais de rede e execução de subprocessos externos. `fixture_testes.py` e `fixture_financeiro.py` fornecem dados sintéticos; não é necessário copiar a base real. Isso protege contra acessos acidentais, não constitui sandbox para código hostil.
+
+Os 19 scripts legados sequenciais foram preservados como fluxos integrados, enquanto as demais suítes utilizam casos de teste individuais. Em novos testes, prefira métodos independentes, dados fictícios, asserções claras e nomes descritivos. Utilize o mesmo executador e não inclua tokens reais, números de terceiros ou envios reais.
+
+Resultado consolidado da homologação de 23/12/2026:
 
 ```text
-ok
+Suítes: 55 | Aprovadas: 55 | Não aprovadas: 0
+Testes: 213 | Aprovados: 213 | Falhas registradas: 0
+Erros registrados: 0 | Ignorados: 0
+Falhas esperadas: 0 | Sucessos inesperados: 0
+Erros de infraestrutura: 0
+Tempo total: 25.529s
 ```
 
-A restauração deve ser realizada com os serviços
-interrompidos, utilizando um backup validado e
-preservando uma cópia do banco anterior.
+O tempo varia conforme o ambiente. A execução retorna código diferente de zero em caso de falha. Falhas e erros registrados podem incluir subtestes e erros de inicialização; portanto nem sempre representam casos distintos. A aprovação dos testes não elimina a necessidade de homologação funcional com público de teste autorizado e monitoramento de produção.
 
----
+## 14. Manutenção e evolução
 
-## 28. Consultas administrativas
+### Fechamento da versão 1.0
 
-### Consultar mensagens com falha
+- [x] Infraestrutura, integração Meta e processamento de eventos.
+- [x] Administração, campanhas consolidadas, fila, capacidade e controles de envio.
+- [x] Contatos, entregabilidade, ocorrências, saneamento e reprocessamento.
+- [x] Atendimento e permissões de resposta.
+- [x] Financeiro, Analytics e relatórios.
+- [x] Homologação funcional e simplificação dos fluxos.
+- [x] Padronização e execução bem-sucedida das 55 suítes de testes.
+- [ ] Revisão e aprovação final do README no repositório.
+- [ ] Commit das alterações finais e criação/publicação da tag v1.0.0.
 
-```sql
-SELECT
-    m.id,
-    c.phone,
-    m.message_type,
-    m.status,
-    s.error_code,
-    s.error_message,
-    s.event_at
-FROM messages m
-JOIN contacts c
-    ON c.id = m.contact_id
-JOIN message_status s
-    ON s.message_id = m.id
-WHERE s.status = 'failed'
-ORDER BY s.event_at DESC;
-```
+### Evolução após a versão 1.0
 
-### Consultar aliases
+Acompanhar entregabilidade e qualidade, observar consumo/limites e tarifação, revisar permissões, manter backups testados, avaliar novas demandas da equipe e atualizar os testes e a documentação em cada entrega. Melhorias futuras devem ser planejadas separadamente, sem tratar recursos implementados nesta versão como pendências.
 
-```sql
-SELECT
-    c.id,
-    c.name,
-    c.phone,
-    c.wa_id,
-    a.alias,
-    a.source
-FROM contacts c
-JOIN contact_aliases a
-    ON a.contact_id = c.id
-ORDER BY c.id, a.alias;
-```
+### Referências técnicas
 
-### Consultar consentimentos
+- Meta for Developers — WhatsApp Business Platform: <https://developers.facebook.com/docs/whatsapp/>
+- Flask: <https://flask.palletsprojects.com/>
+- SQLite: <https://www.sqlite.org/docs.html>
+- Python unittest: <https://docs.python.org/3/library/unittest.html>
 
-```sql
-SELECT
-    c.id,
-    c.name,
-    c.phone,
-    cc.action,
-    cc.source,
-    cc.created_at
-FROM contact_consents cc
-JOIN contacts c
-    ON c.id = cc.contact_id
-ORDER BY cc.created_at DESC;
-```
-
-Execute consultas administrativas preferencialmente
-em modo somente leitura.
-
-```bash
-sqlite3 -readonly data/mensageria.db
-```
-
----
-
-## 29. Solução de problemas
-
-### Permission denied
-
-Verifique se o usuário mensageria possui acesso aos
-arquivos Python e aos diretórios do projeto.
-
-Arquivos de código podem utilizar permissão 644.
-
-Diretórios de código podem utilizar permissão 755.
-
-```bash
-find src scripts -type f -name "*.py" \
-    -exec chmod 644 {} \;
-
-find src scripts -type d \
-    -exec chmod 755 {} \;
-```
-
-Não altere as permissões de .env, data e imports
-para acesso público.
-
-### Porta em utilização
-
-Verifique a porta 8091:
-
-```bash
-ss -lntp | grep 8091
-```
-
-Caso a porta seja alterada, atualize também o Nginx
-e o serviço systemd.
-
-### Erro de control socket do Gunicorn
-
-A configuração de produção utiliza:
-
-```text
---no-control-socket
-```
-
-Essa configuração foi adotada para resolver um
-problema de permissão do socket administrativo na
-versão instalada durante o desenvolvimento.
-
-### Webhook não recebe eventos reais
-
-Verifique:
-
-- Domínio e HTTPS.
-- Configuração do Nginx.
-- Aplicação HTTP.
-- Token de verificação.
-- App Secret.
-- Inscrição do aplicativo na WABA.
-- Campos de webhook configurados na Meta.
-
-### Eventos recebidos, mas não processados
-
-Verifique:
-
-```bash
-systemctl status conasems-mensageria-worker
-
-journalctl -u conasems-mensageria-worker -n 100
-```
-
-### Template não aprovado
-
-Verifique a situação diretamente na Meta:
-
-```bash
-venv/bin/python scripts/listar_templates.py
-```
-
-Templates pendentes ou rejeitados não devem ser
-utilizados para disparos.
-
-### Erro 131047 - Re-engagement message
-
-Indica uma tentativa de envio de mensagem livre
-fora da janela de atendimento permitida.
-
-Utilize um template aprovado, quando aplicável,
-ou aguarde uma nova mensagem do destinatário.
-
-Não realizar retentativas automáticas de texto
-livre enquanto a janela estiver encerrada.
-
-### Conflito de identidade
-
-Ocorre quando o telefone enviado e o WhatsApp ID
-retornado estão associados a contatos diferentes.
-
-A mensagem pode já ter sido aceita pela Meta.
-
-Não reenviar automaticamente.
-
-Investigue os registros e confirme a identidade
-antes de realizar uma eventual unificação.
-
----
-
-## 30. Segurança e proteção de dados
-
-- Não versionar o arquivo .env.
-- Não versionar bancos de dados.
-- Não versionar listas de destinatários.
-- Não versionar tokens ou chaves privadas.
-- Utilizar HTTPS.
-- Validar a assinatura dos webhooks.
-- Executar os serviços com usuário dedicado.
-- Restringir as permissões dos dados.
-- Proteger e controlar o acesso aos backups.
-- Evitar registrar informações pessoais em logs.
-- Respeitar as solicitações de opt-out.
-- Registrar a origem dos consentimentos.
-- Definir políticas de retenção dos dados.
-- Controlar o acesso às ferramentas administrativas.
-
-Os tratamentos de dados pessoais devem observar
-as políticas institucionais aplicáveis e a LGPD.
-
----
-
-## 31. Limitações atuais
-
-A versão atual é uma infraestrutura funcional de
-mensageria, ainda em desenvolvimento.
-
-Antes de iniciar campanhas reais em grande escala,
-é necessário implementar:
-
-- Verificação obrigatória de consentimento no envio.
-- Processamento automático de solicitações de opt-out.
-- Resolução administrativa de conflitos de identidade.
-- Controle de concorrência e duplicidade dos disparos.
-- Recuperação de falhas entre a aceitação pela Meta
-  e o registro local da mensagem.
-- Tratamento de respostas ambíguas da API.
-- Política de retentativas por código de erro.
-- Atualização de templates removidos ou desativados.
-- Controle de custos e limites financeiros.
-- Testes automatizados e testes de carga.
-
-A existência de um contato no banco não representa
-autorização para enviar notificações.
-
-O cadastro de opt-in não é, nesta versão, uma barreira
-obrigatória em todos os métodos de envio direto.
-
-Não realizar disparos em massa utilizando os scripts
-administrativos existentes.
-
----
-
-## 32. Roadmap
-
-### Fase 1 - Infraestrutura
-
-- [x] Integração com a Meta.
-- [x] Biblioteca Python.
-- [x] Aplicação HTTP.
-- [x] Webhooks.
-- [x] Nginx.
-- [x] Serviços systemd.
-
-### Fase 2 - Persistência
-
-- [x] Banco SQLite.
-- [x] Armazenamento de eventos.
-- [x] Worker de processamento.
-- [x] Histórico de mensagens.
-- [x] Histórico de status.
-- [x] Sincronização de templates.
-
-### Fase 3 - Contatos
-
-- [x] Cadastro de contatos.
-- [x] Importação CSV.
-- [x] Validação de telefones.
-- [x] Consentimentos.
-- [x] Histórico de consentimentos.
-- [x] Resolução de identidade.
-- [x] Unificação administrativa.
-- [ ] Cancelamento automático pelo WhatsApp.
-- [ ] Gerenciamento de conflitos.
-
-### Fase 4 - Campanhas
-
-- [ ] Cadastro de campanhas.
-- [ ] Segmentação.
-- [ ] Personalização.
-- [ ] Fila de envio.
-- [ ] Agendamento.
-- [ ] Controle de velocidade.
-- [ ] Retentativas seguras.
-- [ ] Prevenção de duplicidades.
-- [ ] Controle financeiro.
-
-### Fase 5 - Interface administrativa
-
-- [ ] Integração com Plone.
-- [ ] Dashboard.
-- [ ] Gerenciamento de contatos.
-- [ ] Gerenciamento de campanhas.
-- [ ] Gerenciamento de templates.
-- [ ] Relatórios.
-- [ ] Exportação de dados.
-- [ ] Auditoria e permissões.
-
----
-
-## 33. Referências
-
-WhatsApp Business Cloud API:
-
-https://developers.facebook.com/docs/whatsapp/cloud-api/
-
-Meta for Developers:
-
-https://developers.facebook.com/
-
-WhatsApp Business Platform:
-
-https://business.whatsapp.com/
-
-Flask:
-
-https://flask.palletsprojects.com/
-
-Gunicorn:
-
-https://docs.gunicorn.org/
-
-SQLite:
-
-https://www.sqlite.org/
-
----
-
-## 34. Sobre o projeto
-
-Conasems Mensageria
-
-Conselho Nacional de Secretarias Municipais de Saúde.
-
-Sistema institucional de comunicação e mensageria.
-
-Projeto em desenvolvimento.
-
-
-
-
-### Gerenciamento de conflitos de identidade
-
-O sistema registra conflitos quando o telefone informado
-e o WhatsApp ID retornado pela Meta pertencem a contatos
-diferentes.
-
-Contatos com conflitos pendentes são bloqueados para
-novos envios pelo Sender Service.
-
-A resolução exige análise administrativa e confirmação
-da identidade dos contatos.
-
-Scripts disponíveis:
-
-- scripts/listar_conflitos.py
-- scripts/resolver_conflito.py
-- scripts/unificar_contatos.py
-
-
-
-
-## Gerenciamento de campanhas
-
-O sistema permite cadastrar campanhas de mensageria,
-associando um template e seus destinatários.
-
-As campanhas são criadas inicialmente como rascunho.
-
-Tabelas:
-
-- campaigns
-- campaign_recipients
-
-Serviço:
-
-- services/campaigns.py
-
-Script administrativo:
-
-- scripts/campanhas.py
-
-Operações disponíveis:
-
-- criar
-- listar
-- detalhar
-- editar
-- cancelar
-- estatisticas
-
-A criação de campanhas não exige aprovação imediata
-do template, pois não realiza nenhum disparo.
-
-A aprovação do template, a validação de consentimento
-e a resolução de conflitos serão obrigatórias antes
-da execução de uma campanha.
-
-
-
-
-### Sincronizacao dos status das campanhas
-
-Os status dos destinatarios das campanhas sao
-sincronizados automaticamente com a tabela messages.
-
-A sincronizacao ocorre:
-
-- Durante o processamento dos webhooks.
-- Ao finalizar um disparo pelo dispatcher.
-- Por meio de reconciliacao administrativa.
-
-Simular a sincronizacao de uma campanha:
-
-    mpy scripts/sincronizar_campanhas.py \
-      --campanha 1 --dry-run
-
-Sincronizar uma campanha:
-
-    mpy scripts/sincronizar_campanhas.py \
-      --campanha 1 --confirmar
-
-Sincronizar todas as campanhas:
-
-    mpy scripts/sincronizar_campanhas.py --confirmar
-
-A reconciliacao e idempotente e nao realiza
-novos disparos de mensagens.
-
-O status completed indica que o processamento
-da fila foi concluido, independentemente da
-confirmacao de entrega ou leitura das mensagens.
-
-
-
-
-
-### Controle operacional de campanhas
-
-O sistema permite pausar, retomar, cancelar
-e finalizar campanhas.
-
-Todas as operacoes exigem identificacao do
-operador, justificativa e confirmacao explicita.
-
-O controle operacional utiliza o mesmo lock
-exclusivo do dispatcher e da recuperacao.
-
-A retomada exige:
-
-- Template aprovado pela Meta.
-- Configuracao do template inalterada.
-- Ausencia de resultados incertos.
-- Ausencia de disparos em processamento.
-- Revalidacao dos destinatarios.
-
-O cancelamento afeta somente destinatarios
-que ainda nao foram processados.
-
-Mensagens enviadas permanecem associadas
-as respectivas campanhas.
-
-As intervencoes sao registradas na tabela
-campaign_audit.
-
-Comandos:
-
-    mpy scripts/controlar_campanha.py --help
-
-    mpy scripts/controlar_campanha.py historico
-
-Testes automatizados:
-
-    mpy scripts/testar_controle_campanhas.py
-
-
-
-
-### Modulo financeiro
-
-O sistema possui controle financeiro baseado
-em tarifas configuraveis e orcamentos autorizados.
-
-Os valores monetarios sao armazenados em
-milionesimos de real, utilizando numeros
-inteiros no SQLite e Decimal no Python.
-
-O modulo permite:
-
-- Cadastro de tarifas por categoria e vigencia.
-- Estimativas financeiras de campanhas.
-- Orcamento mensal da plataforma.
-- Orcamento individual por campanha.
-- Consulta de valores comprometidos e disponiveis.
-- Auditoria de alteracoes financeiras.
-
-Comandos administrativos:
-
-    mpy scripts/financeiro.py --help
-
-    mpy scripts/financeiro.py tarifas
-
-    mpy scripts/financeiro.py orcamentos
-
-    mpy scripts/financeiro.py historico
-
-Testes automatizados:
-
-    mpy scripts/testar_financeiro.py
-
-A estimativa financeira nao autoriza diretamente
-o envio de mensagens.
-
-A reserva financeira e o bloqueio efetivo
-dos disparos serao realizados pelo dispatcher
-apos a integracao financeira.
-
-As tarifas utilizadas nos testes sao ficticias.
-
-
-
-
-### Reserva financeira dos disparos
-
-Cada disparo de campanha exige autorizacao
-financeira antes da chamada a API da Meta.
-
-A reserva ocorre na mesma transacao que altera
-o destinatario de queued para processing.
-
-Sao obrigatorios:
-
-- Tarifa vigente.
-- Orcamento mensal autorizado.
-- Orcamento autorizado da campanha.
-- Saldo suficiente nos dois orcamentos.
-
-Em caso de insuficiencia financeira, a campanha
-e pausada e o destinatario permanece na fila.
-
-Estados financeiros:
-
-- reserved: valor reservado antes do envio.
-- estimated: custo estimado apos aceitacao.
-- uncertain: resultado financeiro desconhecido.
-- released: reserva liberada antes do envio.
-- confirmed: custo reconciliado.
-
-Resultados incertos nao liberam automaticamente
-o orcamento comprometido.
-
-Consultas:
-
-    mpy scripts/registros_financeiros.py
-
-    mpy scripts/registros_financeiros.py --campanha 1
-
-    mpy scripts/registros_financeiros.py --mes 2026-12
-
-Testes:
-
-    mpy scripts/testar_reserva_financeira.py
-
-
-
-
-### Reconciliacao financeira
-
-O sistema armazena as informacoes de tarifacao
-recebidas pelos webhooks da Meta.
-
-Os dados sao registrados na tabela message_pricing,
-preservando a classificacao original dos eventos.
-
-Classificacoes:
-
-- billable: mensagem identificada como cobravel.
-- free: mensagem identificada como gratuita.
-- unknown: informacoes insuficientes.
-- conflict: informacoes contraditorias.
-
-A classificacao de cobranca nao representa a
-confirmacao do valor monetario faturado.
-
-A confirmacao de custos exige referencia de cobranca,
-operador e justificativa.
-
-Comandos:
-
-    mpy scripts/reconciliar_financeiro.py \
-      sincronizar-pricing --dry-run
-
-    mpy scripts/reconciliar_financeiro.py \
-      sincronizar-pricing --confirmar
-
-    mpy scripts/reconciliar_financeiro.py pricing
-
-    mpy scripts/reconciliar_financeiro.py pendencias
-
-    mpy scripts/reconciliar_financeiro.py relatorio
-
-Testes:
-
-    mpy scripts/testar_reconciliacao_financeira.py
-
-
-
-
-
-
-
-### Dispatcher continuo
-
-O dispatcher realiza o processamento automatico
-das campanhas agendadas.
-
-O processo utiliza os servicos existentes de
-validacao operacional, controle financeiro,
-reserva financeira e registro de mensagens.
-
-Configuracoes:
-
-    MENSAGERIA_DISPATCHER_ENABLED=false
-    MENSAGERIA_DISPATCHER_INTERVAL=2
-    MENSAGERIA_DISPATCHER_RATE=1
-    MENSAGERIA_DISPATCHER_RECOVERY_TIMEOUT=300
-
-O dispatcher utiliza lock exclusivo durante
-cada operacao de disparo.
-
-Campanhas em andamento possuem prioridade sobre
-campanhas ainda nao iniciadas.
-
-Tentativas interrompidas bloqueiam o processamento
-ate a realizacao da recuperacao administrativa.
-
-Nao existe reenvio automatico de resultados
-incertos.
-
-Servico systemd:
-
-    conasems-mensageria-dispatcher.service
-
-Consulta operacional:
-
-    mpy scripts/status_dispatcher.py
-
-Execucao manual do processo:
-
-    mpy -m conasems.mensageria.dispatcher
-
-Testes:
-
-    mpy scripts/testar_dispatcher.py
-
-Logs:
-
-    sudo journalctl \
-      -u conasems-mensageria-dispatcher \
-      -f
-
-O servico permanece desabilitado ate a homologacao.
-
-Nao executar o script disparar.py simultaneamente
-com o dispatcher continuo.
-
-O reinicio automatico do servico permanece
-desabilitado nesta fase.
-
-
+Projeto de uso institucional do Conasems. Controle de acesso ao repositório, à conta Meta e à infraestrutura conforme as políticas da organização.

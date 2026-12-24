@@ -1,4 +1,10 @@
 """Política administrativa; nenhuma conexão com Meta ou dados reais."""
+
+# Entrada padronizada: instala as proteções antes de importar a aplicação.
+if __name__ == "__main__":
+    from suporte_testes import executar_arquivo
+    raise SystemExit(executar_arquivo(__file__))
+
 import unittest
 from conasems.mensageria.exceptions import MensageriaError
 from conasems.mensageria.services.operation_notes import (
@@ -34,5 +40,3 @@ class Tests(unittest.TestCase):
                 billing_note("",difference,revision)
             self.assertEqual(billing_note("Conferido",difference,revision),"Conferido")
 
-if __name__ == "__main__":
-    unittest.main(verbosity=2)

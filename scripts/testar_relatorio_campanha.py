@@ -1,4 +1,10 @@
 """Testes de exportação usando dados sintéticos, sem banco ou chamadas externas."""
+
+# Entrada padronizada: instala as proteções antes de importar a aplicação.
+if __name__ == "__main__":
+    from suporte_testes import executar_arquivo
+    raise SystemExit(executar_arquivo(__file__))
+
 import copy
 import unittest
 from conasems.mensageria.services.campaign_pdf import build_pdf, report_ready, money, number
@@ -74,5 +80,3 @@ class Tests(unittest.TestCase):
         self.assertEqual(number(None),"—")
         self.assertEqual(money(1234567000),"R$ 1.234,57")
 
-if __name__=="__main__":
-    unittest.main(verbosity=2)

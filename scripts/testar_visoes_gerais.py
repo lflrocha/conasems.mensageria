@@ -1,4 +1,10 @@
 """Testes sem rede, sem leitura ou gravação da base de produção."""
+
+# Entrada padronizada: instala as proteções antes de importar a aplicação.
+if __name__ == "__main__":
+    from suporte_testes import executar_arquivo
+    raise SystemExit(executar_arquivo(__file__))
+
 import sqlite3
 import unittest
 from pathlib import Path
@@ -101,5 +107,3 @@ class Tests(unittest.TestCase):
         self.assertIn("10.184",html)
 
 
-if __name__ == "__main__":
-    unittest.main(verbosity=2)

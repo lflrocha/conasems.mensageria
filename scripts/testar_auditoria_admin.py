@@ -1,4 +1,10 @@
 """Consulta de auditoria: banco isolado e nenhuma chamada externa."""
+
+# Entrada padronizada: instala as proteções antes de importar a aplicação.
+if __name__ == "__main__":
+    from suporte_testes import executar_arquivo
+    raise SystemExit(executar_arquivo(__file__))
+
 import json
 import sqlite3
 import tempfile
@@ -137,5 +143,3 @@ class Tests(unittest.TestCase):
             self.assertEqual(client.get(route).status_code,403)
 
 
-if __name__=="__main__":
-    unittest.main(verbosity=2)

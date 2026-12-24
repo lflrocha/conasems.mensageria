@@ -1,4 +1,10 @@
 """Testes com SQLite temporário: nenhuma cobrança, envio ou dado de produção."""
+
+# Entrada padronizada: instala as proteções antes de importar a aplicação.
+if __name__ == "__main__":
+    from suporte_testes import executar_arquivo
+    raise SystemExit(executar_arquivo(__file__))
+
 import sqlite3
 import tempfile
 import unittest
@@ -113,5 +119,3 @@ class Tests(unittest.TestCase):
         self.assertEqual(self.rows("financial_monthly_reconciliations"),[])
 
 
-if __name__=="__main__":
-    unittest.main(verbosity=2)

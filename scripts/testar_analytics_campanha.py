@@ -1,4 +1,10 @@
 """Testes isolados, sem rede e sem acesso à produção."""
+
+# Entrada padronizada: instala as proteções antes de importar a aplicação.
+if __name__ == "__main__":
+    from suporte_testes import executar_arquivo
+    raise SystemExit(executar_arquivo(__file__))
+
 import sqlite3
 import unittest
 from unittest.mock import patch
@@ -96,5 +102,3 @@ class Tests(unittest.TestCase):
         self.assertEqual(p["financial"]["unresolved"],2)
         self.assertEqual(p["sets"][0]["finance"]["committed"],"R$ 0,10")
 
-if __name__=="__main__":
-    unittest.main(verbosity=2)

@@ -1,4 +1,10 @@
 """Testa fila de atendimento em SQLite temporário, sem envios ou banco real."""
+
+# Entrada padronizada: instala as proteções antes de importar a aplicação.
+if __name__ == "__main__":
+    from suporte_testes import executar_arquivo
+    raise SystemExit(executar_arquivo(__file__))
+
 import sqlite3
 import tempfile
 import unittest
@@ -140,5 +146,3 @@ class Tests(unittest.TestCase):
         with self.assertRaises(sqlite3.IntegrityError): self.change("reopen")
         self.assertEqual(self.get()["workflow_status"],"resolved")
 
-if __name__=="__main__":
-    unittest.main(verbosity=2)

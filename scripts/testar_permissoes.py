@@ -1,4 +1,10 @@
 """Política de acesso e auditoria de exportações, sem banco de produção."""
+
+# Entrada padronizada: instala as proteções antes de importar a aplicação.
+if __name__ == "__main__":
+    from suporte_testes import executar_arquivo
+    raise SystemExit(executar_arquivo(__file__))
+
 import json
 import re
 import sqlite3
@@ -145,5 +151,3 @@ class AuditTests(unittest.TestCase):
         self.assertEqual(self.conn.execute("SELECT COUNT(*) FROM admin_audit").fetchone()[0],0)
 
 
-if __name__=="__main__":
-    unittest.main(verbosity=2)

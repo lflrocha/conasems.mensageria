@@ -1,4 +1,10 @@
 """Testes sem acesso à base de produção ou à Meta."""
+
+# Entrada padronizada: instala as proteções antes de importar a aplicação.
+if __name__ == "__main__":
+    from suporte_testes import executar_arquivo
+    raise SystemExit(executar_arquivo(__file__))
+
 import sqlite3
 import unittest
 from conasems.mensageria.services.campaign_collections import (
@@ -115,5 +121,3 @@ class Tests(unittest.TestCase):
         self.assertEqual(consolidated_status(["completed","cancelled"]),"mixed")
 
 
-if __name__ == "__main__":
-    unittest.main(verbosity=2)

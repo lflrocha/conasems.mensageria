@@ -1,4 +1,10 @@
 """Testes sem conexão com a base em produção e sem envios."""
+
+# Entrada padronizada: instala as proteções antes de importar a aplicação.
+if __name__ == "__main__":
+    from suporte_testes import executar_arquivo
+    raise SystemExit(executar_arquivo(__file__))
+
 import sqlite3
 import unittest
 from conasems.mensageria.services.contacts import ContactService
@@ -54,5 +60,3 @@ class Tests(unittest.TestCase):
         finally:
             conn.close()
 
-if __name__=="__main__":
-    unittest.main(verbosity=2)

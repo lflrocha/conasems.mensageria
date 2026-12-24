@@ -1,4 +1,10 @@
 """Testes de atendimento em SQLite temporário, nunca no banco de produção."""
+
+# Entrada padronizada: instala as proteções antes de importar a aplicação.
+if __name__ == "__main__":
+    from suporte_testes import executar_arquivo
+    raise SystemExit(executar_arquivo(__file__))
+
 import os
 import sqlite3
 import tempfile
@@ -140,5 +146,3 @@ class InboxTests(unittest.TestCase):
             self.assertEqual(inbox.unread_counts(c)["messages"],3)
 
 
-if __name__=="__main__":
-    unittest.main(verbosity=2)

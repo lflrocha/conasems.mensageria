@@ -1,4 +1,10 @@
 """Testes em SQLite temporário; não disparam mensagens."""
+
+# Entrada padronizada: instala as proteções antes de importar a aplicação.
+if __name__ == "__main__":
+    from suporte_testes import executar_arquivo
+    raise SystemExit(executar_arquivo(__file__))
+
 import os
 import json
 import tempfile
@@ -111,5 +117,3 @@ class Tests(unittest.TestCase):
         self.c.commit()
         self.assertEqual(service.preview(self.parent)["excluded"],{"template_alterado":1})
 
-if __name__=="__main__":
-    unittest.main(verbosity=2)

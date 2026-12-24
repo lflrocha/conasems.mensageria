@@ -1,4 +1,10 @@
 """Regressão do agendamento administrativo. SQLite isolado; nenhuma chamada à Meta."""
+
+# Entrada padronizada: instala as proteções antes de importar a aplicação.
+if __name__ == "__main__":
+    from suporte_testes import executar_arquivo
+    raise SystemExit(executar_arquivo(__file__))
+
 import sqlite3
 import unittest
 from unittest.mock import patch, MagicMock
@@ -72,5 +78,3 @@ class Tests(unittest.TestCase):
             self.enqueue()
         self.assert_unchanged()
 
-if __name__=="__main__":
-    unittest.main(verbosity=2)

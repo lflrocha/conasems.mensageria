@@ -1,4 +1,10 @@
 
+# Entrada padronizada: instala as proteções antes de importar a aplicação.
+if __name__ == "__main__":
+    from suporte_testes import executar_arquivo
+    raise SystemExit(executar_arquivo(__file__))
+
+
 import os
 import sqlite3
 import tempfile
@@ -142,17 +148,8 @@ def main():
             "test.db"
         )
 
-        source = get_connection()
-        target = sqlite3.connect(test_db)
-
-        try:
-
-            source.backup(target)
-
-        finally:
-
-            source.close()
-            target.close()
+        from fixture_testes import criar_base
+        criar_base(test_db)
 
         os.environ["MENSAGERIA_DB_PATH"] = test_db
         os.environ["MENSAGERIA_DISPATCHER_ENABLED"] = "false"
@@ -413,6 +410,9 @@ def main():
         )
 
 
-if __name__ == "__main__":
-    main()
+import unittest
 
+
+class FluxoIntegradoTests(unittest.TestCase):
+    def test_fluxo_integrado(self):
+        main()

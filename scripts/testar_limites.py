@@ -1,3 +1,9 @@
+
+# Entrada padronizada: instala as proteções antes de importar a aplicação.
+if __name__ == "__main__":
+    from suporte_testes import executar_arquivo
+    raise SystemExit(executar_arquivo(__file__))
+
 import os
 import tempfile
 from datetime import datetime, timedelta, timezone
@@ -16,7 +22,8 @@ class Fake:
         return {'id':endpoint, FIELD:self.phone if endpoint=='p' else self.waba,
                 'quality_rating':self.quality}
 
-if __name__=='__main__':
+
+def main():
     with tempfile.TemporaryDirectory() as tmp:
         path=os.path.join(tmp,'test.db')
         os.environ['MENSAGERIA_DB_PATH']=path
@@ -48,3 +55,11 @@ if __name__=='__main__':
         assert len(s.history())==8
         assert not MessagingLimitsService(api=fake,scope=('other','w','p')).status()['quality_gate_ok']
         print('OK: migracao, consulta, aumento, divergencia, erro, qualidade, validade, ilimitado, escopo e historico.')
+
+
+import unittest
+
+
+class FluxoIntegradoTests(unittest.TestCase):
+    def test_fluxo_integrado(self):
+        main()

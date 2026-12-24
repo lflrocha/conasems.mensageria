@@ -1,4 +1,10 @@
 """Testes isolados. Não acessam Meta nem a base de produção."""
+
+# Entrada padronizada: instala as proteções antes de importar a aplicação.
+if __name__ == "__main__":
+    from suporte_testes import executar_arquivo
+    raise SystemExit(executar_arquivo(__file__))
+
 import sqlite3
 import unittest
 from contextlib import nullcontext
@@ -131,5 +137,3 @@ class Tests(unittest.TestCase):
         self.assertEqual(self.c.execute("SELECT COUNT(*) FROM campaign_audit").fetchone()[0],0)
 
 
-if __name__=="__main__":
-    unittest.main(verbosity=2)

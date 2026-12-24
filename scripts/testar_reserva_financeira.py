@@ -1,3 +1,9 @@
+
+# Entrada padronizada: instala as proteções antes de importar a aplicação.
+if __name__ == "__main__":
+    from suporte_testes import executar_arquivo
+    raise SystemExit(executar_arquivo(__file__))
+
 from fixture_financeiro import financial_test_db
 from unittest.mock import patch
 from contextlib import nullcontext
@@ -470,5 +476,9 @@ def main():
         )
 
 
-if __name__ == "__main__":
-    main()
+import unittest
+
+
+class FluxoIntegradoTests(unittest.TestCase):
+    def test_fluxo_integrado(self):
+        main()

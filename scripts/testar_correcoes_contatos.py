@@ -1,4 +1,10 @@
 """SQLite temporário, sem chamadas à Meta."""
+
+# Entrada padronizada: instala as proteções antes de importar a aplicação.
+if __name__ == "__main__":
+    from suporte_testes import executar_arquivo
+    raise SystemExit(executar_arquivo(__file__))
+
 import os
 import tempfile
 import unittest
@@ -147,5 +153,3 @@ class Tests(unittest.TestCase):
             c.apply(1,"reactivate","Revisado",ACTOR)
         self.assertEqual(d.block_kind(self.db,1),"manual")
 
-if __name__=="__main__":
-    unittest.main(verbosity=2)

@@ -1,3 +1,9 @@
+
+# Entrada padronizada: instala as proteções antes de importar a aplicação.
+if __name__ == "__main__":
+    from suporte_testes import executar_arquivo
+    raise SystemExit(executar_arquivo(__file__))
+
 import sqlite3
 import tempfile
 import unittest
@@ -97,5 +103,3 @@ class Tests(unittest.TestCase):
                 review.confirm_item(i,"0","fatura","admin","Teste",True)
 
 
-if __name__=="__main__":
-    unittest.main(verbosity=2)
