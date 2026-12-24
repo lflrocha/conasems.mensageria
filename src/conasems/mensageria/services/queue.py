@@ -198,7 +198,7 @@ class QueueService:
 
                     continue
 
-                eligible, reason = (
+                eligible, eligibility_reason = (
                     RecipientService.eligibility(
                         conn,
                         recipient
@@ -206,13 +206,13 @@ class QueueService:
                 )
 
                 if eligible and not retry_allowed(conn,recipient_id,fingerprint):
-                    eligible,reason=False,REASON
+                    eligible, eligibility_reason = False, REASON
 
                 if not eligible:
 
                     errors.append({
                         "recipient_id": recipient_id,
-                        "reason": reason
+                        "reason": eligibility_reason
                     })
 
                     continue

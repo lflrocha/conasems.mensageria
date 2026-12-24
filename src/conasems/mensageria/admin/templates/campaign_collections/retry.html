@@ -33,7 +33,7 @@
 <input type="hidden" name="source_set" value="{{ source_set or '' }}">
 <input type="hidden" name="token" value="{{ p.token }}">
 <div class="form-group"><label for="label">Nome do conjunto</label><input class="form-control" name="label" id="label" maxlength="100" required></div>
-<div class="form-group"><label for="reason">Justificativa</label><textarea class="form-control" name="reason" id="reason" maxlength="1000" required></textarea></div>
+<div class="form-group"><label for="reason">Observação (opcional)</label><textarea class="form-control" name="reason" id="reason" maxlength="1000"></textarea></div>
 <div class="alert alert-info">A operação cria somente um rascunho. É necessário validar, autorizar orçamento e agendar pelos controles normais.</div>
 <label><input type="checkbox" name="confirm" value="yes" required> Confirmo que a causa temporária da falha foi resolvida e desejo criar o conjunto.</label>
 <div class="form-actions"><button class="btn btn-primary" type="submit">Criar conjunto de reprocessamento</button></div>

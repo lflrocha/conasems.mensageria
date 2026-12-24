@@ -11,6 +11,7 @@ from flask_login import current_user
 
 from ...storage import get_connection
 from ...exceptions import MensageriaError
+from ...services.operation_notes import operation_note
 
 from ...services.finance import FinanceService
 from ...services.rate_sources import (
@@ -277,9 +278,9 @@ def register_finance(bp):
                     if not billing["closed"]:
                         raise MensageriaError("O mês ainda está em andamento.")
                     micros = parse_brl(values["billed"])
-                    if (not values["reference"].strip() or not values["reason"].strip()
+                    if (not values["reference"].strip()
                             or len(values["reference"]) > 1000 or len(values["reason"]) > 1000):
-                        raise MensageriaError("Informe as referências e a justificativa (até 1.000 caracteres cada).")
+                        raise MensageriaError("Informe as referências (até 1.000 caracteres); a observação também deve ter até 1.000 caracteres.")
                     comparison = {"billed": micros,
                                   "difference": micros - round_cents(billing["live"]["apured_micros"])}
                     return render_template("finance/reconciliation_month.html", billing=billing,
@@ -644,7 +645,7 @@ def register_finance(bp):
                     campaign_id=campaign_id,
                     amount=values["amount"],
                     operator=current_user.username,
-                    reason=values["reason"]
+                    reason=operation_note(values["reason"], "Revisão de orçamento do conjunto." if budget else "Distribuição de orçamento ao conjunto.")
                 )
 
                 flash(

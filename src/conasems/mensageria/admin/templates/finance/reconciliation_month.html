@@ -22,12 +22,17 @@
         <dt>Diferença (faturado menos apurado)</dt><dd>{{ comparison.difference|br_currency_micros }}</dd>
     </dl>
     <p class="muted break-text">{{ values.reference }}</p>
-    <p class="muted break-text">{{ values.reason }}</p>
+    {# Justificativa editável na confirmação. #}
     <form method="post">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <input type="hidden" name="token" value="{{ billing.token }}">
         <input type="hidden" name="action" value="save">
-        {% for key,value in values.items() %}<input type="hidden" name="{{ key }}" value="{{ value }}">{% endfor %}
+        {% for key,value in values.items() if key != "reason" %}<input type="hidden" name="{{ key }}" value="{{ value }}">{% endfor %}
+        {% set needs_reason = billing.record or comparison.difference != 0 %}
+        <div class="form-group">
+            <label for="reason">{{ "Justificativa *" if needs_reason else "Observação (opcional)" }}</label>
+            <textarea class="form-control" id="reason" name="reason" {% if needs_reason %}required{% endif %} maxlength="1000" rows="3">{{ values.reason }}</textarea>
+        </div>
         <div class="form-group"><label><input type="checkbox" name="confirm" value="yes" required> Confirmo que verifiquei os documentos e que o valor corresponde à mensageria do mês completo, no mesmo escopo da apuração.</label></div>
         <div class="form-actions">
             <a class="btn btn-outline" href="{{ url_for('admin.finance_reconciliation_month',month=billing.month) }}">Voltar e revisar</a>
@@ -47,10 +52,7 @@
             <label for="reference">Referências dos demonstrativos / faturas</label>
             <textarea class="form-control" id="reference" name="reference" required maxlength="1000" rows="3">{{ values.reference }}</textarea>
         </div>
-        <div class="form-group">
-            <label for="reason">Justificativa e observações sobre o período e eventuais divergências</label>
-            <textarea class="form-control" id="reason" name="reason" required maxlength="1000" rows="3">{{ values.reason }}</textarea>
-        </div>
+        <p class="muted">A justificativa será exigida na confirmação apenas se houver divergência ou revisão de fechamento.</p>
         <div class="form-actions">
             <a class="btn btn-outline" href="{{ url_for('admin.finance_reconciliation',month=billing.month) }}">Cancelar</a>
             <button type="submit" class="btn btn-primary">Conferir valores</button>

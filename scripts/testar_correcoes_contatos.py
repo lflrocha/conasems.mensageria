@@ -50,6 +50,23 @@ class Tests(unittest.TestCase):
     def block(self):
         c.apply(1,"block","Titular informou número errado",ACTOR,reason_code="wrong_number")
 
+    def test_standard_block_without_reason(self):
+        with self.assertRaises(MensageriaError):
+            c.apply(1,"block","",ACTOR,reason_code="other")
+        c.apply(1,"block","",ACTOR,reason_code="wrong_number")
+        self.assertEqual(c.history(self.db,1)[0]["reason"],c.REASONS["wrong_number"])
+        self.assertEqual(d.block_kind(self.db,1),"manual")
+        with self.assertRaises(MensageriaError):
+            c.apply(1,"reactivate","",ACTOR)
+
+    def test_optout_without_observation(self):
+        with self.assertRaises(MensageriaError):
+            AdminContactService().set_consent(1,False,"","",ACTOR)
+        AdminContactService().set_consent(1,False,"Solicitação do contato","",ACTOR)
+        self.assertEqual(self.db.execute("SELECT opt_in FROM contacts WHERE id=1").fetchone()[0],0)
+        with self.assertRaises(MensageriaError):
+            AdminContactService().set_consent(1,True,"Solicitação do contato","",ACTOR)
+
     def test_manual_block_and_audit(self):
         self.block()
         self.assertEqual(d.block_kind(self.db,1),"manual")

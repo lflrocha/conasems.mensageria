@@ -93,10 +93,18 @@ class Tests(unittest.TestCase):
         for billed in ("", "-1", "1.234,56", "0,035", "NaN"):
             with self.assertRaises(MensageriaError):
                 self.save(billed)
-        for opts in ({"ack":False},{"reference":""},{"reason":""},{"month":"2027-01"}):
+        for opts in ({"ack":False},{"reference":""},{"reason":"","billed":"0,07"},{"month":"2027-01"}):
             with self.assertRaises(MensageriaError):
                 self.save(**opts)
         self.assertEqual(self.rows("financial_monthly_reconciliations"),[])
+
+    def test_equal_initial_without_reason(self):
+        self.assertTrue(self.save(reason=""))
+        self.assertEqual(self.rows("financial_monthly_reconciliations")[0]["reason"],
+                         "Fechamento mensal sem divergência.")
+        with self.assertRaises(MensageriaError):
+            self.save(reason="")
+        self.assertEqual(len(self.rows("financial_audit")),1)
 
     def test_audit_rollback(self):
         with patch.object(service.FinanceService,"audit",side_effect=sqlite3.IntegrityError("teste")):

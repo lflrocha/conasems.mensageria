@@ -57,6 +57,7 @@ ACTIONS={
     "inbox.quick.create":"Cadastrar resposta rápida","inbox.quick.update":"Editar resposta rápida",
     "inbox.quick.delete":"Excluir resposta rápida",
     "contact.create":"Cadastro de contato","contact.update":"Alteração de contato",
+    "contact.phone_normalized":"Normalização do telefone principal",
     "contact.consent":"Alteração de consentimento",
     "contact.delivery.block":"Bloqueio de contato","contact.delivery.reactivate":"Reativação de contato",
     "contact.delivery.replace_phone":"Substituição de telefone",

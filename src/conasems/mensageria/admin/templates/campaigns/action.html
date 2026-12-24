@@ -26,8 +26,12 @@
         <div class="form-group"><label for="scheduled_at">Data e hora (Brasília), se agendado</label><input class="form-control" type="datetime-local" id="scheduled_at" name="scheduled_at" value="{{ values.scheduled_at }}"></div>
         <div class="form-group"><label for="max_recipients">Quantidade máxima autorizada</label><input class="form-control" type="number" min="1" id="max_recipients" name="max_recipients" value="{{ values.max_recipients }}" required><p class="muted">Trava de segurança: se a campanha exceder o limite, nenhum destinatário será enfileirado.</p></div>
         {% endif %}
-        <div class="form-group"><label for="reason">Justificativa *</label><textarea class="form-control" id="reason" name="reason" maxlength="2000" rows="4" required>{{ values.reason }}</textarea></div>
+        {% if reason_mode != "hidden" %}
+        <div class="form-group"><label for="reason">{{ "Justificativa *" if reason_mode == "required" else "Observação (opcional)" }}</label><textarea class="form-control" id="reason" name="reason" maxlength="2000" rows="3" {% if reason_mode == "required" %}required{% endif %}>{{ values.reason }}</textarea></div>
+        {% endif %}
+        {% if needs_confirmation %}
         <label class="checkbox-label"><input type="checkbox" name="confirm" value="yes" required> Confirmo a operação.</label>
+        {% endif %}
         <div class="form-actions"><a class="btn btn-outline" href="{{ url_for('admin.campaign_detail', campaign_id=campaign.id) }}">Voltar</a><button class="btn {{ 'btn-danger' if action == 'cancel' else 'btn-primary' }}" type="submit">{{ label }}</button></div>
     </form>
 </section>

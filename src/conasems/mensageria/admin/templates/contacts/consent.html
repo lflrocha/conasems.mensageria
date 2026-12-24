@@ -89,8 +89,8 @@
 
             <label for="evidence">
 
-                {{ "Evidência da autorização"
-                   if authorized else "Motivo ou evidência da revogação" }} *
+                {{ "Evidência da autorização *"
+                   if authorized else "Observação sobre a revogação (opcional)" }}
 
             </label>
 
@@ -100,7 +100,7 @@
                 class="form-control"
                 rows="5"
                 maxlength="2000"
-                required>{{ values.evidence }}</textarea>
+                {% if authorized %}required{% endif %}>{{ values.evidence }}</textarea>
 
         </div>
 

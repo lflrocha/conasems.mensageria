@@ -63,12 +63,14 @@ def _prevent_active_queue(conn, contact_id):
 
 def apply_in_transaction(conn, contact_id, action, reason, actor, reason_code="", phone="", expected=None, batch=False):
     reason=(reason or "").strip()
-    if not reason or len(reason)>1000:
-        raise MensageriaError("Informe uma justificativa de até 1.000 caracteres.")
     if action not in ("block","reactivate","replace_phone"):
         raise MensageriaError("Operação inválida.")
     if action=="block" and reason_code not in REASONS:
         raise MensageriaError("Selecione o motivo do bloqueio.")
+    if not reason and action=="block" and not batch and reason_code!="other":
+        reason=REASONS[reason_code]
+    if not reason or len(reason)>1000:
+        raise MensageriaError("Informe uma justificativa de até 1.000 caracteres.")
     new_phone=ContactService.normalize_phone(phone) if action=="replace_phone" else None
     contact=AdminContactService._get(conn,contact_id)
     if replacement(conn,contact_id):
@@ -84,7 +86,7 @@ def apply_in_transaction(conn, contact_id, action, reason, actor, reason_code=""
         _record(conn,contact,health,action,reason_code,reason,actor)
         conn.execute("""UPDATE contact_delivery_health SET block_kind='manual',
             blocked_at=?,block_reason=?,updated_at=? WHERE contact_id=?""",
-            (ts,REASONS[reason_code]+": "+reason,ts,contact_id))
+            (ts,REASONS[reason_code] if reason==REASONS[reason_code] else REASONS[reason_code]+": "+reason,ts,contact_id))
     elif action=="reactivate":
         if not health["block_kind"] and not (batch and health["consecutive_failures"]>0):
             raise MensageriaError("O contato não está bloqueado nem possui falhas pendentes.")

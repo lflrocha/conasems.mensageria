@@ -66,6 +66,12 @@
             <dd>{{ report.cross_set_duplicates|br_integer }}</dd>
             {% endif %}
 
+            <dt>Telefones normalizados (inclui DDI e formatação)</dt>
+            <dd>{{ report.get("phones_normalized", 0)|br_integer }}</dd>
+
+            <dt>Celulares com nono dígito acrescentado</dt>
+            <dd>{{ report.get("legacy_mobile_corrected", 0)|br_integer }}</dd>
+
             <dt>Registros inválidos</dt>
             <dd>{{ (report.invalid)|br_integer }}</dd>
 
@@ -93,6 +99,8 @@
 
         <p class="muted help-text">
 
+            A correção do telefone não comprova titularidade, consentimento ou existência de WhatsApp.
+            As contagens de normalização incluem linhas posteriormente rejeitadas ou duplicadas.
             Os indicadores de elegibilidade
             referem-se aos destinatários desta importação,
             não ao total acumulado da campanha.
@@ -233,6 +241,15 @@
 
     {% endif %}
 
+    {% if not (report.inserted + report.updated) %}
+        <div class="alert alert-warning">
+            {% if report.total and report.get("cross_set_duplicates", 0) == report.total %}
+                Todos os registros já pertencem a outro conjunto desta campanha. Não há destinatários a importar.
+            {% else %}
+                Não há destinatários novos ou atualizados para importar. Confira os resultados acima ou selecione outro arquivo.
+            {% endif %}
+        </div>
+    {% endif %}
     <form method="post"
           action="{{ url_for(
               'admin.campaign_import_confirm',

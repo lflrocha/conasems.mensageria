@@ -6,6 +6,7 @@ import re
 
 from ..storage import get_connection
 from ..exceptions import MensageriaError
+from .operation_notes import billing_note
 from .identity import now
 from .finance import FinanceService
 from .financial_apuration import summarize
@@ -76,9 +77,8 @@ def record_month(month, billed, reference, reason, operator, token, acknowledged
         raise MensageriaError("Somente meses já encerrados podem receber fechamento consolidado.")
     micros = parse_brl(billed)
     reference, reason = reference.strip(), reason.strip()
-    FinanceService.validate_operator(operator, reason)
     if not reference or len(reference) > 1000 or len(reason) > 1000:
-        raise MensageriaError("Informe as referências e a justificativa (até 1.000 caracteres cada).")
+        raise MensageriaError("Informe as referências (até 1.000 caracteres); a observação também deve ter até 1.000 caracteres.")
     if not acknowledged:
         raise MensageriaError("Confirme a abrangência do demonstrativo e a comprovação do valor.")
     conn = get_connection()
@@ -88,6 +88,8 @@ def record_month(month, billed, reference, reason, operator, token, acknowledged
         if token != view["token"]:
             raise MensageriaError("A apuração ou o fechamento mudou. Recarregue a página e confira os dados antes de confirmar.")
         previous = view["record"]
+        reason = billing_note(reason, micros - round_cents(view["live"]["apured_micros"]), previous is not None)
+        FinanceService.validate_operator(operator, reason)
         serialized = json.dumps(view["live"], sort_keys=True, ensure_ascii=False)
         if previous and all(previous[k] == v for k, v in (
             ("billed_micros", micros), ("reference", reference), ("reason", reason), ("snapshot", serialized)

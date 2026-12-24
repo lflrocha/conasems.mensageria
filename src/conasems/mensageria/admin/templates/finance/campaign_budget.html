@@ -171,11 +171,12 @@
 
         </div>
 
+        {% if budget %}
         <div class="form-group">
 
             <label for="reason">
 
-                Justificativa da autorização *
+                Observação (opcional)
 
             </label>
 
@@ -184,9 +185,10 @@
                       class="form-control"
                       rows="5"
                       maxlength="2000"
-                      required>{{ values.reason }}</textarea>
+                      >{{ values.reason }}</textarea>
 
         </div>
+        {% endif %}
 
         <div class="alert alert-info">
 

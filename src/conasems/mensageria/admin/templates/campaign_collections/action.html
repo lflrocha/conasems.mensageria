@@ -17,9 +17,13 @@
     <p>Todos os conjuntos serão verificados. Se algum impedir a ação, nenhuma alteração será aplicada.</p>
     <form method="post">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-        <div class="form-group"><label for="reason">Justificativa</label>
-        <textarea id="reason" name="reason" required maxlength="2000" rows="4">{{ reason }}</textarea></div>
+        {% if reason_mode != "hidden" %}
+        <div class="form-group"><label for="reason">{{ "Justificativa *" if reason_mode == "required" else "Observação (opcional)" }}</label>
+        <textarea class="form-control" id="reason" name="reason" {% if reason_mode == "required" %}required{% endif %} maxlength="2000" rows="3">{{ reason }}</textarea></div>
+        {% endif %}
+        {% if needs_confirmation %}
         <label><input type="checkbox" name="confirm" value="yes" required> Confirmo a operação sobre a campanha consolidada.</label>
+        {% endif %}
         <div class="form-actions"><a class="btn btn-outline" href="{{ url_for('admin.campaign_collection_detail', collection_id=collection.id) }}">Voltar</a>
         <button type="submit" class="btn btn-primary">{{ label }}</button></div>
     </form>

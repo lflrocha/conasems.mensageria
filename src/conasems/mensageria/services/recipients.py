@@ -210,6 +210,8 @@ class RecipientService:
             "group_added": 0,
             "duplicates": 0,
             "cross_set_duplicates": 0,
+            "phones_normalized": 0,
+            "legacy_mobile_corrected": 0,
             "invalid": 0,
             "eligible": 0,
             "without_consent": 0,
@@ -343,9 +345,10 @@ class RecipientService:
 
                     try:
 
-                        phone = ContactService.normalize_phone(
-                            row.get("telefone")
-                        )
+                        raw_phone = row.get("telefone")
+                        phone, corrected = ContactService.normalize_input_phone_info(raw_phone)
+                        result["phones_normalized"] += int(str(raw_phone or "").strip() != phone)
+                        result["legacy_mobile_corrected"] += int(corrected)
 
                         name = (
                             row.get("nome") or ""
@@ -670,6 +673,8 @@ class RecipientService:
                 "new_contacts",
                 "existing_contacts",
                 "duplicates",
+                "phones_normalized",
+                "legacy_mobile_corrected",
                 "invalid",
                 "eligible",
                 "without_consent",

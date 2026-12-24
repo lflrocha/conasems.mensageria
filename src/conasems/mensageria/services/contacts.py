@@ -75,6 +75,48 @@ class ContactService:
 
 
 
+    @classmethod
+    def normalize_input_phone(cls, phone):
+        """Normalize new contact inputs; repair only unambiguous legacy BR mobiles.
+
+        Deliberately separate from normalize_phone, used for already stored
+        destinations, financial controls and consent.
+        """
+        return cls.normalize_input_phone_info(phone)[0]
+
+    @classmethod
+    def normalize_input_phone_info(cls, phone):
+        raw = str(phone or "").strip()
+        try:
+            normalized = cls.normalize_phone(raw)
+            return normalized, False
+        except InvalidPhoneError as original:
+            if not re.fullmatch(r"\+?[0-9\s().-]+", raw):
+                raise
+            digits = re.sub(r"[^0-9]", "", raw)
+            if raw.startswith("+"):
+                national = digits[2:] if digits.startswith("55") and len(digits) == 12 else ""
+            elif len(digits) == 10:
+                national = digits
+            elif len(digits) == 12 and digits.startswith("55"):
+                national = digits[2:]
+            else:
+                national = ""
+            if len(national) != 10 or national[2] not in "6789":
+                raise
+            candidate = "55" + national[:2] + "9" + national[2:]
+            try:
+                normalized = cls.normalize_phone(candidate)
+                parsed = phonenumbers.parse("+" + normalized, None)
+                if (parsed.country_code != 55
+                        or phonenumbers.number_type(parsed) != phonenumbers.PhoneNumberType.MOBILE
+                        or normalized != candidate):
+                    raise original
+            except (InvalidPhoneError, phonenumbers.NumberParseException):
+                raise original from None
+            return normalized, True
+
+
     @staticmethod
     def _upsert(conn, phone, name=None):
 
@@ -161,6 +203,10 @@ class ContactService:
                 contact_id
             ))
 
+            # A equivalência precisa existir antes da importação atual.
+            from .legacy_phone import auto_promote
+            auto_promote(conn, contact_id, phone)
+
             register_alias(
                 conn,
                 contact_id,
@@ -183,7 +229,7 @@ class ContactService:
 
     def save(self, phone, name=None):
 
-        phone = self.normalize_phone(phone)
+        phone = self.normalize_input_phone(phone)
 
         conn = get_connection()
 
@@ -438,6 +484,8 @@ class ContactService:
             "inserted": 0,
             "updated": 0,
             "duplicates": 0,
+            "phones_normalized": 0,
+            "legacy_mobile_corrected": 0,
             "invalid": 0,
             "errors": [],
             "dry_run": dry_run
@@ -491,9 +539,10 @@ class ContactService:
 
                     try:
 
-                        phone = self.normalize_phone(
-                            row.get("telefone")
-                        )
+                        raw_phone = row.get("telefone")
+                        phone, corrected = self.normalize_input_phone_info(raw_phone)
+                        result["phones_normalized"] += int(str(raw_phone or "").strip() != phone)
+                        result["legacy_mobile_corrected"] += int(corrected)
 
                         name = (
                             row.get("nome") or ""
@@ -515,13 +564,20 @@ class ContactService:
                         result["duplicates"] += 1
                         continue
 
+                    conn.execute("SAVEPOINT contact_import_row")
+                    try:
+                        saved = self._upsert(conn, phone, name)
+                    except (InvalidPhoneError, MensageriaError) as exc:
+                        conn.execute("ROLLBACK TO contact_import_row")
+                        conn.execute("RELEASE contact_import_row")
+                        result["invalid"] += 1
+                        result["errors"].append({
+                            "line": reader.line_num,
+                            "error": str(exc)
+                        })
+                        continue
+                    conn.execute("RELEASE contact_import_row")
                     seen.add(phone)
-
-                    saved = self._upsert(
-                        conn,
-                        phone,
-                        name
-                    )
 
                     if saved["created"]:
 

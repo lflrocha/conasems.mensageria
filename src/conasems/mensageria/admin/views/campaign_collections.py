@@ -13,6 +13,7 @@ from ...services.collection_finance import overview, set_budget
 from ...services.money import format_money
 from ..permissions import permission_required, has_permission
 from ...exceptions import MensageriaError
+from ...services.operation_notes import campaign_note, reason_mode, confirmation_required, operation_note
 from ...services.campaign_collection_creation import (
     approved_templates, create_collection, create_set
 )
@@ -134,16 +135,18 @@ def register_campaign_collections(bp):
         reason = request.form.get("reason", "").strip()
         if request.method == "POST":
             try:
-                if request.form.get("confirm") != "yes":
+                if confirmation_required(action) and request.form.get("confirm") != "yes":
                     raise MensageriaError("Confirme a operação.")
                 result = CollectionControlService().execute(
-                    collection_id, action, current_user.username, reason)
+                    collection_id, action, current_user.username,
+                    campaign_note(action, reason, collection=True))
                 flash(f"Operação concluída. Conjuntos alterados: {len(result['changed'])}.", "success")
                 return redirect(url_for("admin.campaign_collection_detail", collection_id=collection_id))
             except MensageriaError as exc:
                 flash(str(exc), "danger")
         return render_template("campaign_collections/action.html",
-                               collection=data[0], action=action, label=label, reason=reason)
+                               collection=data[0], action=action, label=label, reason=reason,
+                               reason_mode=reason_mode(action), needs_confirmation=confirmation_required(action))
 
     @bp.route("/campanhas-consolidadas/<int:collection_id>/orcamento", methods=["GET","POST"])
     @permission_required("finance.approve_budget")
@@ -169,7 +172,8 @@ def register_campaign_collections(bp):
                     if len(values["amount"]) > 24 or len(values["reason"]) > 2000:
                         raise MensageriaError("Valor ou justificativa excede o limite.")
                     set_budget(conn,collection_id,values["amount"].replace(",","."),
-                               current_user.username,values["reason"])
+                               current_user.username,operation_note(values["reason"],
+                                   "Autorização de orçamento global da campanha."))
                     flash("Orçamento global autorizado.", "success")
                     return redirect(url_for("admin.campaign_collection_detail",collection_id=collection_id))
                 except MensageriaError as exc:
@@ -238,7 +242,7 @@ def register_campaign_collections(bp):
                 if fields.get("confirm")!="yes":
                     raise MensageriaError("Confirme a criação do rascunho.")
                 cid=campaign_retries.create(collection_id,code,source_set,fields.get("label"),
-                    fields.get("reason"),fields.get("token"),
+                    operation_note(fields.get("reason"), "Criação de conjunto de reprocessamento de falhas elegíveis.", limit=1000),fields.get("token"),
                     {"id":current_user.id,"username":current_user.username})
                 flash("Conjunto de reprocessamento criado. Nenhuma mensagem enviada.", "success")
                 return redirect(url_for("admin.campaign_detail",campaign_id=cid))
@@ -279,7 +283,8 @@ def register_campaign_collections(bp):
             try:
                 if request.form.get("confirm")!="yes":
                     raise MensageriaError("Confirme a exclusão.")
-                result=campaign_deletion.delete(kind,entity_id,request.form.get("token"),reason,
+                result=campaign_deletion.delete(kind,entity_id,request.form.get("token"),
+                    operation_note(reason, "Exclusão de campanha sem disparos." if kind=="collection" else "Exclusão de conjunto sem disparos.", limit=1000),
                     {"id":current_user.id,"username":current_user.username})
                 flash("Campanha excluída." if kind=="collection" else "Conjunto de envios excluído.","success")
                 if kind=="set" and result["return_collection"]:

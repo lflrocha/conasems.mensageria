@@ -118,6 +118,8 @@ class Sender:
                     source="meta_wa_id"
                 )
 
+                from .legacy_phone import preferred_phone
+                stored_phone = preferred_phone(conn, contact_id, phone)
                 conn.execute("""
                     UPDATE contacts
                     SET
@@ -127,7 +129,7 @@ class Sender:
                     WHERE id = ?
 
                 """, (
-                    phone,
+                    stored_phone,
                     wa_id,
                     timestamp,
                     contact_id

@@ -4,6 +4,7 @@ from flask import request, render_template, redirect, url_for, flash, abort
 from flask_login import current_user, login_required
 
 from ...exceptions import MensageriaError
+from ...services.operation_notes import campaign_note, reason_mode, confirmation_required
 from ...services.campaign_validation import CampaignValidationService
 from ...services.campaign_control import CampaignControlService
 from ...services.queue import QueueService
@@ -52,12 +53,10 @@ def register_campaign_actions(bp):
         if request.method == "POST":
             values = {key: request.form.get(key, "").strip() for key in values}
             operator = current_user.username
-            reason = values["reason"]
             try:
-                if request.form.get("confirm") != "yes":
-                    raise MensageriaError("Confirme a operacao.")
-                if not reason or len(reason) > 2000:
-                    raise MensageriaError("Informe uma justificativa de ate 2000 caracteres.")
+                if confirmation_required(action) and request.form.get("confirm") != "yes":
+                    raise MensageriaError("Confirme a operação.")
+                reason = campaign_note(action, values["reason"])
                 if action == "approve":
                     date = FinanceService.validate_date(values["reference_date"])
                     if date < FinanceService.today():
@@ -97,7 +96,8 @@ def register_campaign_actions(bp):
             except MensageriaError as exc:
                 flash(str(exc), "danger")
         return render_template("campaigns/action.html", campaign=campaign, action=action,
-            label=label, total=total, values=values, today=FinanceService.today())
+            label=label, total=total, values=values, today=FinanceService.today(),
+            reason_mode=reason_mode(action), needs_confirmation=confirmation_required(action))
 
     @bp.get("/campanhas/<int:campaign_id>/historico")
     @permission_required("campaigns.view")

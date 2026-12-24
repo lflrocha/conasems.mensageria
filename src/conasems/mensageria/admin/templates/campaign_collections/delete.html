@@ -29,8 +29,7 @@
         <form method="post">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <input type="hidden" name="token" value="{{ p.token }}">
-            <div class="form-group"><label for="reason">Justificativa *</label>
-                <textarea class="form-control" name="reason" id="reason" maxlength="1000" rows="3" required>{{ reason }}</textarea></div>
+            {# Exclusão auditada; basta confirmar a ação. #}
             <div class="form-group"><label class="checkbox-label"><input type="checkbox" name="confirm" value="yes" required> Confirmo a exclusão definitiva {{ "desta campanha e seus conjuntos" if p.kind == "collection" else "deste conjunto" }}.</label></div>
             <div class="form-actions"><a class="btn btn-outline" href="{{ back }}">Cancelar</a><button class="btn btn-danger" type="submit">Excluir {{ entity }}</button></div>
         </form>

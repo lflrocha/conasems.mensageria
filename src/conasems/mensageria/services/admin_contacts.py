@@ -57,7 +57,7 @@ class AdminContactService:
 
     def create(self, name, phone, actor):
 
-        phone = ContactService.normalize_phone(
+        phone = ContactService.normalize_input_phone(
             phone
         )
 
@@ -195,7 +195,7 @@ class AdminContactService:
                 "Informe uma origem valida."
             )
 
-        if not evidence or len(evidence) > 2000:
+        if (authorized and not evidence) or len(evidence) > 2000:
 
             raise MensageriaError(
                 "Informe a evidencia ou justificativa."

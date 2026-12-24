@@ -39,8 +39,8 @@
         </div>
         {% endif %}
         <div class="form-group">
-            <label for="reason">Justificativa *</label>
-            <textarea id="reason" name="reason" class="form-control" rows="4" maxlength="1000" required>{{ values.reason }}</textarea>
+            <label for="reason">{{ 'Observação (obrigatória somente para "Outro motivo")' if action=='block' else 'Justificativa *' }}</label>
+            <textarea id="reason" name="reason" class="form-control" rows="4" maxlength="1000" {% if action!='block' %}required{% endif %}>{{ values.reason }}</textarea>
         </div>
         <div class="form-group">
             <label class="checkbox-label"><input type="checkbox" name="confirm" value="yes" required> Confirmo que conferi os dados e desejo realizar a operação.</label>
