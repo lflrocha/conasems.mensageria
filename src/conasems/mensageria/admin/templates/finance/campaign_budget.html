@@ -56,13 +56,13 @@
                 <dd>{{ estimate.reference_date }}</dd>
 
                 <dt>Destinatários elegíveis</dt>
-                <dd>{{ estimate.eligible }}</dd>
+                <dd>{{ (estimate.eligible)|br_integer }}</dd>
 
                 <dt>Tarifa unitária</dt>
 
                 <dd>
 
-                    R$ {{ estimate.unit_rate|replace(".", ",") }}
+                    R$ {{ estimate.unit_rate|br_decimal(6) }}
 
                 </dd>
 

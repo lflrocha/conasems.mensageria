@@ -1,10 +1,13 @@
 """Telas de administração de equipe e senha pessoal."""
+import os
 from flask import render_template, request, redirect, url_for, flash, abort
 from flask_login import current_user, login_required, logout_user
 from ...storage import get_connection
 from ...exceptions import MensageriaError
 from ...services import user_management as service
 from ..permissions import permission_required
+from ...access_policy import GROUPS,ROLE_LABELS,role_allowed
+from ...services.inbox_replies import enabled as replies_enabled
 
 def register_users(bp):
     @bp.get("/administracao/usuarios")
@@ -13,9 +16,17 @@ def register_users(bp):
         c=get_connection()
         try:
             service.administrator(c,current_user.id)
-            return render_template("users/index.html",users=service.users(c))
+            return render_template("users/index.html",users=service.users(c),
+                reply_config={"enabled":replies_enabled(),
+                    "staff":os.getenv("MENSAGERIA_INBOX_REPLY_STAFF_ENABLED","false").strip().lower()=="true",
+                    "test":bool(os.getenv("MENSAGERIA_INBOX_REPLY_TEST_CONTACT_ID","").strip())})
         finally:
             c.close()
+
+    @bp.get("/administracao/perfis")
+    @permission_required("users.manage")
+    def user_roles():
+        return render_template("users/roles.html",groups=GROUPS,roles=ROLE_LABELS,role_allowed=role_allowed)
 
     @bp.route("/administracao/usuarios/novo",methods=["GET","POST"])
     @permission_required("users.manage")

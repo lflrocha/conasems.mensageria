@@ -5,7 +5,7 @@
 <a class="back-link" href="{{ url_for('admin.campaign_detail', campaign_id=campaign.id) }}">← Voltar para campanha</a>
 <div class="page-heading"><h1>{{ label }}</h1><p>{{ campaign.name }}</p></div>
 <section class="panel form-panel">
-    <dl class="detail-list"><dt>Situação atual</dt><dd>{{ status_labels.get(campaign.status, campaign.status) }}</dd><dt>Destinatários</dt><dd>{{ total }}</dd></dl>
+    <dl class="detail-list"><dt>Situação atual</dt><dd>{{ status_labels.get(campaign.status, campaign.status) }}</dd><dt>Destinatários</dt><dd>{{ total|br_integer }}</dd></dl>
     {% if action == 'approve' %}
     <div class="alert alert-info">A aprovação revalida o template na Meta, todos os destinatários e os orçamentos. Não inclui mensagens na fila.</div>
     {% elif action == 'schedule' %}

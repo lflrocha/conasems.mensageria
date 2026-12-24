@@ -29,7 +29,7 @@
                class="section-tab
                    {% if request.endpoint == endpoint %}
                        active
-                   {% endif %}">
+                   {% endif %}" {% if request.endpoint == endpoint %}aria-current="page"{% endif %}>
 
                 {{ label }}
 

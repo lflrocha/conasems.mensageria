@@ -63,7 +63,7 @@
 
                 {% if rate.amount is not none %}
 
-                    R$ {{ rate.amount|replace(".", ",") }}
+                    R$ {{ rate.amount|br_decimal(6) }}
 
                 {% else %}
 
@@ -131,7 +131,7 @@
 
                         <td>
 
-                            R$ {{ rate.amount|replace(".", ",") }}
+                            R$ {{ rate.amount|br_decimal(6) }}
 
                         </td>
 

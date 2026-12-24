@@ -36,7 +36,7 @@
             </span>
 
             <strong class="metric-value">
-                {{ value }}
+                {{ value|br_integer }}
             </strong>
 
         </article>
@@ -54,20 +54,20 @@
         <dl class="detail-list">
 
             <dt>Novos destinatários</dt>
-            <dd>{{ report.inserted }}</dd>
+            <dd>{{ (report.inserted)|br_integer }}</dd>
 
             <dt>Destinatários atualizados</dt>
-            <dd>{{ report.updated }}</dd>
+            <dd>{{ (report.updated)|br_integer }}</dd>
 
             <dt>Duplicados no CSV</dt>
-            <dd>{{ report.duplicates }}</dd>
+            <dd>{{ (report.duplicates)|br_integer }}</dd>
             {% if report.get("cross_set_duplicates", 0) %}
             <dt>Já presentes em outro conjunto da campanha</dt>
             <dd>{{ report.cross_set_duplicates|br_integer }}</dd>
             {% endif %}
 
             <dt>Registros inválidos</dt>
-            <dd>{{ report.invalid }}</dd>
+            <dd>{{ (report.invalid)|br_integer }}</dd>
 
             <dt>Sem consentimento</dt>
             <dd>{{ report.without_consent | br_integer }}</dd>
@@ -75,19 +75,19 @@
             <dt>Bloqueados manualmente (não adicionados)</dt><dd>{{ report.blocked_manual|br_integer }}</dd>
 
             <dt>Conflitos de identidade</dt>
-            <dd>{{ report.identity_conflict }}</dd>
+            <dd>{{ (report.identity_conflict)|br_integer }}</dd>
 
             <dt>Possíveis duplicidades</dt>
-            <dd>{{ report.possible_duplicate }}</dd>
+            <dd>{{ (report.possible_duplicate)|br_integer }}</dd>
 
             <dt>Telefone ausente</dt>
-            <dd>{{ report.missing_phone }}</dd>
+            <dd>{{ (report.missing_phone)|br_integer }}</dd>
 
             <dt>Telefone inválido</dt>
-            <dd>{{ report.invalid_phone }}</dd>
+            <dd>{{ (report.invalid_phone)|br_integer }}</dd>
 
             <dt>Novos vínculos com grupo</dt>
-            <dd>{{ report.group_added }}</dd>
+            <dd>{{ (report.group_added)|br_integer }}</dd>
 
         </dl>
 
@@ -223,7 +223,7 @@
 
         <div class="alert alert-warning">
 
-            Existem {{ report.without_consent }}
+            Existem {{ (report.without_consent)|br_integer }}
             contatos sem consentimento.
 
             Eles poderão ser cadastrados, mas não

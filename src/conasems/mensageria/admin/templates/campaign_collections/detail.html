@@ -10,6 +10,9 @@
     </div>
     <div class="heading-actions">
         <span class="status-label status-{{ collection.status }}">{{ status_labels.get(collection.status, "Situações distintas") }}</span>
+        {% if can_delete and has_permission(current_user,"campaigns.delete") %}
+        <a class="btn btn-danger-outline" href="{{ url_for('admin.campaign_collection_delete',collection_id=collection.id) }}">Excluir campanha</a>
+        {% endif %}
         {% if has_permission(current_user, "analytics.view") %}
         <a class="btn btn-outline" href="{{ url_for('admin.campaign_collection_analytics',collection_id=collection.id) }}">Ver Analytics →</a>
         {% endif %}

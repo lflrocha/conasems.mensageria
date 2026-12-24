@@ -1,5 +1,6 @@
 from ...services.retry_gate import is_retry_set
 from ...services.campaign_retries import draft_review
+from ...services.campaign_deletion import review as deletion_review
 
 from flask import (
     request,
@@ -17,7 +18,7 @@ from ...exceptions import MensageriaError
 from ...services.campaigns import CampaignService
 from ...services.campaign_collection_creation import collection_for_set
 
-from ..permissions import permission_required
+from ..permissions import permission_required, has_permission
 
 from ..pagination import (
     get_pagination,
@@ -374,6 +375,7 @@ def register_campaigns(bp):
                 "campaigns/detail.html",
                 retry_set=is_retry_set(conn,campaign_id),
                 retry_review=draft_review(conn,campaign_id),
+                can_delete=has_permission(current_user,"campaigns.delete") and deletion_review(conn,"set",campaign_id)["allowed"],
                 collection=collection_for_set(conn, campaign_id),
                 campaign=campaign,
                 statistics=statistics,

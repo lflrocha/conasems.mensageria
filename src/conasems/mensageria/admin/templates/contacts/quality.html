@@ -15,10 +15,12 @@
     </article>
     {% endfor %}
 </div>
+{% if can_export(current_user,"quality") %}
 <section class="panel section-spacing">
     <h2>Exportar contatos para revisão</h2>
     <p class="muted">O arquivo contém somente contatos com falhas consecutivas ou bloqueio vigente. Números substituídos e contatos com opt-out são excluídos.</p>
-    <form method="get" action="{{ url_for('admin.contact_quality_export') }}" class="filter-bar">
+    <form method="post" action="{{ url_for('admin.contact_quality_export') }}" class="filter-bar">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <div class="filter-field grow">
             <label for="filter">Contatos</label>
             <select id="filter" name="filter" class="form-control">
@@ -31,9 +33,11 @@
             <label for="batch">Lote (até 10.000 contatos)</label>
             <input id="batch" name="batch" type="number" min="1" max="100000" value="1" class="form-control" required>
         </div>
+        <label class="checkbox-label"><input type="checkbox" name="confirmar" value="yes" required> Confirmo a exportação de dados pessoais.</label>
         <button class="btn btn-primary" type="submit">Exportar CSV</button>
     </form>
 </section>
+{% endif %}
 <section class="panel section-spacing">
     <h2>Importar correções do call center</h2>
     <p>Preencha exclusivamente as três últimas colunas do CSV exportado. Preserve as demais colunas, incluindo ID, telefone atual e referência. Salve em UTF-8, com separador ponto e vírgula.</p>

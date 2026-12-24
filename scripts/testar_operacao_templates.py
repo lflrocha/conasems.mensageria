@@ -51,7 +51,7 @@ def main():
         events=[{'occurred_at':100,'units':100},{'occurred_at':200,'units':1}]
         assert release_time(events,2000,1900)==datetime.fromtimestamp(86600,timezone.utc).isoformat()
         assert release_time(events,100,1900) is None
-        assert 'operation.view' in ROLE_PERMISSIONS['manager'] and 'operation.view' in ROLE_PERMISSIONS['operator'] and 'operation.view' not in ROLE_PERMISSIONS['viewer']
+        assert 'operation.view' in ROLE_PERMISSIONS['manager'] and 'operation.view' not in ROLE_PERMISSIONS['operator'] and 'operation.view' not in ROLE_PERMISSIONS['viewer']
     print('OK: exclusao logica, preservacao, reativacao, paginacao, protecao contra lista vazia e incompleta, previsao e permissoes.')
 
 if __name__=='__main__': main()

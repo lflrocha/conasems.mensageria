@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}Auditoria administrativa{% endblock %}
+{% block breadcrumb %}Administração / Auditoria{% endblock %}
+{% block content %}
+<a class="back-link" href="{{ url_for('admin.users') }}">← Voltar para usuários</a>
+<div class="page-heading"><h1>Auditoria administrativa</h1>
+<p>Consulte o histórico de ações registradas na plataforma.</p></div>
+
+<section class="panel">
+  <form method="get" class="filter-bar">
+    <div class="filter-field"><label for="inicio">Início</label><input class="form-control" id="inicio" name="inicio" type="date" value="{{ filters.inicio }}" required></div>
+    <div class="filter-field"><label for="fim">Fim</label><input class="form-control" id="fim" name="fim" type="date" value="{{ filters.fim }}" required></div>
+    <div class="filter-field"><label for="origem">Origem</label><select class="form-control" id="origem" name="origem">
+      <option value="">Todas</option>{% for key,source in sources.items() %}<option value="{{ key }}" {% if filters.origem==key %}selected{% endif %}>{{ source[0] }}</option>{% endfor %}
+    </select></div>
+    <div class="filter-field"><label for="resultado">Resultado</label><select class="form-control" id="resultado" name="resultado">
+      <option value="">Todos</option>{% for key,label in outcomes.items() %}<option value="{{ key }}" {% if filters.resultado==key %}selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select></div>
+    <div class="filter-field grow"><label for="responsavel">Responsável</label><input class="form-control" id="responsavel" name="responsavel" maxlength="120" value="{{ filters.responsavel }}" placeholder="Login ou operador"></div>
+    <div class="filter-field grow"><label for="operacao">Operação</label><input class="form-control" id="operacao" name="operacao" maxlength="120" value="{{ filters.operacao }}" placeholder="Ex.: exportação, login"></div>
+    <button class="btn btn-primary" type="submit">Filtrar</button>
+    <a class="btn btn-outline" href="{{ url_for('admin.user_audit') }}">Limpar</a>
+  </form>
+  {% if error %}<div class="alert alert-warning">{{ error }}</div>{% endif %}
+  {% if pagination %}
+  <h2>Registros ({{ pagination.total|br_integer }})</h2>
+  <div class="table-responsive"><table>
+    <thead><tr><th>Data e hora</th><th>Origem</th><th>Operação</th><th>Responsável</th><th>Resultado</th><th>Referência</th><th>Detalhes</th></tr></thead>
+    <tbody>
+      {% for item in items %}
+      <tr>
+        <td class="date-cell">{{ item.created_at|local_datetime }}</td>
+        <td>{{ item.source_label }}<br><small class="muted">#{{ item.id }}</small></td>
+        <td><strong>{{ item.action_label }}</strong>{% if item.action_label!=item.action %}<br><small class="muted">{{ item.action }}</small>{% endif %}</td>
+        <td>{{ item.actor or "—" }}</td>
+        <td><span class="status-label {% if item.outcome=='success' %}status-positive{% elif item.outcome in ('blocked','failure') %}status-failed{% endif %}">{{ item.outcome_label }}</span></td>
+        <td>{{ item.target or "—" }}</td>
+        <td>{% if item.summary or item.ip or item.previous or item.next %}
+          <details><summary>Consultar</summary>
+            <dl class="detail-list">
+              {% if item.ip %}<dt>IP</dt><dd>{{ item.ip }}</dd>{% endif %}
+              {% if item.previous %}<dt>Situação anterior</dt><dd>{{ status_labels.get(item.previous,item.previous) }}</dd>{% endif %}
+              {% if item.next %}<dt>Nova situação</dt><dd>{{ status_labels.get(item.next,item.next) }}</dd>{% endif %}
+              {% for label,value in item.summary %}<dt>{{ label }}</dt><dd>{{ value|br_integer if value is number else value }}</dd>{% endfor %}
+            </dl>
+          </details>{% else %}—{% endif %}
+        </td>
+      </tr>
+      {% else %}<tr><td colspan="7" class="empty-state">Nenhum registro no período selecionado.</td></tr>{% endfor %}
+    </tbody>
+  </table></div>
+  {% include "components/pagination.html" %}
+  {% endif %}
+  <p class="muted help-text">Datas em horário de Brasília. Uma ação pode gerar registros em mais de uma origem. A tela não exibe mensagens, telefones, senhas, tokens ou dados brutos de auditoria. Os históricos específicos permanecem nas respectivas áreas.</p>
+</section>
+{% endblock %}

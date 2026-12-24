@@ -23,7 +23,10 @@ from ...services.admin_contacts import (
     AdminContactService
 )
 
-from ..permissions import permission_required
+from ..permissions import permission_required,can_export
+from ...services.export_audit import record
+import csv
+import io
 from ...services import contact_corrections
 from ...services.contact_delivery import block_kind
 from ...services import contact_quality_batch as quality
@@ -320,9 +323,15 @@ def register_contact_management(bp):
                     result=quality.confirm(rows,actor())
                     flash("Correções aplicadas com sucesso. Nenhuma mensagem foi enviada.","success")
                 elif operation=="errors":
+                    if not can_export(current_user,"quality_errors"):
+                        abort(403)
                     rows=read_quality_token(request.form.get("token",""),"errors")
-                    return Response(quality.errors_csv(rows),mimetype="text/csv",
-                        headers={"Content-Disposition":'attachment; filename="impedimentos_correcoes.csv"'})
+                    data=quality.errors_csv(rows)
+                    record("quality_errors",current_user.id,current_user.session_version,"export_contact_quality_errors",
+                        {"records":len(rows)},request.remote_addr)
+                    return Response(data,mimetype="text/csv",headers={
+                        "Content-Disposition":'attachment; filename="impedimentos_correcoes.csv"',
+                        "Cache-Control":"no-store"})
                 else:
                     raise MensageriaError("Operação inválida.")
             except MensageriaError as exc:
@@ -330,14 +339,23 @@ def register_contact_management(bp):
         return render_template("contacts/quality.html",counts=quality.counts(),
             filters=quality.FILTERS,preview=preview,result=result,token=token,error_token=error_token)
 
-    @bp.get("/contatos/qualidade/exportar")
+    @bp.post("/contatos/qualidade/exportar")
     @permission_required("contacts.manage")
     def contact_quality_export():
+        if not can_export(current_user,"quality"):
+            abort(403)
+        if request.form.get("confirmar")!="yes":
+            abort(400)
         try:
-            batch=request.args.get("batch",default=1,type=int)
-            data=quality.export_csv(request.args.get("filter","todos"),batch)
-            return Response(data,mimetype="text/csv",
-                headers={"Content-Disposition":'attachment; filename="qualidade_contatos.csv"'})
+            batch=request.form.get("batch",default=1,type=int)
+            filter_key=request.form.get("filter","todos")
+            data=quality.export_csv(filter_key,batch)
+            n=sum(1 for _ in csv.reader(io.StringIO(data.decode("utf-8-sig"),newline=""),delimiter=";"))-1
+            record("quality",current_user.id,current_user.session_version,"export_contact_quality",
+                {"filter":filter_key,"batch":batch,"records":n},request.remote_addr)
+            return Response(data,mimetype="text/csv",headers={
+                "Content-Disposition":'attachment; filename="qualidade_contatos.csv"',
+                "Cache-Control":"no-store"})
         except MensageriaError as exc:
             flash(str(exc),"danger")
             return redirect(url_for("admin.contact_quality"))

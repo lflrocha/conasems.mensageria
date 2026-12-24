@@ -67,7 +67,7 @@
 
             <strong class="metric-value">
 
-                {{ value }}
+                {{ value|br_integer }}
 
             </strong>
 
@@ -119,7 +119,7 @@
             <div class="alert alert-warning">
 
                 Existem
-                {{ counters.total - counters.eligible }}
+                {{ (counters.total - counters.eligible)|br_integer }}
                 destinatários com impedimentos para envio.
 
                 Revise os registros antes de preparar
@@ -135,16 +135,16 @@
                 <dt>Bloqueados manualmente</dt><dd>{{ counters.blocked_manual|br_integer }}</dd>
 
                 <dt>Conflitos de identidade</dt>
-                <dd>{{ counters.identity_conflict }}</dd>
+                <dd>{{ (counters.identity_conflict)|br_integer }}</dd>
 
                 <dt>Possíveis duplicidades</dt>
-                <dd>{{ counters.possible_duplicate }}</dd>
+                <dd>{{ (counters.possible_duplicate)|br_integer }}</dd>
 
                 <dt>Telefone ausente</dt>
-                <dd>{{ counters.missing_phone }}</dd>
+                <dd>{{ (counters.missing_phone)|br_integer }}</dd>
 
                 <dt>Telefone inválido</dt>
-                <dd>{{ counters.invalid_phone }}</dd>
+                <dd>{{ (counters.invalid_phone)|br_integer }}</dd>
 
             </dl>
 
@@ -247,19 +247,19 @@
                 <dd>{{ financial.reference_date }}</dd>
 
                 <dt>Destinatários elegíveis</dt>
-                <dd>{{ financial.eligible }}</dd>
+                <dd>{{ (financial.eligible)|br_integer }}</dd>
 
                 <dt>Destinatários inelegíveis</dt>
-                <dd>{{ financial.ineligible }}</dd>
+                <dd>{{ (financial.ineligible)|br_integer }}</dd>
 
                 <dt>País não suportado</dt>
-                <dd>{{ financial.unsupported_country }}</dd>
+                <dd>{{ (financial.unsupported_country)|br_integer }}</dd>
 
                 <dt>Tarifa unitária</dt>
 
                 <dd>
 
-                    R$ {{ financial.unit_rate|replace(".", ",") }}
+                    R$ {{ financial.unit_rate|br_decimal(6) }}
 
                 </dd>
 

@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% set entity = "campanha" if p.kind == "collection" else "conjunto de envios" %}
+{% block title %}Excluir {{ entity }}{% endblock %}
+{% block breadcrumb %}Administração / Campanhas / Excluir{% endblock %}
+{% block content %}
+<a class="back-link" href="{{ back }}">← Voltar aos detalhes</a>
+<div class="page-heading">
+    <h1>Excluir {{ entity }}</h1>
+    <p>{{ p.name }}</p>
+</div>
+<section class="panel section-spacing">
+    {% if not p.allowed %}
+        <div class="alert alert-warning">A exclusão não está disponível para estes registros.</div>
+        <ul>{% for reason in p.reasons %}<li>{{ reason }}</li>{% endfor %}</ul>
+        <div class="form-actions"><a class="btn btn-outline" href="{{ back }}">Voltar</a></div>
+    {% else %}
+        <div class="alert alert-warning">Esta operação é definitiva. Apenas registros sem histórico de disparo podem ser excluídos.</div>
+        <div class="metrics-grid">
+            <article class="metric-card"><span class="metric-label">Conjuntos</span><strong class="metric-value">{{ p.sets|length|br_integer }}</strong></article>
+            <article class="metric-card"><span class="metric-label">Registros de destinatários</span><strong class="metric-value">{{ p.count|br_integer }}</strong></article>
+            <article class="metric-card"><span class="metric-label">Orçamentos dos conjuntos</span><strong class="metric-value">{{ p.allocated|br_currency_micros }}</strong></article>
+        </div>
+        {% if p.budget %}<p>Orçamento global a remover: <strong>{{ p.budget.limit_micros|br_currency_micros }}</strong></p>{% endif %}
+        {% if p.kind == "collection" %}
+        <h2>Conjuntos a excluir</h2>
+        <ul>{% for s in p.sets %}<li>{{ s.member.label }} — {{ s.count|br_integer }} destinatários</li>{% else %}<li>Nenhum conjunto cadastrado.</li>{% endfor %}</ul>
+        {% endif %}
+        <p>Os contatos, consentimentos, templates, mensagens e o histórico financeiro permanecerão na base. A exclusão e os dados de auditoria existentes serão registrados no histórico administrativo. Não há reembolso nem alteração do orçamento mensal.</p>
+        <form method="post">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="token" value="{{ p.token }}">
+            <div class="form-group"><label for="reason">Justificativa *</label>
+                <textarea class="form-control" name="reason" id="reason" maxlength="1000" rows="3" required>{{ reason }}</textarea></div>
+            <div class="form-group"><label class="checkbox-label"><input type="checkbox" name="confirm" value="yes" required> Confirmo a exclusão definitiva {{ "desta campanha e seus conjuntos" if p.kind == "collection" else "deste conjunto" }}.</label></div>
+            <div class="form-actions"><a class="btn btn-outline" href="{{ back }}">Cancelar</a><button class="btn btn-danger" type="submit">Excluir {{ entity }}</button></div>
+        </form>
+    {% endif %}
+</section>
+{% endblock %}

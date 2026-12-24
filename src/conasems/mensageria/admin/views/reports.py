@@ -4,20 +4,11 @@ from flask_login import current_user
 from ...storage import get_connection
 from ...services.admin_users import AdminUserService
 from ...services.report_exports import (campaign_list,campaign_csv,contacts_csv,messages_csv,collection_arg,bounds)
-from ..permissions import permission_required,has_permission
+from ..permissions import permission_required,has_permission,can_export
 from ...services.recipient_exports import campaign_info, recipients_csv, FILTERS
 
 def allowed(kind):
-    base=has_permission(current_user,"reports.view")
-    if kind in ("campaigns","sets"):
-        return base and has_permission(current_user,"analytics.view")
-    if kind=="recipients":
-        return base and all(has_permission(current_user,p) for p in ("contacts.view","campaigns.view","analytics.view"))
-    if kind=="contacts":
-        return base and has_permission(current_user,"contacts.view")
-    if kind=="messages":
-        return base and has_permission(current_user,"messages.history") and has_permission(current_user,"messages.view")
-    return False
+    return can_export(current_user,kind)
 
 def filters(source):
     cid=collection_arg(source.get("campanha",""))

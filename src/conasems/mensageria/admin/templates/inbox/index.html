@@ -65,7 +65,7 @@
       </div>
       <div class="inbox-pages">
         {% if listing.page>1 %}<a href="{{ url_for('admin.inbox',mode=mode,search=search,workflow=workflow,owner=owner,page=listing.page-1,contact_id=conversation.contact.id if conversation else none) }}">Anterior</a>{% endif %}
-        <span>{{ listing.page }} / {{ listing.pages }}</span>
+        <span>{{ listing.page|br_integer }} / {{ listing.pages|br_integer }}</span>
         {% if listing.page<listing.pages %}<a href="{{ url_for('admin.inbox',mode=mode,search=search,workflow=workflow,owner=owner,page=listing.page+1,contact_id=conversation.contact.id if conversation else none) }}">Próxima</a>{% endif %}
       </div>
     </div>

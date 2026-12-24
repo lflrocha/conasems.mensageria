@@ -16,7 +16,7 @@
       {% for role in ('admin','manager','operator','viewer') %}
         <option value="{{ role }}" {% if item.role==role %}selected{% endif %}>{{ role_labels[role] }}</option>
       {% endfor %}
-      </select></div>
+      </select><small class="muted"><a href="{{ url_for('admin.user_roles') }}">Consultar permissões de cada perfil</a></small></div>
     </div>
     {% if creating %}
     <div class="form-grid">

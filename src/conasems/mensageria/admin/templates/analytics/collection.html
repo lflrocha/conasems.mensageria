@@ -10,7 +10,7 @@
         {% if has_permission(current_user,'campaigns.view') %}
         <a class="btn btn-outline" href="{{ url_for('admin.campaign_collection_detail',collection_id=data.id) }}">Gerenciar campanha</a>
         {% endif %}
-        {% if has_permission(current_user,'reports.view') and has_permission(current_user,'contacts.view') and has_permission(current_user,'campaigns.view') and has_permission(current_user,'analytics.view') %}
+        {% if can_export(current_user,'recipients') %}
         <a class="btn btn-outline" href="{{ url_for('admin.reports_recipients',collection_id=data.id) }}">Exportar destinatários CSV</a>
         {% endif %}
         {% if pdf_ready and has_permission(current_user,'reports.view') %}

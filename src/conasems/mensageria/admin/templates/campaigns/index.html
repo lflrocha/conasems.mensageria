@@ -54,7 +54,7 @@
             </span>
 
             <strong class="metric-value">
-                {{ value }}
+                {{ value|br_integer }}
             </strong>
 
         </article>
@@ -163,7 +163,7 @@
                         </td>
 
                         <td>
-                            {{ campaign.recipients }}
+                            {{ (campaign.recipients)|br_integer }}
                         </td>
 
                         <td>

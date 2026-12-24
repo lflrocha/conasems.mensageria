@@ -27,6 +27,7 @@
 
     </div>
 
+    <div class="heading-actions">
     <span class="status-label
         status-{{ campaign.status }}">
 
@@ -36,6 +37,10 @@
         ) }}
 
     </span>
+    {% if can_delete and has_permission(current_user,"campaigns.delete") %}
+        <a class="btn btn-danger-outline" href="{{ url_for('admin.campaign_set_delete',campaign_id=campaign.id) }}">Excluir conjunto</a>
+    {% endif %}
+    </div>
 
 </div>
 
@@ -57,7 +62,7 @@
             </span>
 
             <strong class="metric-value">
-                {{ value }}
+                {{ value|br_integer }}
             </strong>
 
         </article>
@@ -270,7 +275,7 @@
                                        campaign_id=campaign.id
                                    ) }}">
 
-                                    {{ total }} destinatários cadastrados.
+                                    {{ (total)|br_integer }} destinatários cadastrados.
 
                                 </a>
 
@@ -319,34 +324,34 @@
             <dl class="detail-list">
 
                 <dt>Na fila</dt>
-                <dd>{{ statistics.get("queued", 0) }}</dd>
+                <dd>{{ (statistics.get("queued", 0))|br_integer }}</dd>
 
                 <dt>Processando</dt>
-                <dd>{{ statistics.get("processing", 0) }}</dd>
+                <dd>{{ (statistics.get("processing", 0))|br_integer }}</dd>
 
                 <dt>Aceitas pela Meta</dt>
-                <dd>{{ statistics.get("accepted", 0) }}</dd>
+                <dd>{{ (statistics.get("accepted", 0))|br_integer }}</dd>
 
                 <dt>Enviadas</dt>
-                <dd>{{ statistics.get("sent", 0) }}</dd>
+                <dd>{{ (statistics.get("sent", 0))|br_integer }}</dd>
 
                 <dt>Entregues e não lidas</dt>
-                <dd>{{ statistics.get("delivered", 0) }}</dd>
+                <dd>{{ (statistics.get("delivered", 0))|br_integer }}</dd>
 
                 <dt>Lidas</dt>
-                <dd>{{ statistics.get("read", 0) }}</dd>
+                <dd>{{ (statistics.get("read", 0))|br_integer }}</dd>
 
                 <dt>Falhas</dt>
-                <dd>{{ statistics.get("failed", 0) }}</dd>
+                <dd>{{ (statistics.get("failed", 0))|br_integer }}</dd>
 
                 <dt>Ignoradas</dt>
-                <dd>{{ statistics.get("skipped", 0) }}</dd>
+                <dd>{{ (statistics.get("skipped", 0))|br_integer }}</dd>
 
                 <dt>Canceladas</dt>
-                <dd>{{ statistics.get("cancelled", 0) }}</dd>
+                <dd>{{ (statistics.get("cancelled", 0))|br_integer }}</dd>
 
                 <dt>Resultados incertos</dt>
-                <dd>{{ statistics.get("uncertain", 0) }}</dd>
+                <dd>{{ (statistics.get("uncertain", 0))|br_integer }}</dd>
 
             </dl>
 
@@ -413,7 +418,7 @@
 
                             </td>
 
-                            <td>{{ quantity }}</td>
+                            <td>{{ (quantity)|br_integer }}</td>
 
                             <td>
                                 {{ "%.1f"|format(

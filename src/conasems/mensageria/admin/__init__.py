@@ -9,6 +9,7 @@ from .views.templates import register_templates
 from .views.messages import register_messages
 from .views.inbox import register_inbox
 from .views.users import register_users
+from .views.audit import register_audit
 from .views.groups import register_groups
 from .views.campaigns import register_campaigns
 from .views.campaign_collections import register_campaign_collections
@@ -46,6 +47,7 @@ from .auth import (
 
 from .permissions import (
     has_permission,
+    can_export,
     ROLE_LABELS
 )
 
@@ -267,6 +269,7 @@ def init_admin(app):
 
         return {
             "has_permission": has_permission,
+            "can_export": can_export,
             "role_labels": ROLE_LABELS,
             "category_labels": CATEGORY_LABELS,
             "status_labels": STATUS_LABELS
@@ -283,6 +286,7 @@ def init_admin(app):
     register_messages(bp)
     register_inbox(bp)
     register_users(bp)
+    register_audit(bp)
     register_campaigns(bp)
     register_campaign_collections(bp)
     register_reports(bp)

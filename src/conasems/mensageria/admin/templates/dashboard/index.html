@@ -119,6 +119,7 @@
 
         </section>
 
+        {% if has_permission(current_user,"operation.view") %}
         <section class="panel" id="dashboard-dispatcher-panel">
 
             <h2>Situação operacional</h2>
@@ -160,6 +161,7 @@
             </dl>
             <p class="muted help-text" data-monitor-refresh>Atualização automática a cada 30 segundos.</p>
         </section>
+        {% endif %}
 
     </div>
 
@@ -246,6 +248,6 @@
 
     {% endif %}
 
-<script src="{{ url_for('admin.static',filename='js/dashboard_monitor.js') }}" defer></script>
+{% if has_permission(current_user,"operation.view") %}<script src="{{ url_for('admin.static',filename='js/dashboard_monitor.js') }}" defer></script>{% endif %}
 {% endblock %}
 

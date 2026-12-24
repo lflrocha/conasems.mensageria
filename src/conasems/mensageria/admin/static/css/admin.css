@@ -1825,3 +1825,73 @@ input[type="checkbox"] {
 
 .status-deleted { background: #eef0f5; color: #647084; }
 .operation-progress { width: 100%; height: 18px; accent-color: var(--brand-blue); }
+
+/* Acabamento: manter a identidade institucional e evitar overflow da página. */
+.skip-link {
+    position: absolute;
+    top: 8px;
+    left: 8px;
+    padding: 10px 16px;
+    z-index: 1000;
+    background: var(--surface);
+    color: var(--brand-blue);
+    border: 2px solid var(--brand-blue);
+    border-radius: 6px;
+    transform: translateY(-150%);
+}
+.skip-link:focus { transform: translateY(0); }
+.sidebar :focus-visible,
+.login-brand :focus-visible { outline-color: var(--brand-yellow); }
+.content, .panel, .metric-card, .filter-field,
+.heading-actions > *, .account-details { min-width: 0; }
+.content h1, .content h2, .metric-label, .account-details, .help-text {
+    overflow-wrap: anywhere;
+}
+.metric-card .metric-value {
+    overflow-wrap: anywhere;
+    font-variant-numeric: tabular-nums;
+}
+.table-responsive { max-width: 100%; overflow-x: auto; }
+.section-tabs {
+    max-width: 100%;
+    overflow-x: auto;
+    gap: 20px;
+    padding-inline: 4px;
+}
+.section-tabs a { flex-shrink: 0; }
+.pagination-bar, .pagination-controls { flex-wrap: wrap; }
+.pagination-controls { row-gap: 8px; }
+.alert { overflow-wrap: anywhere; }
+table th { vertical-align: middle; }
+
+@media (max-width: 900px) {
+    .sidebar nav {
+        display: flex;
+        overflow-x: auto;
+        padding: 10px 12px;
+        gap: 4px;
+    }
+    .sidebar nav .nav-item { flex-shrink: 0; margin-bottom: 0; }
+    .sidebar .nav-heading, .sidebar-footer { display: none; }
+    .sidebar-brand { padding: 18px 24px; }
+}
+@media (max-width: 600px) {
+    .content { padding: 14px; }
+    .page-heading h1 { font-size: 25px; }
+    .page-heading, .heading-actions { gap: 12px; }
+    .panel { padding: 15px; }
+    .metrics-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+    .metric-card { padding: 13px; }
+    .metric-value { font-size: 23px; }
+    .account { gap: 10px; }
+    .account-details strong { font-size: 13px; }
+    .section-tabs { gap: 12px; }
+    .form-actions > .btn { max-width: 100%; white-space: normal; }
+    .action-bar > .btn, .heading-actions > .btn {
+        max-width: 100%;
+        white-space: normal;
+    }
+}
+@media (max-width: 360px) {
+    .metrics-grid { grid-template-columns: minmax(0,1fr); }
+}

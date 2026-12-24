@@ -76,23 +76,19 @@ def register_dashboard(bp):
 
             """).fetchone()
 
-            month = FinanceService.today()[:7]
-
-            committed = (
-                FinanceService.committed(
-                    conn,
-                    month=month
-                )
-            )
+            committed = None
+            if has_permission(current_user,"finance.view"):
+                committed = format_brl(FinanceService.committed(conn,month=FinanceService.today()[:7]))
 
             consolidated = dashboard_campaigns(conn)
             counters = dict(counters)
             counters["active_campaigns"] = consolidated["active"]
             campaigns = consolidated["recent"]
 
-            runtime=read_runtime()
+            runtime=None
             queue=None
             if has_permission(current_user,"operation.view"):
+                runtime=read_runtime()
                 try:
                     operation=get_operation()
                     runtime=operation["runtime"]
@@ -106,7 +102,7 @@ def register_dashboard(bp):
                     dict(row)
                     for row in campaigns
                 ],
-                committed=format_brl(committed),
+                committed=committed,
                 dispatcher_runtime=runtime,
                 dispatch_queue=queue
             )

@@ -8,97 +8,15 @@ from flask_login import (
 )
 
 
-ROLE_LABELS = {
-    "admin": "Administrador",
-    "manager": "Gestor",
-    "operator": "Atendente",
-    "viewer": "Consulta"
-}
-
-
-ROLE_PERMISSIONS = {
-
-    "admin": {
-        "*"
-    },
-
-    "manager": {
-        "dashboard.view",
-        "reports.view",
-
-        "contacts.view",
-        "contacts.manage",
-        "contacts.consent.grant",
-        "contacts.consent.revoke",
-
-        "templates.view",
-
-        "messages.view",
-        "messages.history",
-        "messages.workflow",
-        "messages.reply",
-        "account.password",
-        "messages.quick.manage",
-        "messages.indicators",
-
-        "campaigns.view",
-        "campaigns.create",
-        "campaigns.edit",
-        "campaigns.import",
-        "campaigns.approve",
-        "campaigns.schedule",
-        "campaigns.pause",
-        "campaigns.resume",
-        "campaigns.cancel",
-        "campaigns.finish",
-
-        "finance.view",
-        "operation.view",
-        "analytics.view",
-        "finance.approve_budget",
-        "finance.audit",
-        "finance.reconcile",
-
-        "occurrences.view",
-
-        "groups.view",
-        "groups.manage",
-        "groups.delete",
-    },
-
-    "operator": {
-        "messages.view",
-        "messages.workflow",
-        "messages.reply",
-        "account.password"
-    },
-
-    "viewer": {
-        "dashboard.view",
-        "reports.view",
-        "analytics.view",
-        "account.password"
-    }
-}
+from ..access_policy import ROLE_LABELS, ROLE_PERMISSIONS, role_allowed, export_allowed
 
 
 def has_permission(user, permission):
+    return bool(user.is_authenticated and user.is_active and role_allowed(user.role,permission))
 
-    if not user.is_authenticated:
-        return False
 
-    if not user.is_active:
-        return False
-
-    permissions = ROLE_PERMISSIONS.get(
-        user.role,
-        set()
-    )
-
-    return (
-        "*" in permissions
-        or permission in permissions
-    )
+def can_export(user, kind):
+    return bool(user.is_authenticated and user.is_active and export_allowed(user.role,kind))
 
 
 def permission_required(permission):

@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Exportar destinatários{% endblock %}
+{% block breadcrumb %}Administração / Campanhas / Exportação{% endblock %}
+{% block content %}
+<a class="back-link" href="{{ url_for('admin.campaign_monitor',campaign_id=campaign.id) }}">← Voltar ao acompanhamento</a>
+<div class="page-heading"><h1>Exportar destinatários</h1><p>{{ campaign.name }}</p></div>
+<section class="panel">
+    <p>O CSV contém nomes, telefones e resultados de envio deste conjunto. A exportação será registrada na auditoria.</p>
+    <form method="post">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <p><label class="checkbox-label"><input type="checkbox" name="confirmar" value="yes" required> Confirmo a exportação de dados pessoais para atividade autorizada.</label></p>
+        <div class="form-actions"><a class="btn btn-outline" href="{{ url_for('admin.campaign_monitor',campaign_id=campaign.id) }}">Cancelar</a><button class="btn btn-primary" type="submit">Exportar CSV</button></div>
+    </form>
+</section>
+{% endblock %}

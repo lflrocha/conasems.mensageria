@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Perfis e permissões{% endblock %}
+{% block breadcrumb %}Administração / Perfis e permissões{% endblock %}
+{% block content %}
+<a class="back-link" href="{{ url_for('admin.users') }}">← Voltar para usuários</a>
+<div class="page-heading"><h1>Perfis e permissões</h1><p>Permissões disponíveis por perfil. Altere o perfil de um usuário na página de cadastro.</p></div>
+<div class="metrics-grid">
+  {% for role,description in [('admin','Administração integral da plataforma.'),('manager','Gestão de campanhas, contatos, financeiro e atendimento.'),('operator','Atendimento e gestão das próprias conversas.'),('viewer','Indicadores e relatórios consolidados, sem dados pessoais individuais.')] %}
+  <article class="metric-card"><strong>{{ roles[role] }}</strong><p class="muted">{{ description }}</p></article>
+  {% endfor %}
+</div>
+{% for group,rows in groups %}
+<section class="panel section-spacing">
+  <h2>{{ group }}</h2>
+  <div class="table-responsive">
+    <table>
+      <thead><tr><th>Permissão</th>{% for role,label in roles.items() %}<th>{{ label }}</th>{% endfor %}</tr></thead>
+      <tbody>{% for key,label in rows %}
+        <tr><td>{{ label }}</td>{% for role in roles %}
+          <td>{% if role_allowed(role,key) %}<span class="status-label status-positive">{{ "Condicional" if key=='messages.reply' else "Permitido" }}</span>{% else %}<span class="muted" aria-label="Não permitido">—</span>{% endif %}</td>
+        {% endfor %}</tr>
+      {% endfor %}</tbody>
+    </table>
+  </div>
+</section>
+{% endfor %}
+<p class="muted help-text">A resposta individual depende também das autorizações de atendimento. Exportações com dados pessoais exigem confirmação e estão sujeitas ao escopo e à auditoria. A exclusão de campanhas depende da ausência de execução.</p>
+{% endblock %}

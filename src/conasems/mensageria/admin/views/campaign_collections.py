@@ -3,7 +3,7 @@ from io import BytesIO
 from flask_login import current_user
 from ...storage import get_connection
 from ...services.campaign_collections import summarize
-from ...services import campaign_retries
+from ...services import campaign_retries, campaign_deletion
 from ...services.collection_analytics import report as collection_report, overview_report
 from ...services.campaign_pdf import build_pdf, report_ready
 from ...services.campaign_timing import attach_timing
@@ -112,11 +112,13 @@ def register_campaign_collections(bp):
             abort(404)
         conn = get_connection()
         try:
+            conn.execute("BEGIN")
             audit = history(conn, collection_id)
+            can_delete = has_permission(current_user,"campaigns.delete") and campaign_deletion.review(conn,"collection",collection_id)["allowed"]
         finally:
             conn.close()
         return render_template("campaign_collections/detail.html", collection=data[0],
-                               control_actions=ACTIONS, control_history=audit)
+                               control_actions=ACTIONS, control_history=audit, can_delete=can_delete)
 
     @bp.route("/campanhas-consolidadas/<int:collection_id>/acoes/<action>", methods=["GET","POST"])
     @permission_required("campaigns.view")
@@ -262,3 +264,42 @@ def register_campaign_collections(bp):
         except MensageriaError as exc:
             flash(str(exc),"danger")
         return redirect(url_for("admin.campaign_detail",campaign_id=campaign_id))
+
+    def delete_view(kind, entity_id):
+        try:
+            p=campaign_deletion.preview(kind,entity_id)
+        except MensageriaError:
+            abort(404)
+        if kind=="collection":
+            back=url_for("admin.campaign_collection_detail",collection_id=entity_id)
+        else:
+            back=url_for("admin.campaign_detail",campaign_id=entity_id)
+        reason=request.form.get("reason","")
+        if request.method=="POST":
+            try:
+                if request.form.get("confirm")!="yes":
+                    raise MensageriaError("Confirme a exclusão.")
+                result=campaign_deletion.delete(kind,entity_id,request.form.get("token"),reason,
+                    {"id":current_user.id,"username":current_user.username})
+                flash("Campanha excluída." if kind=="collection" else "Conjunto de envios excluído.","success")
+                if kind=="set" and result["return_collection"]:
+                    return redirect(url_for("admin.campaign_collection_detail",collection_id=result["return_collection"]))
+                return redirect(url_for("admin.campaign_collections" if kind=="collection" else "admin.campaigns"))
+            except MensageriaError as exc:
+                flash(str(exc),"danger")
+                # Nova confirmação sempre exigida; jamais reutilizar o token antigo.
+                try:
+                    p=campaign_deletion.preview(kind,entity_id)
+                except MensageriaError:
+                    return redirect(url_for("admin.campaign_collections"))
+        return render_template("campaign_collections/delete.html",p=p,back=back,reason=reason)
+
+    @bp.route("/campanhas-consolidadas/<int:collection_id>/excluir", methods=["GET","POST"])
+    @permission_required("campaigns.delete")
+    def campaign_collection_delete(collection_id):
+        return delete_view("collection",collection_id)
+
+    @bp.route("/campanhas/<int:campaign_id>/excluir", methods=["GET","POST"])
+    @permission_required("campaigns.delete")
+    def campaign_set_delete(campaign_id):
+        return delete_view("set",campaign_id)
