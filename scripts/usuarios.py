@@ -70,6 +70,13 @@ def main():
     )
 
     commands.add_parser("listar")
+    commands.add_parser("bloqueios", help="Listar bloqueios temporários ativos")
+
+    unlock = commands.add_parser("desbloquear", help="Limpar bloqueio de autenticação")
+    unlock.add_argument("username")
+    unlock.add_argument("--operador", required=True)
+    unlock.add_argument("--confirmar", action="store_true")
+
 
     password = commands.add_parser(
         "alterar-senha"
@@ -105,6 +112,14 @@ def main():
         elif args.command == "listar":
 
             result = service.list()
+
+        elif args.command == "bloqueios":
+            result = service.login_locks()
+
+        elif args.command == "desbloquear":
+            if not args.confirmar:
+                raise MensageriaError("Use --confirmar para efetuar o desbloqueio.")
+            result = service.unlock_login(args.username, args.operador)
 
         elif args.command == "alterar-senha":
 

@@ -161,6 +161,11 @@ def main():
             password
         ) is None
 
+        assert service.login_locks()[0]["username"] == "admin.teste"
+        assert service.unlock_login("admin.teste", "teste")["cleared"]
+        assert service.login_locks() == []
+        assert service.authenticate("admin.teste", password) is not None
+
         print("\nTESTE 7: PERMISSOES")
 
         admin = AdminUser(
@@ -201,6 +206,9 @@ def main():
         print("\nTESTE 8: INVALIDACAO DE SESSOES")
 
         old_identity = admin.get_id()
+        for _ in range(5):
+            assert service.authenticate("admin.teste", "senha-incorreta") is None
+        assert service.login_locks()
 
         service.change_password(
             user_id,
@@ -211,6 +219,7 @@ def main():
         assert load_user(
             old_identity
         ) is None
+        assert service.login_locks() == []
 
         assert service.authenticate(
             "admin.teste",

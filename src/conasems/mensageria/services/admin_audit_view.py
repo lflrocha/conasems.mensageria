@@ -33,6 +33,7 @@ SOURCES={
 }
 OUTCOMES={"success":"Sucesso","failure":"Falha","blocked":"Bloqueado","recorded":"Registrado"}
 ACTIONS={
+    "login_lock":"Bloqueio temporário de acesso","unlock_login":"Desbloqueio administrativo de acesso",
     "login":"Entrada no sistema","logout":"Saída do sistema","create_user":"Cadastro de usuário",
     "update_user":"Alteração de usuário","change_password":"Alteração de senha",
     "campaign.delete":"Exclusão de campanha","delete_budget":"Exclusão de orçamento",

@@ -472,6 +472,28 @@ Práticas operacionais:
 - Manter auditoria de operações sensíveis. Justificativas são exigidas nas ações que efetivamente requerem motivação; os fluxos rotineiros não devem impor texto redundante.
 - Aplicar política institucional de acesso, retenção, descarte e tratamento de dados pessoais.
 
+### 10.1. Proteção de autenticação (v1.1)
+
+Além dos limites de requisições POST de login no Nginx, cada conta ativa é bloqueada por 15 minutos após cinco falhas de senha nos últimos 15 minutos (janela móvel). Tentativas durante o bloqueio não prorrogam o prazo. Um login válido limpa a contagem; alteração de senha também limpa o bloqueio. O controle persiste no SQLite e não cria contadores para usuários desconhecidos. A migração preserva bloqueios existentes; para falhas anteriores, somente o início da janela antiga está disponível.
+
+A auditoria registra falhas, bloqueios e desbloqueios, sem armazenar senhas. Para login e logout, o IP do cliente é obtido do cabeçalho sobrescrito pelo Nginx somente quando a conexão vem do proxy de loopback. O Gunicorn deve continuar restrito ao loopback. A verificação scrypt ocorre fora da transação de escrita, com revalidação da conta e do bloqueio antes de aceitar a autenticação.
+
+Na implantação, antes de reiniciar o serviço web:
+
+```bash
+mpy scripts/migrar_protecao_login.py
+mpy scripts/migrar_protecao_login.py --confirmar
+```
+
+Recuperação administrativa pelo terminal, caso a conta esteja bloqueada:
+
+```bash
+mpy scripts/usuarios.py bloqueios
+mpy scripts/usuarios.py desbloquear NOME_DE_USUARIO --operador RESPONSAVEL --confirmar
+```
+
+O desbloqueio limpa apenas a contagem e o bloqueio; não altera senha, perfil, sessões nem ativa contas desativadas. Acesso SSH e permissões sobre o banco devem ser restritos. O bloqueio pode ser provocado novamente por terceiros que conheçam o nome de usuário; não substitui autenticação multifator. Nenhuma aprovação por um segundo administrador é necessária.
+
 ## 11. Operação e diagnóstico
 
 Execute a partir da raiz do projeto. Nos exemplos, `mpy` é o atalho de operação utilizado no servidor. Em ambientes sem o atalho, utilize `sudo -u mensageria /opt/conasems.mensageria/venv/bin/python` no lugar de `mpy`. Para testes, o comando pode ser executado diretamente pelo Python do ambiente virtual, sem acessar as credenciais reais.

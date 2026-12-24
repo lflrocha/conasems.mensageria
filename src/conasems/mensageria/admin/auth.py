@@ -31,6 +31,7 @@ from wtforms.validators import (
 )
 
 from ..storage import get_connection
+from ..services.login_protection import trusted_client_ip
 
 from ..services.admin_users import (
     AdminUserService
@@ -154,7 +155,7 @@ def register_auth(bp):
             data = service.authenticate(
                 username=form.username.data,
                 password=form.password.data,
-                ip_address=request.remote_addr
+                ip_address=trusted_client_ip(request.remote_addr, request.headers.get("X-Real-IP"))
             )
 
             if data:
@@ -196,7 +197,7 @@ def register_auth(bp):
                 outcome="success",
                 user_id=current_user.id,
                 username=current_user.username,
-                ip_address=request.remote_addr
+                ip_address=trusted_client_ip(request.remote_addr, request.headers.get("X-Real-IP"))
             )
 
             conn.commit()

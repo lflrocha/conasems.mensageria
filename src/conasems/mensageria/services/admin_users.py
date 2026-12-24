@@ -2,12 +2,6 @@
 import re
 import json
 
-from datetime import (
-    datetime,
-    timezone,
-    timedelta
-)
-
 from werkzeug.security import (
     generate_password_hash,
     check_password_hash
@@ -17,10 +11,12 @@ from ..storage import get_connection
 from ..exceptions import MensageriaError
 
 from .identity import now
+from . import login_protection
 
 
 DUMMY_HASH = generate_password_hash(
-    "invalid-user-placeholder"
+    "invalid-user-placeholder",
+    method="scrypt"
 )
 
 
@@ -33,8 +29,8 @@ class AdminUserService:
         "viewer"
     )
 
-    MAX_FAILURES = 5
-    LOCK_MINUTES = 15
+    MAX_FAILURES = login_protection.MAX_FAILURES
+    LOCK_MINUTES = login_protection.LOCK_MINUTES
 
     @staticmethod
     def normalize_username(username):
@@ -273,201 +269,28 @@ class AdminUserService:
 
             conn.close()
 
-    def authenticate(
-        self,
-        username,
-        password,
-        ip_address=None
-    ):
-
-        username = self.normalize_username(
-            username
-        )
-
-        if (
-            len(username) > 64
-            or len(password) > 128
-        ):
-
+    def authenticate(self, username, password, ip_address=None):
+        username = self.normalize_username(username)
+        if len(username) > 64 or len(password) > 128:
             return None
-
-        current_time = datetime.now(
-            timezone.utc
+        return login_protection.authenticate(
+            username, password, ip_address,
+            connect=get_connection, verify=check_password_hash,
+            dummy_hash=DUMMY_HASH, audit=self.audit
         )
 
+    def login_locks(self):
         conn = get_connection()
-
         try:
-
-            conn.execute("BEGIN IMMEDIATE")
-
-            user = conn.execute("""
-                SELECT *
-                FROM admin_users
-                WHERE username = ?
-            """, (username,)).fetchone()
-
-            limits = conn.execute("""
-                SELECT *
-                FROM admin_login_limits
-                WHERE username = ?
-            """, (username,)).fetchone()
-
-            if limits and limits["locked_until"]:
-
-                locked_until = (
-                    datetime.fromisoformat(
-                        limits["locked_until"]
-                    )
-                )
-
-                if locked_until > current_time:
-
-                    self.audit(
-                        conn,
-                        action="login",
-                        outcome="blocked",
-                        user_id=(
-                            user["id"]
-                            if user else None
-                        ),
-                        username=username,
-                        ip_address=ip_address
-                    )
-
-                    conn.commit()
-
-                    return None
-
-            password_hash = (
-                user["password_hash"]
-                if user else DUMMY_HASH
-            )
-
-            valid = check_password_hash(
-                password_hash,
-                password
-            )
-
-            if (
-                user
-                and user["active"]
-                and valid
-            ):
-
-                conn.execute("""
-                    DELETE FROM admin_login_limits
-                    WHERE username = ?
-                """, (username,))
-
-                conn.execute("""
-                    UPDATE admin_users
-                    SET last_login_at = ?
-                    WHERE id = ?
-                """, (
-                    now(),
-                    user["id"]
-                ))
-
-                self.audit(
-                    conn,
-                    action="login",
-                    outcome="success",
-                    user_id=user["id"],
-                    username=username,
-                    ip_address=ip_address
-                )
-
-                conn.commit()
-
-                return self.public_user(user)
-
-            failures = 1
-            window_started = current_time
-
-            if limits:
-
-                previous_window = (
-                    datetime.fromisoformat(
-                        limits["window_started_at"]
-                    )
-                )
-
-                if (
-                    current_time - previous_window
-                    < timedelta(
-                        minutes=self.LOCK_MINUTES
-                    )
-                ):
-
-                    failures = (
-                        limits["failures"] + 1
-                    )
-
-                    window_started = (
-                        previous_window
-                    )
-
-            locked_until = None
-
-            if failures >= self.MAX_FAILURES:
-
-                locked_until = (
-                    current_time
-                    + timedelta(
-                        minutes=self.LOCK_MINUTES
-                    )
-                ).isoformat()
-
-            conn.execute("""
-                INSERT INTO admin_login_limits (
-                    username,
-                    failures,
-                    window_started_at,
-                    locked_until
-                )
-
-                VALUES (?, ?, ?, ?)
-
-                ON CONFLICT(username)
-                DO UPDATE SET
-                    failures = excluded.failures,
-                    window_started_at =
-                        excluded.window_started_at,
-                    locked_until =
-                        excluded.locked_until
-
-            """, (
-                username,
-                failures,
-                window_started.isoformat(),
-                locked_until
-            ))
-
-            self.audit(
-                conn,
-                action="login",
-                outcome="failed",
-                user_id=(
-                    user["id"]
-                    if user else None
-                ),
-                username=username,
-                ip_address=ip_address
-            )
-
-            conn.commit()
-
-            return None
-
-        except Exception:
-
-            conn.rollback()
-            raise
-
+            return login_protection.active_locks(conn, login_protection.utc_now())
         finally:
-
             conn.close()
+
+    def unlock_login(self, username, operator):
+        return login_protection.unlock_login(
+            self.normalize_username(username), operator,
+            connect=get_connection, audit=self.audit
+        )
 
     def change_password(
         self,

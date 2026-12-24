@@ -71,7 +71,8 @@ CREATE TABLE IF NOT EXISTS admin_login_limits (
 
     failures INTEGER NOT NULL DEFAULT 0,
     window_started_at TEXT NOT NULL,
-    locked_until TEXT
+    locked_until TEXT,
+    failure_times TEXT
 
 );
 
