@@ -39,6 +39,11 @@ from flask import (
 )
 
 from flask_wtf.csrf import CSRFProtect
+from flask_login import current_user
+
+from ..request_security import (
+    DEFAULT_BODY_LIMIT, LOGIN_BODY_LIMIT, UPLOAD_BODY_LIMIT,
+)
 
 from .auth import (
     login_manager,
@@ -204,7 +209,9 @@ def init_admin(app):
 
     csrf.init_app(app)
 
-    app.config["MAX_CONTENT_LENGTH"] = 55 * 1024 * 1024
+    # O limite do webhook é independente da ativação da administração.
+    if app.config["MAX_CONTENT_LENGTH"] is None:
+        app.config["MAX_CONTENT_LENGTH"] = DEFAULT_BODY_LIMIT
 
     bp = Blueprint(
         "admin",
@@ -217,6 +224,21 @@ def init_admin(app):
 
     @bp.before_request
     def protect_admin():
+
+        # Deve ocorrer antes da leitura do formulário pelo CSRF.
+        # Só as duas operações de importação autorizadas precisam de 55 MiB.
+        request.max_content_length = DEFAULT_BODY_LIMIT
+        if request.endpoint == "admin.login":
+            request.max_content_length = LOGIN_BODY_LIMIT
+        elif request.method == "POST":
+            upload_permission = {
+                "admin.campaign_import_upload": "campaigns.import",
+                "admin.contact_quality": "contacts.manage",
+            }.get(request.endpoint)
+            if upload_permission and current_user.is_authenticated and has_permission(
+                current_user, upload_permission
+            ):
+                request.max_content_length = UPLOAD_BODY_LIMIT
 
         if request.method in (
             "POST",

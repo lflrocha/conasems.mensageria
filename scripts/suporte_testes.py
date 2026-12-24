@@ -74,7 +74,7 @@ def _isolar(directory):
     original_run = subprocess.run
     def run(args, *a, **kw):
         if (isinstance(args, (list, tuple)) and list(args[:3]) ==
-                ["systemctl", "show", "conasems-mensageria-dispatcher.service"]):
+                ["/usr/bin/systemctl", "show", "conasems-mensageria-dispatcher.service"]):
             return subprocess.CompletedProcess(args, 1, stdout="", stderr="")
         return original_run(args, *a, **kw)
     subprocess.run = run

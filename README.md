@@ -288,6 +288,15 @@ sudo systemctl enable --now conasems-mensageria-analytics.timer
 
 Configure o Nginx a partir de `deploy/nginx/conasems-mensageria.conf`, ajuste domínio e certificados, mantenha o Gunicorn fora da internet e valide com `sudo nginx -t` antes de recarregar o proxy.
 
+### Proteções HTTP (versão 1.1 — etapa inicial)
+
+- Webhook e demais requisições: limite de 2 MiB; login: 16 KiB.
+- Importação de campanha e correção em lote de contatos: até 55 MiB no transporte. A aplicação permite esse limite maior somente para usuários autenticados com a permissão correspondente; os limites de arquivo continuam definidos nos serviços.
+- Nginx: limitação das requisições POST de login por endereço IP (6/minuto, burst 5) e global (60/minuto, burst 20). O excesso retorna HTTP 429. Webhooks e páginas normais não compartilham essa cota.
+- O arquivo de Nginx contém declarações no contexto `http` e deve ser incluído uma única vez. Valide a configuração efetiva e preserve ajustes locais e certificados antes da troca. Não confie em valores X-Forwarded-For enviados pelo cliente.
+- Necessário Flask 3.1 ou superior (linha 3.x) para os limites por requisição. Execute `venv/bin/python scripts/testar_tudo.py --suite seguranca_http` antes de reiniciar o serviço.
+
+
 O dispatcher deve ser habilitado deliberadamente após a conferência de configurações, fila, limites, tarifas e orçamentos. Ao habilitá-lo, campanhas elegíveis já agendadas podem começar a ser enviadas.
 
 ```bash

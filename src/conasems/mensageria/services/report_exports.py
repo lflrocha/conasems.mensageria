@@ -38,6 +38,8 @@ def collection_arg(value):
         raise ValueError("Campanha inválida.")
 
 def date_filter(column,start,end):
+    if column not in ("c.started_at", "c.created_at", "COALESCE(m.event_at,m.created_at)"):
+        raise ValueError("Campo de data inválido.")
     lower,upper=bounds(start,end)
     clauses=[]; args=[]
     if lower:

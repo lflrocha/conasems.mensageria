@@ -1,7 +1,6 @@
 
 import os
 import hmac
-import hashlib
 import logging
 
 from dotenv import load_dotenv
@@ -19,6 +18,7 @@ from .storage import (
 )
 
 from .admin import init_admin
+from .request_security import DEFAULT_BODY_LIMIT, valid_webhook_signature
 
 
 load_dotenv()
@@ -51,7 +51,7 @@ logger = logging.getLogger(__name__)
 
 app = Flask(__name__)
 
-app.config["MAX_CONTENT_LENGTH"] = 2 * 1024 * 1024
+app.config["MAX_CONTENT_LENGTH"] = DEFAULT_BODY_LIMIT
 
 init_db()
 
@@ -59,19 +59,7 @@ init_admin(app)
 
 def validate_signature(payload, signature):
 
-    if not signature:
-        return False
-
-    expected = "sha256=" + hmac.new(
-        APP_SECRET.encode("utf-8"),
-        payload,
-        hashlib.sha256
-    ).hexdigest()
-
-    return hmac.compare_digest(
-        expected,
-        signature
-    )
+    return valid_webhook_signature(APP_SECRET, payload, signature)
 
 
 @app.route("/", methods=["GET"])
@@ -157,7 +145,10 @@ def receive_webhook():
             "error": "Invalid signature"
         }), 403
 
-    payload = request.get_json(silent=True)
+    try:
+        payload = request.get_json(silent=True)
+    except RecursionError:
+        return jsonify({"error": "Invalid JSON"}), 400
 
     if not isinstance(payload, dict):
 

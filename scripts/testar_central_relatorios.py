@@ -51,6 +51,7 @@ class Tests(unittest.TestCase):
         self.assertEqual(svc.selected_ids(self.c,start="2026-01-01",end="2026-01-01"),[1])
         self.assertEqual(svc.selected_ids(self.c,start="2026-01-02",end="2026-01-02"),[])
         with self.assertRaises(ValueError): svc.bounds("2026-01-02","2026-01-01")
+        with self.assertRaises(ValueError): svc.date_filter("c.unknown", "2026-01-01", "")
         self.assertEqual(svc.campaign_list(self.c)[0]["timing"]["start"],"01/01/2026 22:00:00")
     def test_campaign_csv_finance_visibility(self):
         p,n=svc.campaign_csv(self.c)

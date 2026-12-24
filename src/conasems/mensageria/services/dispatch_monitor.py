@@ -64,7 +64,7 @@ class Heartbeat:
 
 def systemd_state():
     try:
-        result=subprocess.run(["systemctl","show",UNIT,"--no-pager",
+        result=subprocess.run(["/usr/bin/systemctl","show",UNIT,"--no-pager",
            "--property=LoadState,ActiveState,SubState,Result,MainPID"],
            capture_output=True,text=True,timeout=2,check=False)
         data=dict(line.split("=",1) for line in result.stdout.splitlines() if "=" in line)

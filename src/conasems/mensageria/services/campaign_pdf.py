@@ -7,7 +7,7 @@ from datetime import date, datetime
 from decimal import Decimal
 from io import BytesIO
 from pathlib import Path
-from xml.sax.saxutils import escape
+from html import escape
 from zoneinfo import ZoneInfo
 
 TERMINAL = {"completed", "cancelled"}
@@ -43,7 +43,7 @@ def safe(value):
     # Texto vindo do cadastro nunca vira marcação do ReportLab.
     if value is None:
         return "—"
-    return escape("".join(ch if ch.isprintable() or ch in "\n\t" else " " for ch in str(value)))
+    return escape("".join(ch if ch.isprintable() or ch in "\n\t" else " " for ch in str(value)), quote=False)
 
 
 def build_pdf(data, logo_path=None):
