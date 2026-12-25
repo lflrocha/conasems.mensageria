@@ -954,3 +954,221 @@ estados de notificação dos dois eventos são preservados; o filtro de
 notificação considera qualquer um deles. A paginação conta incidentes.
 Não há migração, exclusão de registros, envio de e-mails ou alteração do
 estado do monitor. Teste: `mpy scripts/testar_interface_alertas.py`.
+
+## Restauração supervisionada de backup (v1.1)
+
+A ferramenta `scripts/restaurar_backup.py` automatiza a troca de banco e chave
+MFA de uma **instalação existente, íntegra e compatível**. Não é um instalador
+de desastre em servidor vazio nem uma ferramenta para recuperar banco corrompido.
+Para migração de versão ou reconstrução integral, primeiro prepare uma instância
+compatível e isolada. O banco suportado fica em `data/mensageria.db`, a chave
+em `data/.admin_mfa.key`, e o limite desta rotina é de 4 GiB por banco.
+A configuração atual (.env, credenciais SMTP/GCS, Nginx e systemd) é mantida,
+exceto pelas flags de saída que são desligadas. O histórico do monitor, os
+comprovantes de upload e outros estados externos ao SQLite principal não são
+restaurados. O backup de segurança inclui a configuração anterior.
+
+### Preparação e simulação
+
+No Mac, com FileVault ligado, diretório 700, os dois scripts disponíveis e
+identidade age guardada exclusivamente no Mac, execute:
+```bash
+umask 077
+python3 backup_mensageria.py preparar <diretorio-backup> \
+  --identidade ~/.config/conasems-backup/identity.key \
+  --destino recuperacao-nova
+python3 restaurar_backup.py empacotar recuperacao-nova \
+  --destino pacote-restauracao.tar
+```
+O segundo comando escreve um TAR **não criptografado** (modo 600) contendo
+somente o banco preparado, a chave MFA e seu manifesto. Não contém .env nem
+a identidade age. Transfira-o somente por SCP/SSH para um diretório privado
+em disco criptografado. Copie o SHA-256 exibido no Mac separadamente.
+No servidor, na raiz da instalação:
+```bash
+sudo ./venv/bin/python scripts/restaurar_backup.py planejar \
+  "$HOME/conasems-restauracao/pacote-restauracao.tar" --sha256 <sha256-do-Mac>
+```
+A simulação valida o pacote, a chave MFA, o banco candidato e as unidades
+systemd sem parar serviços ou gravar na base de produção.
+
+### Troca real — somente após teste em instância isolada e janela aprovada
+
+Os comandos abaixo são de contingência, não fazem parte da instalação.
+O plano não confirma compatibilidade exata de esquema até a parada dos
+serviços e o snapshot original. Antes de promover, confirme que nenhuma
+campanha está em envio, tenha um backup recente autenticado fora do servidor,
+registre o estado dos envios após a data escolhida e combine a indisponibilidade.
+Verifique os acessos, espaço livre, versão e configuração.
+```bash
+sudo ./venv/bin/python scripts/restaurar_backup.py promover \
+  "$HOME/conasems-restauracao/pacote-restauracao.tar" --sha256 <sha256-do-Mac> --confirmar
+sudo ./venv/bin/python scripts/restaurar_backup.py status
+```
+A rotina instala condições persistentes de manutenção nas unidades conhecidas,
+interrompe timers e serviços, verifica ausência de processos com o banco aberto,
+faz snapshot consistente e backup de segurança com age, compara esquemas e
+substitui banco e chave MFA. O estado e o backup cifrado ficam em
+`/var/lib/conasems-mensageria-restauracao/`. A troca dos dois arquivos é
+individualmente atômica; a trava impede que os serviços usem um par incompleto.
+Os serviços continuam parados; não inicie manualmente.
+
+Se a troca não puder ser concluída, antes de qualquer tentativa de retomada:
+```bash
+sudo ./venv/bin/python scripts/restaurar_backup.py reverter --confirmar
+sudo ./venv/bin/python scripts/restaurar_backup.py status
+```
+A reversão mantém as saídas desligadas. Após verificar resultado, contagens e
+configuração:
+```bash
+sudo ./venv/bin/python scripts/restaurar_backup.py retomar --confirmar
+```
+Retoma apenas os serviços/timers que estavam ativos, exceto o dispatcher.
+Em uma recuperação promovida, o bloqueio de envio da preparação permanece.
+O monitor e o SMTP permanecem desabilitados para notificações, assim como
+as respostas do atendimento e o dispatcher (flags no .env). Considere o
+histórico da Meta posterior ao backup, consentimentos, mensagens, capacidade,
+tentativas incertas e financeiro. Reconciliar antes de liberar a recuperação
+com o procedimento separado já documentado (recuperacao_backup.py).
+Não há reativação automática de disparos. Se o estado indicar uma retomada
+interrompida, não execute reversão para o snapshot antigo: novos eventos
+podem ter chegado. Verifique as unidades e reconcilie.
+
+Após retomada bem-sucedida, a ferramenta remove somente as cópias em claro
+geradas no diretório da operação, preservando o backup cifrado. Apague depois
+da validação o TAR privado transferido e a cópia preparada no Mac, quando
+não forem mais necessários; não exclua o backup cifrado nem a identidade.
+A remoção lógica não garante apagamento físico de dados em SSD.
+O comando de teste utiliza banco e segredos sintéticos e systemd simulado:
+`mpy scripts/testar_tudo.py --suite restauracao_backup`.
+
+## Provisionamento de servidor novo (v1.1)
+
+O script `scripts/instalar_plataforma.py` foi preparado para Debian 13 com systemd,
+em uma máquina dedicada, ainda sem Mensageria e sem outros sites Nginx.
+Não é um atualizador de produção nem um instalador multi-instância. Requer
+repositório confiável e commitado em `/opt/conasems.mensageria`, pertencente
+ao mantenedor não root. Não use em uma máquina que já contém os dados reais.
+Dependências são resolvidas segundo setup.py e os arquivos requirements;
+não constituem uma reprodução bit a bit nem uma auditoria de vulnerabilidades.
+O teste integral em máquina nova deve preceder qualquer uso de contingência.
+
+### 1. Preparação (somente no novo servidor)
+
+Crie um usuário de manutenção com sudo e habilite o acesso SSH por chave
+pública. Não transfira a chave privada do Mac para o servidor. Se o repositório
+for privado, use um Git bundle proveniente de um commit conhecido ou uma chave
+de deploy somente de leitura, dedicada à nova máquina.
+
+```bash
+sudo apt-get update
+sudo apt-get install -y git python3
+sudo install -d -m 750 -o "$(id -un)" -g "$(id -gn)" /opt/conasems.mensageria
+# Com bundle Git já transferido para a home do mantenedor:
+git clone --branch main "$HOME/conasems-mensageria.bundle" /opt/conasems.mensageria
+cd /opt/conasems.mensageria
+git remote set-url origin git@github.com:lflrocha/conasems.mensageria.git
+git status --short
+```
+
+Defina um domínio que pertença exclusivamente à nova instância (não utilize
+o domínio de produção durante a homologação). O exemplo abaixo é um
+placeholder, a ser substituído por um domínio real antes de publicar HTTPS.
+
+```bash
+dominio=homologacao.example.org
+sudo python3 scripts/instalar_plataforma.py planejar --dominio "$dominio" --operador "$(id -un)"
+```
+
+O planejamento não cria arquivos nem inicia serviços. Se `pode_instalar`
+for falso, revise os bloqueios; não force a instalação. O comando seguinte é
+exclusivo do servidor novo, após planejamento aprovado:
+
+```bash
+sudo python3 scripts/instalar_plataforma.py instalar --dominio "$dominio" --operador "$(id -un)" --confirmar
+sudo python3 scripts/instalar_plataforma.py status
+curl -fsS http://127.0.0.1:8091/health
+```
+
+O instalador prepara os pacotes Debian, usuário e grupo de serviço, venv da
+aplicação e venv isolado de Google Cloud, permissões de código e dados, .env
+com segredos locais aleatórios e credenciais externas vazias, SQLite vazio com
+migrações e chave MFA, testes automatizados, unidades systemd e Nginx.
+Apenas Gunicorn (loopback) e Nginx HTTP (503 fora do desafio ACME) são iniciados.
+Worker, dispatcher, backup, upload, sincronizações e monitor permanecem
+inativos. As flags de saída, atendimento, SMTP e alertas começam desligadas.
+Não há bootstrap da capacidade, cadastro de administrador, importação de
+contatos, carga de campanhas nem qualquer disparo.
+
+Se a fase for incompleta, o script não tenta reinstalar por cima ou apagar os
+arquivos. Consulte o status e os logs; em VM descartável, refaça a instalação
+em uma máquina limpa. O registro da fase fica protegido em
+`/etc/conasems-mensageria/instalacao.json`.
+
+### 2. HTTPS e primeiro administrador
+
+No DNS, associe um registro A do domínio reservado de homologação ao IPv4
+público da nova máquina. Nesta primeira versão, o instalador exige DNS direto
+e somente IPv4 (não CDN, NAT ou AAAA). Libere as portas TCP 80 e 443 e mantenha
+8091 acessível apenas em loopback. Quando o DNS estiver correto:
+
+```bash
+sudo python3 scripts/instalar_plataforma.py publicar-https --email seu-email@example.org --confirmar
+curl -fsS "https://$dominio/health"
+```
+
+Certbot solicita certificado por webroot; após validar o Nginx, configura
+redirecionamento HTTP/HTTPS, limites HTTP, proxy local e renovação automática.
+O comando não ativa envio ou processamento de mensagens. Eventual falha depois
+do pedido de certificado mantém o certificado para inspeção e tenta fechar a
+publicação; estado incompleto exige revisão manual.
+
+Para uma instalação sem restauração, crie o primeiro administrador apenas após
+a validação das dependências e do HTTPS:
+
+```bash
+sudo -u mensageria ./venv/bin/python scripts/usuarios.py criar admin --nome "Administrador" --perfil admin --operador instalacao
+```
+
+Cadastre MFA na interface e verifique o login. Para restauração, não crie um
+novo usuário antes do teste de recuperação; as contas originais estão no backup.
+
+### 3. Configurações externas e recuperação
+
+A identidade privada age deve ficar fora do servidor. Para o teste de backup
+local, utilize o destinatário **público** age, em um arquivo de texto.
+A configuração isolada de backup não inicia nenhum serviço.
+
+```bash
+sudo python3 scripts/instalar_plataforma.py configurar-backups --destinatario-age "$HOME/recipient.txt" --confirmar
+```
+
+A opção `--credencial-gcs` aceita somente a credencial privada da conta de
+upload já definida para conasemsmensageria-backups, com modo 600. Não forneça
+a credencial real à instância de homologação; o bucket existente é de produção.
+Não copie .env, tokens Meta, senha SMTP nem a chave de descriptografia age.
+Para produção futura, configure credenciais e remetente pelos procedimentos
+administrativos já descritos, valide webhook, limites e qualidade Meta,
+consentimentos, tarifas, orçamento, SMTP e destino de backup. Ative worker,
+dispatcher e timers somente em procedimento acompanhado após validar
+configuração, estado operacional e reconciliação. Nenhum desses passos
+é executado pelo provisionamento inicial.
+
+A ferramenta de restauração supervisionada exige um esquema SQLite
+compatível com o existente e a recuperação mantém disparos bloqueados.
+A base recém-criada e o histórico de alterações de um banco migrado podem
+ter DDL diferente; é necessário testar a compatibilidade e a promoção
+com backup real em ambiente isolado antes de declarar a recuperação integral
+homologada. O instalador não executa essa troca.
+
+### Testes
+
+```bash
+mpy scripts/testar_tudo.py --suite instalacao_plataforma --suite base_nova
+```
+
+As suítes utilizam configurações sintéticas, diretórios temporários e comandos
+externos simulados; não executam apt, systemd real, emissão TLS ou upload GCS.
+A segunda suíte cria um SQLite vazio real e uma chave MFA descartável, sem
+utilizar informações de produção. Em seguida, execute a suíte completa e
+homologue o provisionamento em VM separada.
