@@ -15,13 +15,13 @@ REQUIRED_EXTRA = {
     "contact_delivery_health", "contact_delivery_actions",
     "admin_reply_permissions", "admin_sessions", "admin_login_limits",
     "admin_mfa_factors", "campaign_retry_sets", "financial_collection_budgets",
-    "contact_aliases", "inbox_replies",
+    "contact_aliases", "inbox_replies", "admin_password_resets", "admin_password_reset_limits",
 }
 EMPTY_TABLES = (
     "contacts", "messages", "campaigns", "campaign_recipients", "campaign_collections",
     "webhook_events", "financial_ledger", "financial_rates", "financial_monthly_budgets",
     "admin_users", "admin_sessions", "messaging_quota_events", "messaging_quota_bootstrap",
-    "templates", "occurrence_reviews", "admin_mfa_factors",
+    "templates", "occurrence_reviews", "admin_mfa_factors", "admin_password_resets", "admin_password_reset_limits",
 )
 
 

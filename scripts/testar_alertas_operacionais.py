@@ -180,6 +180,12 @@ class Tests(unittest.TestCase):
             state,detail=monitor.schedules()
             self.assertEqual(state,"ok")
             self.assertEqual(len(detail.splitlines()),5)
+        with patch.dict(os.environ,{"MENSAGERIA_PASSWORD_RESET_ENABLED":"true"}), \
+             patch.object(monitor,"unit",return_value={"ActiveState":"active","Result":"success"}):
+            state,detail=monitor.schedules()
+            self.assertEqual(state,"ok")
+            self.assertIn("E-mails de recuperação de senha: OK",detail)
+            self.assertEqual(len(detail.splitlines()),6)
 
     def test_database_error_safe(self):
         exc=sqlite3.OperationalError("PRIVATE_MARKER")

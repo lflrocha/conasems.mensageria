@@ -37,7 +37,7 @@ HOOK = Path("/etc/letsencrypt/renewal-hooks/deploy/conasems-mensageria-reload")
 PREFIX = "conasems-mensageria"
 WEB = PREFIX+".service"
 TIMERS = tuple(PREFIX+"-"+x+".timer" for x in
-               ("limits","templates","analytics","backup","backup-upload","monitor"))
+               ("limits","templates","analytics","backup","backup-upload","monitor","password-reset"))
 SERVICES = (WEB,PREFIX+"-worker.service",PREFIX+"-dispatcher.service")+tuple(
     t.replace(".timer",".service") for t in TIMERS)
 UNITS = SERVICES+TIMERS
@@ -48,7 +48,7 @@ PACKAGES = ("python3","python3-venv","python3-pip","python3-dev","build-essentia
             "libffi-dev","libssl-dev","acl","iproute2")
 FLAGS = ("MENSAGERIA_DISPATCHER_ENABLED","MENSAGERIA_INBOX_REPLY_ENABLED",
          "MENSAGERIA_INBOX_REPLY_STAFF_ENABLED","MENSAGERIA_SMTP_ENABLED",
-         "MENSAGERIA_ALERTS_ENABLED")
+         "MENSAGERIA_ALERTS_ENABLED","MENSAGERIA_PASSWORD_RESET_ENABLED")
 META_EMPTY = ("META_ACCESS_TOKEN","META_PHONE_NUMBER_ID","META_BUSINESS_ID",
               "META_APP_ID","META_WABA_ID")
 BLOCKED_PATHS = (ROOT/".env",ROOT/"data",ROOT/"imports",VENV,GCS_VENV,CONF,
@@ -281,6 +281,7 @@ def new_env(example, domain):
         "MENSAGERIA_SMTP_TIMEOUT":"10",
         "MENSAGERIA_ALERTS_TO":"",
         "MENSAGERIA_ALERTS_HEALTH_URL":"https://"+domain+"/health",
+        "MENSAGERIA_PUBLIC_BASE_URL":"https://"+domain,
     }
     unknown=set(seen)-set(config)
     if unknown:
@@ -583,7 +584,7 @@ def publish(email):
              "print('OK' if all(v.get(k)=='false' for k in "+repr(FLAGS)
              +") and all(v.get(k,'')=='' for k in "+repr(META_EMPTY)+") else 'BLOQUEADO')")
     if cmd([VENV/"bin/python","-c",probe],user="mensageria",cwd=ROOT,capture=True)!="OK":
-        fail("As cinco flags devem continuar false e as credenciais Meta vazias até a publicação inicial.")
+        fail("As flags de saída devem continuar false e as credenciais Meta vazias até a publicação inicial.")
     for unit in (*TIMERS,*[x for x in SERVICES if x!=WEB]):
         active=cmd(["systemctl","show",unit,"-p","ActiveState","--value"],capture=True)
         if active not in ("inactive","failed"):

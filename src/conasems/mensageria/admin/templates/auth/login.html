@@ -137,6 +137,13 @@
 
                 </form>
 
+                {% if reset_available %}
+                    <p class="muted help-text">
+                        <a class="table-link" href="{{ url_for('admin.password_reset_request') }}">
+                            Esqueci minha senha
+                        </a>
+                    </p>
+                {% endif %}
                 <footer class="login-footer">
                     Acesso restrito a usuários autorizados.
                 </footer>

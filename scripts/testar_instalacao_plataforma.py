@@ -73,8 +73,8 @@ class Tests(unittest.TestCase):
                      "ReadOnlyPaths=/opt/conasems.mensageria/data/mensageria.db",
                      "InaccessiblePaths=-/opt/conasems.mensageria/data/.admin_mfa.key"):
             self.assertIn(line,monitor)
-        self.assertEqual(len(inst.TIMERS),6)
-        self.assertEqual(len(inst.SERVICES),9)
+        self.assertEqual(len(inst.TIMERS),7)
+        self.assertEqual(len(inst.SERVICES),10)
 
     def test_block_existing_installation(self):
         with patch.object(inst,"ensure_root"),patch.object(inst,"plan",return_value={

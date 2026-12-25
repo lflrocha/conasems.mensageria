@@ -1172,3 +1172,96 @@ externos simulados; não executam apt, systemd real, emissão TLS ou upload GCS.
 A segunda suíte cria um SQLite vazio real e uma chave MFA descartável, sem
 utilizar informações de produção. Em seguida, execute a suíte completa e
 homologue o provisionamento em VM separada.
+
+## Recuperação de senha por e-mail (v1.1)
+
+O link de recuperação fica disponível na tela de login apenas quando a função
+e o SMTP estão habilitados e a origem HTTPS canônica é válida. A solicitação
+recebe o nome de usuário (não um destinatário arbitrário). Somente contas
+ativas com e-mail cadastrado e válido sintaticamente podem receber o link.
+Antes de habilitar, o administrador deve confirmar a titularidade e a
+correção dos endereços de e-mail das contas ativas; o cadastro histórico
+não comprova posse da caixa postal.
+
+A resposta HTTP não confirma a existência da conta. A entrega é assíncrona,
+uma solicitação por minuto, em unidade systemd separada do worker de mensagens.
+O token aleatório de 256 bits vence 15 minutos após a solicitação, pode ser
+utilizado uma única vez e está vinculado à versão da conta. No banco só são
+gravados o HMAC e, enquanto o e-mail aguarda envio, um criptograma AES-GCM
+com chave derivada do segredo administrativo. O criptograma é removido
+antes de abrir a conexão SMTP; nenhuma tentativa interrompida ou incerta é
+reenviada automaticamente. O aceite do SMTP não comprova entrega. A fila
+não contém senha, destinatário explícito nem corpo de e-mail.
+
+A página do link redireciona para uma URL limpa e usa cookie de sessão
+administrativa seguro, com grant de recuperação que não equivale a login.
+O GET não consome o token; o POST requer CSRF, senha de 12 a 128 caracteres
+e confirmação. O reset revoga sessões e desafios de autenticação pendentes;
+preserva fatores, tentativas, resets e códigos de recuperação MFA. A próxima
+entrada exige senha nova e o MFA conforme o perfil e a configuração existentes.
+A recuperação não substitui a recuperação administrativa de MFA pelo terminal.
+O link não deve ser compartilhado ou colado em logs, tickets ou conversas.
+
+Limites persistentes: até 5 solicitações por IP e 12 no total, considerando
+a janela atual e anterior de 15 minutos; até 10 submissões de redefinição
+por IP e 60 no total nas mesmas janelas. Links válidos não são substituídos
+por novas solicitações; falhas definitivas têm intervalo mínimo de 5 minutos
+antes de uma nova solicitação (salvo alteração da versão da conta).
+O uso do recurso e o resultado de envio são registrados em auditoria sem
+token, senha, conteúdo ou endereço de e-mail. O monitor inclui o timer
+quando o recurso estiver habilitado. As falhas definitivas ou incertas da
+rotina são registradas; consulte também o journal da unidade e a auditoria.
+
+### Migração e ativação
+
+Primeiro execute as suítes em banco descartável e faça backup criptografado:
+
+```bash
+mpy scripts/testar_tudo.py --suite recuperacao_senha --suite mfa --suite sessoes --suite seguranca_http --suite backup --suite instalacao_plataforma --suite base_nova --suite alertas
+sudo systemctl start conasems-mensageria-backup.service
+mpy scripts/migrar_recuperacao_senha.py
+mpy scripts/migrar_recuperacao_senha.py --confirmar
+```
+
+Confira os endereços cadastrados na administração, o remetente SMTP
+existente e a configuração no arquivo privado .env, sem copiar senhas
+para o terminal. Adicione ou ajuste (sem duplicar as chaves):
+
+```dotenv
+MENSAGERIA_PASSWORD_RESET_ENABLED=true
+MENSAGERIA_PUBLIC_BASE_URL=https://mensageria.beat-ti.com.br
+```
+
+Mantenha o SMTP existente habilitado e use somente o domínio canônico
+da sua instância. Instale o novo serviço e timer (não precisa mudar Nginx).
+O instalador de servidor novo contempla as 17 unidades, mas mantém o
+recurso e o timer desabilitados até ativação expressa.
+
+```bash
+sudo install -m 644 -o root -g root deploy/systemd/conasems-mensageria-password-reset.service /etc/systemd/system/
+sudo install -m 644 -o root -g root deploy/systemd/conasems-mensageria-password-reset.timer /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemd-analyze verify /etc/systemd/system/conasems-mensageria-password-reset.service /etc/systemd/system/conasems-mensageria-password-reset.timer
+sudo systemctl restart conasems-mensageria.service
+sudo systemctl enable --now conasems-mensageria-password-reset.timer
+```
+
+Acesse a tela de login em janela privativa, faça a solicitação para uma conta
+de teste com caixa postal sob seu controle, aguarde até a próxima execução
+do timer (mais o tempo SMTP) e redefina a senha. Confirme o bloqueio do link
+reutilizado, o login com nova senha/MFA e a revogação das sessões antigas.
+Evite testar a única conta administrativa antes de verificar os códigos
+de recuperação MFA e o acesso ao terminal. O procedimento de contingência
+já existente em scripts/usuarios.py é mantido. Para desabilitar o recurso,
+defina MENSAGERIA_PASSWORD_RESET_ENABLED=false, reinicie o serviço web
+e desabilite o timer; isso não altera senhas nem fatores MFA.
+
+Na preparação de backup para recuperação, as solicitações pendentes e seus
+limites são eliminados, inclusive de snapshots que contenham a nova fila.
+A preparação de snapshots antigos continua possível; a promoção permanece
+condicionada à compatibilidade exata de esquema. A restauração desliga
+também a flag de recuperação de senha e coloca a nova dupla de unidades
+sob a trava persistente de manutenção. A função de envio e consumo também
+respeita o bloqueio do banco recuperado. Atualize as cópias dos dois scripts
+de backup/restauração utilizadas no Mac e gere um novo backup após a migração.
+A homologação integral em servidor novo fica para após a versão 1.2.

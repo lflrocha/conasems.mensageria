@@ -285,12 +285,12 @@ class Tests(unittest.TestCase):
             monitor.observe(c,[monitor.Observation("timers","Serviços periódicos","alta","problem",detail)],self.now)
         c.close()
         data=self.snapshot()
-        self.assertEqual(data["overview"],{"ok":4,"problem":1,"unknown":0,"ignored":0})
+        self.assertEqual(data["overview"],{"ok":len(labels)-1,"problem":1,"unknown":0,"ignored":0})
         group=data["groups"][0]
         self.assertEqual(group["title"],"Rotinas automáticas")
         self.assertEqual([r["label"] for r in group["items"]],labels)
         self.assertEqual(group["items"][1]["label_state"],"Problema")
-        self.assertEqual(self.snapshot(now=self.now+901)["overview"]["unknown"],5)
+        self.assertEqual(self.snapshot(now=self.now+901)["overview"]["unknown"],len(labels))
 
     def test_old_timer_record_does_not_infer_detail(self):
         c=monitor.state_connection(self.path)

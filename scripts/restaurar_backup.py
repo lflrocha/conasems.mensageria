@@ -35,13 +35,13 @@ MARKER = BASE / "em-andamento"
 CONF_DIR = Path("/etc/systemd/system")
 PREFIX = "conasems-mensageria"
 TIMERS = tuple(PREFIX + "-" + x + ".timer" for x in
-               ("limits", "templates", "analytics", "backup", "backup-upload", "monitor"))
+               ("limits", "templates", "analytics", "backup", "backup-upload", "monitor", "password-reset"))
 WEB, WORKER, DISPATCH = (PREFIX + s + ".service" for s in ("", "-worker", "-dispatcher"))
 SERVICES = (WEB, WORKER, DISPATCH) + tuple(t.replace(".timer", ".service") for t in TIMERS)
 UNITS = TIMERS + SERVICES
 FLAGS = ("MENSAGERIA_DISPATCHER_ENABLED", "MENSAGERIA_INBOX_REPLY_ENABLED",
          "MENSAGERIA_INBOX_REPLY_STAFF_ENABLED", "MENSAGERIA_SMTP_ENABLED",
-         "MENSAGERIA_ALERTS_ENABLED")
+         "MENSAGERIA_ALERTS_ENABLED", "MENSAGERIA_PASSWORD_RESET_ENABLED")
 PACKAGE_NAMES = ("manifesto.json", "banco.sqlite", "admin_mfa.key")
 LIMIT_DB = 4 * 1024**3
 LIMIT_PACKAGE = LIMIT_DB + 1024**2
@@ -131,6 +131,10 @@ def inspect_candidate(db, key, backup_id, *, check_key=None, initial=True):
             for table in ("admin_sessions", "admin_mfa_challenges", "admin_mfa_recovery"):
                 if conn.execute("SELECT 1 FROM " + table + " LIMIT 1").fetchone():
                     fail("A cópia ainda contém sessões, desafios ou códigos antigos.")
+            for table in ("admin_password_resets","admin_password_reset_limits"):
+                if conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?",(table,)).fetchone():
+                    if conn.execute("SELECT 1 FROM "+table+" LIMIT 1").fetchone():
+                        fail("A cópia contém solicitações antigas de recuperação de senha.")
             if conn.execute("SELECT 1 FROM admin_mfa_resets WHERE expires_at>0 LIMIT 1").fetchone():
                 fail("A cópia contém redefinições MFA não expiradas.")
         if conn.execute("SELECT 1 FROM campaigns WHERE status IN ('scheduled','running') LIMIT 1").fetchone():

@@ -42,6 +42,7 @@ from ..exceptions import MensageriaError
 from ..services.mfa import MFAService, ERROR, provisioning_uri, required
 from ..services.login_protection import trusted_client_ip
 from ..services.admin_sessions import SessionService
+from ..services.password_reset import ResetService, GENERIC, INVALID
 
 from ..services.admin_users import (
     AdminUserService
@@ -226,11 +227,75 @@ def register_auth(bp):
                 if result:
                     return complete_login(result)
                 flash("Credenciais inválidas ou acesso temporariamente bloqueado.","danger")
-            return render_template("auth/login.html",form=form)
+            return render_template("auth/login.html",form=form,reset_available=ResetService().available())
         except MensageriaError:
             session.clear()
             flash("Autenticação indisponível. Contate a administração.","danger")
             return redirect(url_for("admin.login"),code=303)
+
+    @bp.route("/recuperar-senha", methods=["GET", "POST"])
+    def password_reset_request():
+        service=ResetService()
+        if not service.available(): abort(404)
+        if current_user.is_authenticated:
+            return redirect(url_for("admin.account_security"),code=303)
+        if request.method=="POST":
+            try:
+                service.request(request.form.get("username",""),client_ip())
+            except (sqlite3.Error, MensageriaError):
+                # Mesmo retorno para usuário válido, inexistente, bloqueado
+                # ou fila indisponível. Erros de infraestrutura ficam no log.
+                current_app.logger.warning("Fila de recuperação de senha indisponível.")
+            flash(GENERIC,"success")
+            return redirect(url_for("admin.password_reset_request"),code=303)
+        return render_template("auth/password_reset_request.html")
+
+    @bp.route("/redefinir-senha", methods=["GET", "POST"])
+    def password_reset_confirm():
+        service=ResetService()
+        if not service.available(): abort(404)
+        if current_user.is_authenticated:
+            response=redirect(url_for("admin.account_security"),code=303)
+            response.headers["Referrer-Policy"]="no-referrer"
+            return response
+        if request.method=="GET" and "token" in request.args:
+            # GET nunca consome o link. A sessão temporária não autentica
+            # o usuário. Redirecionar para uma URL sem token antes do form.
+            incoming=request.args.get("token","")
+            try:
+                valid=service.valid(incoming)
+            except sqlite3.Error:
+                valid=False
+            session.clear()
+            if valid:
+                session["password_reset_token"]=incoming
+            response=redirect(url_for("admin.password_reset_confirm"),code=303)
+            response.headers["Referrer-Policy"]="no-referrer"
+            return response
+        token=session.get("password_reset_token")
+        if request.method=="POST":
+            try:
+                changed=service.consume(token,request.form.get("password",""),
+                                        request.form.get("confirmation",""),client_ip())
+                if changed:
+                    session.clear()
+                    flash("Senha redefinida. Entre novamente com sua nova senha.","success")
+                    return redirect(url_for("admin.login"),code=303)
+            except MensageriaError:
+                flash("Informe uma senha de 12 a 128 caracteres e confirme-a.","warning")
+                return redirect(url_for("admin.password_reset_confirm"),code=303)
+            except sqlite3.Error:
+                current_app.logger.warning("Recuperação de senha indisponível.")
+            session.pop("password_reset_token",None)
+            flash(INVALID,"warning")
+            return redirect(url_for("admin.password_reset_request"),code=303)
+        try:
+            valid=service.valid(token)
+        except sqlite3.Error:
+            valid=False
+        if not valid:
+            session.pop("password_reset_token",None)
+        return render_template("auth/password_reset_confirm.html",valid=valid,invalid=INVALID)
 
     @bp.route("/minha-seguranca",methods=["GET","POST"])
     @login_required

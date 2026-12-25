@@ -368,6 +368,10 @@ def prepare_db(path, backup_id):
         counts = {}
         for table in ("admin_sessions", "admin_mfa_challenges", "admin_mfa_recovery"):
             counts[table] = c.execute("DELETE FROM " + table).rowcount
+        # Backups anteriores a esta etapa não continham esta fila.
+        for table in ("admin_password_resets","admin_password_reset_limits"):
+            if c.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?",(table,)).fetchone():
+                counts[table]=c.execute("DELETE FROM "+table).rowcount
         # Reset pendente continua bloqueando a conta, mas o código antigo expira.
         counts["resets_expirados"] = c.execute("UPDATE admin_mfa_resets SET expires_at=0").rowcount
         counts["revisoes_de_sessao"] = c.execute(

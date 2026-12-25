@@ -68,6 +68,8 @@ class Tests(unittest.TestCase):
         self.conn.execute("INSERT INTO admin_mfa_resets VALUES(1,'old-reset',9999999999)")
         self.conn.execute("INSERT INTO admin_mfa_challenges VALUES(1,'old-challenge',1,'setup',NULL,9999999999)")
         self.conn.execute("INSERT INTO admin_sessions(id,user_id,token_hash,session_version,mfa_verified,created_at,last_seen,idle_seconds,absolute_seconds,ip_address) VALUES(1,1,'old-session',1,1,0,0,60,60,NULL)")
+        self.conn.execute("INSERT INTO admin_password_resets VALUES(1,1,'synthetic-digest','synthetic-box',1,9999999999,'queued')")
+        self.conn.execute("INSERT INTO admin_password_reset_limits VALUES('synthetic',1,1)")
         self.conn.execute("INSERT INTO messages VALUES(1)")
         self.conn.commit()
 
@@ -119,7 +121,7 @@ class Tests(unittest.TestCase):
         self.assertEqual((dest/"admin_mfa.key").read_bytes(),self.key.read_bytes())
         c=sqlite3.connect(dest/"banco.sqlite")
         try:
-            for name in ("admin_sessions","admin_mfa_challenges","admin_mfa_recovery"):
+            for name in ("admin_sessions","admin_mfa_challenges","admin_mfa_recovery","admin_password_resets","admin_password_reset_limits"):
                 self.assertEqual(c.execute("SELECT COUNT(*) FROM "+name).fetchone()[0],0)
             self.assertEqual(c.execute("SELECT expires_at FROM admin_mfa_resets").fetchone()[0],0)
             self.assertEqual(c.execute("SELECT session_version FROM admin_users").fetchone()[0],2)

@@ -238,7 +238,8 @@ def init_admin(app):
         # Deve ocorrer antes da leitura do formulário pelo CSRF.
         # Só as duas operações de importação autorizadas precisam de 55 MiB.
         request.max_content_length = DEFAULT_BODY_LIMIT
-        if request.endpoint in ("admin.login", "admin.account_security"):
+        if request.endpoint in ("admin.login", "admin.account_security",
+                                "admin.password_reset_request", "admin.password_reset_confirm"):
             request.max_content_length = LOGIN_BODY_LIMIT
         elif request.method == "POST":
             upload_permission = {
@@ -274,9 +275,13 @@ def init_admin(app):
             "X-Frame-Options"
         ] = "DENY"
 
-        response.headers[
-            "Referrer-Policy"
-        ] = "same-origin"
+        # A primeira resposta que contém o token usa no-referrer; a
+        # página limpa preserva same-origin para o CSRF estrito do Flask-WTF.
+        response.headers.setdefault("Referrer-Policy", "same-origin")
+        if request.endpoint in ("admin.password_reset_request", "admin.password_reset_confirm"):
+            response.headers["X-Robots-Tag"] = "noindex, nofollow, noarchive"
+            if "token" in request.args:
+                response.headers["Referrer-Policy"] = "no-referrer"
 
         response.headers[
             "Content-Security-Policy"

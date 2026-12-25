@@ -102,9 +102,12 @@ def _periodic_rows(check):
         children[label]={"label":label,"description":options[label],"state":state,"label_state":label_state,
                          "tone":tone,"detail":detail,
                          "note":"" if check["fresh"] else "Último registro; verificação desatualizada."}
-    if set(children)!=set(options):
+    # A recuperação por e-mail é opcional. Registros históricos ou ciclos
+    # com essa funcionalidade desligada não devem perder os cinco detalhes.
+    optional={SCHEDULES["password-reset"][0]}
+    if set(options)-set(children)-optional:
         return None
-    return [children[label] for label in options]
+    return [children[label] for label in options if label in children]
 
 
 def _groups(checks):

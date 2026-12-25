@@ -96,6 +96,8 @@ def schedules():
     lines=[]
     states=[]
     for name,(label,_) in SCHEDULES.items():
+        if name=="password-reset" and os.getenv("MENSAGERIA_PASSWORD_RESET_ENABLED","false").strip().lower()!="true":
+            continue
         try:
             timer=unit("conasems-mensageria-"+name+".timer")
             job=unit("conasems-mensageria-"+name+".service")
