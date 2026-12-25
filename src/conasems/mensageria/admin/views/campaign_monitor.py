@@ -9,7 +9,7 @@ from ...services.finance import FinanceService
 from ...services.money import format_brl
 from ..permissions import permission_required,has_permission,can_export
 from ...services.report_exports import csv_bytes
-from ...services.export_audit import record
+from ..export_access import record
 from ...exceptions import MensageriaError
 
 
@@ -54,14 +54,6 @@ def snapshot(conn, campaign_id, finance=True):
         errors=errors, history=history, updated=datetime.now(timezone.utc).isoformat())
 
 
-def csv_cell(value):
-    # Protect spreadsheet consumers against formula injection.
-    text = "" if value is None else str(value)
-    if text.lstrip().startswith(("=", "+", "-", "@")) or text.startswith(("\t", "\r", "\n")):
-        return "'" + text
-    return text
-
-
 def register_campaign_monitor(bp):
     @bp.get("/campanhas/<int:campaign_id>/acompanhar")
     @permission_required("campaigns.view")
@@ -104,8 +96,8 @@ def register_campaign_monitor(bp):
             conn.rollback()
             conn.close()
         try:
-            record("set_recipients",current_user.id,current_user.session_version,"export_set_recipients",
-                {"campaign_id":campaign_id,"records":n},request.remote_addr)
+            record("set_recipients","export_set_recipients",
+                {"campaign_id":campaign_id,"records":n})
         except MensageriaError as exc:
             flash(str(exc),"warning")
             return redirect(url_for("admin.campaign_monitor",campaign_id=campaign_id))

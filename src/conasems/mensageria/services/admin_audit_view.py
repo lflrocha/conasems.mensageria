@@ -33,6 +33,14 @@ SOURCES={
 }
 OUTCOMES={"success":"Sucesso","failure":"Falha","blocked":"Bloqueado","recorded":"Registrado"}
 ACTIONS={
+    "prepare_restore":"Preparação de restauração", "release_restore":"Liberação após conciliação da restauração",
+    "session_open":"Abertura de sessão", "session_revoke":"Encerramento de sessão",
+    "session_revoke_others":"Encerramento das demais sessões",
+    "session_revoke_all":"Revogação administrativa de sessões",
+    "login_password":"Senha validada (primeira etapa)", "mfa":"Verificação MFA",
+    "mfa_challenge":"Desafio MFA", "mfa_enroll":"Ativação MFA",
+    "mfa_recovery":"Uso de código de recuperação", "mfa_lock":"Bloqueio de MFA",
+    "mfa_reset":"Redefinição MFA pelo terminal", "mfa_disable":"Desativação MFA de consulta",
     "login_lock":"Bloqueio temporário de acesso","unlock_login":"Desbloqueio administrativo de acesso",
     "login":"Entrada no sistema","logout":"Saída do sistema","create_user":"Cadastro de usuário",
     "update_user":"Alteração de usuário","change_password":"Alteração de senha",

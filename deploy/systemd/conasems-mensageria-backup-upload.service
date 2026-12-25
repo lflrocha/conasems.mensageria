@@ -1,0 +1,23 @@
+[Unit]
+Description=Conasems Mensageria - copia dos backups criptografados ao Google Cloud
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=mensageria
+Group=mensageria
+WorkingDirectory=/opt/conasems.mensageria
+Environment=PYTHONUNBUFFERED=1
+LoadCredential=gcs.json:/etc/conasems-mensageria/backup-gcs.json
+ExecStart=/opt/conasems-backup-gcs-venv/bin/python /opt/conasems.mensageria/scripts/backup_externo.py enviar
+StateDirectory=conasems-mensageria-backup-upload
+StateDirectoryMode=0700
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadOnlyPaths=/var/lib/conasems-mensageria-backup
+InaccessiblePaths=-/opt/conasems.mensageria/.env -/opt/conasems.mensageria/data
+TimeoutStartSec=3600

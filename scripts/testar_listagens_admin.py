@@ -34,7 +34,7 @@ def main():
             "listagens-test.db"
         )
 
-        from fixture_testes import criar_base
+        from fixture_testes import criar_base, sessao_teste
         criar_base(test_db)
 
         os.environ[
@@ -137,13 +137,13 @@ def main():
 
         print("\nTESTE 2: ACESSO ADMINISTRADOR")
 
+        admin_identity, admin_token = sessao_teste(admin["id"],mfa=True)
         with client.session_transaction(
             base_url=base_url
         ) as session:
 
-            session["_user_id"] = (
-                f"{admin['id']}:1"
-            )
+            session["_user_id"] = admin_identity
+            session["admin_session_token"] = admin_token
 
             session["_fresh"] = True
 
@@ -236,9 +236,7 @@ def main():
             base_url=base_url
         ) as session:
 
-            session["_user_id"] = (
-                f"{viewer['id']}:1"
-            )
+            session["_user_id"], session["admin_session_token"] = sessao_teste(viewer["id"])
 
             session["_fresh"] = True
 

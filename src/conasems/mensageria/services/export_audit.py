@@ -1,21 +1,37 @@
-"""Reconfere o perfil e registra exportações pessoais antes de entregar bytes."""
+"""Revalidação da sessão e auditoria antes de entregar dados pessoais."""
 from ..access_policy import export_allowed
 from ..exceptions import MensageriaError
 from ..storage import get_connection
 from .admin_users import AdminUserService
+from .admin_sessions import SessionService
 
-def record(kind, user_id, session_version, action, details, ip=None):
-    conn=get_connection()
+ACTIONS = {
+    "contacts": "export_contacts",
+    "messages": "export_messages",
+    "recipients": "export_campaign_recipients",
+    "set_recipients": "export_set_recipients",
+    "quality": "export_contact_quality",
+    "quality_errors": "export_contact_quality_errors",
+}
+
+
+def record(kind, user_id, session_version, action, details, ip=None, *,
+           token, idle_minutes=60, absolute_minutes=480):
+    if ACTIONS.get(kind) != action:
+        raise MensageriaError("Exportação não autorizada.")
+    conn = get_connection()
     try:
         conn.execute("PRAGMA foreign_keys=ON")
         conn.execute("BEGIN IMMEDIATE")
-        actor=conn.execute("SELECT id,username,role,active,session_version FROM admin_users WHERE id=?",
-            (user_id,)).fetchone()
-        if (not actor or not actor["active"] or actor["session_version"]!=session_version
-                or not export_allowed(actor["role"],kind)):
-            raise MensageriaError("Permissão de exportação alterada. Entre novamente.")
-        AdminUserService.audit(conn,action=action,outcome="success",user_id=actor["id"],
-            username=actor["username"],ip_address=ip,details=details)
+        sessions = SessionService(AdminUserService.audit, idle_minutes=idle_minutes,
+                                  absolute_minutes=absolute_minutes)
+        # Consulta a mesma transação da auditoria (inclui expiração, MFA e revogação).
+        actor = sessions.validated_actor(conn, token)
+        if (not actor or actor["user_id"] != user_id or actor["session_version"] != session_version
+                or not export_allowed(actor["role"], kind)):
+            raise MensageriaError("Permissão ou sessão de exportação alterada. Entre novamente.")
+        AdminUserService.audit(conn, action=action, outcome="success", user_id=actor["user_id"],
+            username=actor["username"], ip_address=ip, details=details)
         conn.commit()
     except BaseException:
         conn.rollback()

@@ -13,6 +13,7 @@ import tempfile
 import time
 import traceback
 import unittest
+from urllib.parse import urlsplit, unquote
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -50,9 +51,22 @@ def _isolar(directory):
             name = os.fsdecode(args[0])
             if name == ":memory:":
                 return
-            if not name or name.startswith("file:"):
+            if not name:
                 deny(event)
-            if not Path(name).resolve().is_relative_to(directory):
+            if name.startswith("file:"):
+                # Permite somente a URI canônica de leitura do snapshot SQLite
+                # dentro da pasta descartável; nenhuma outra opção SQLite.
+                try:
+                    u = urlsplit(name)
+                    path = Path(unquote(u.path)).resolve()
+                    allowed = (not u.netloc and u.query == "mode=ro" and not u.fragment
+                               and name == path.as_uri() + "?mode=ro"
+                               and path.is_relative_to(directory))
+                except (ValueError, OSError):
+                    allowed = False
+                if not allowed:
+                    deny(event)
+            elif not Path(name).resolve().is_relative_to(directory):
                 deny(event)
         elif event == "socket.bind":
             # urllib3 testa se IPv6 local está disponível durante a importação.

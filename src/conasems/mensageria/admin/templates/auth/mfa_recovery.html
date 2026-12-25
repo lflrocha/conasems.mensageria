@@ -1,0 +1,11 @@
+{% extends "auth/login.html" %}
+{% block login_form %}
+<div class="eyebrow">Autenticação em dois fatores</div>
+<h2>Guarde seus códigos de recuperação</h2>
+<p class="muted">O MFA foi ativado. Salve os dez códigos em um gerenciador de senhas ou em local seguro. Cada código pode ser utilizado uma única vez, no lugar do código do autenticador.</p>
+<div class="alert alert-warning" role="alert">Esta é a única exibição dos códigos. Não os compartilhe.</div>
+<ul class="mfa-codes">
+{% for code in codes %}<li><code>{{ code }}</code></li>{% endfor %}
+</ul>
+<a href="{{ destination }}" class="btn btn-primary btn-block">Continuar para a plataforma</a>
+{% endblock %}

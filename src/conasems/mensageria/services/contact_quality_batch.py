@@ -14,6 +14,7 @@ from .contact_corrections import apply_in_transaction
 from .contacts import ContactService
 from .identity import brazilian_candidates
 from .admin_contacts import AdminContactService
+from .csv_safety import bounded_csv, safe_cell
 
 MAX_ROWS=10000
 MAX_BYTES=8*1024*1024
@@ -36,19 +37,11 @@ SELECT="""SELECT c.id,c.name,c.phone,c.wa_id,c.opt_in,c.opt_out_at,
     (SELECT COALESCE(MAX(a.id),0) FROM contact_delivery_actions a WHERE a.contact_id=c.id) AS last_action,
     """+STATUS_SQL+" AS operational_status "
 
-def safe_cell(value):
-    value="" if value is None else str(value)
-    if value.lstrip().startswith(("=","+","-","@")) or value.startswith(("\t","\r")):
-        return "'"+value
-    return value
-
 def csv_bytes(headers, rows):
-    out=io.StringIO(newline="")
-    writer=csv.writer(out,delimiter=";",lineterminator="\r\n")
-    writer.writerow(headers)
-    for row in rows:
-        writer.writerow([safe_cell(v) for v in row])
-    return out.getvalue().encode("utf-8-sig")
+    try:
+        return bounded_csv(headers, rows, max_rows=MAX_ROWS, max_bytes=MAX_BYTES)[0]
+    except ValueError as exc:
+        raise MensageriaError("CSV acima do limite de 10.000 registros ou 8 MB. Reduza o escopo.") from exc
 
 def reference(row):
     keys=("id","name","phone","wa_id","opt_in","opt_out_at","delivered","failed",

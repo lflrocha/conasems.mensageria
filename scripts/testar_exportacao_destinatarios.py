@@ -13,6 +13,9 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 from conasems.mensageria.services.recipient_exports import recipients_csv, campaign_info
+from conasems.mensageria.services import export_audit
+from conasems.mensageria.services.admin_sessions import SessionService
+from conasems.mensageria.admin_schema import ADMIN_SCHEMA
 
 class Tests(unittest.TestCase):
     def setUp(self):
@@ -27,7 +30,6 @@ class Tests(unittest.TestCase):
         CREATE TABLE messages(id INTEGER PRIMARY KEY,contact_id INTEGER,direction TEXT);
         CREATE TABLE message_status(id INTEGER PRIMARY KEY,message_id INTEGER,status TEXT,event_at TEXT,
             error_code TEXT,error_message TEXT);
-        CREATE TABLE admin_audit(user_id INTEGER,username TEXT,action TEXT,outcome TEXT,ip_address TEXT,details TEXT,created_at TEXT);
         INSERT INTO campaign_collections VALUES(1,'Campanha A'),(2,'Outra campanha');
         INSERT INTO campaign_collection_sets VALUES(3,1,'Manhã'),(4,1,'Tarde'),(5,2,'Outro');
         INSERT INTO contacts VALUES(1,'=1+1','5511999999999','1'),(2,'Bia','5521999999999','2'),
@@ -51,6 +53,10 @@ class Tests(unittest.TestCase):
             (6,15,'delivered','2026-12-17T16:00:00+00:00',NULL,NULL),
             (7,16,'read','2026-12-17T17:00:00+00:00',NULL,NULL);
         """)
+        self.c.executescript(ADMIN_SCHEMA)
+        self.c.execute("""INSERT INTO admin_users(id,username,name,password_hash,role,created_at,updated_at)
+                          VALUES(1,'manager','Gestor','unused','manager','test','test')""")
+        self.c.execute("INSERT INTO admin_mfa_factors VALUES(1,'synthetic',0,0)")
         self.c.commit()
         self.c.execute("PRAGMA query_only=ON")
     def tearDown(self):
@@ -109,11 +115,15 @@ class Tests(unittest.TestCase):
             target.close()
             def connect():
                 c=sqlite3.connect(path); c.row_factory=sqlite3.Row; return c
+            token=SessionService(export_audit.AdminUserService.audit,connect=connect).issue(
+                {"user":{"id":1,"session_version":1},"verified":True})
             app=Flask(__name__); app.secret_key="test-only"; app.testing=True
+            app.config.update(ADMIN_IDLE_MINUTES=60,ADMIN_ABSOLUTE_MINUTES=480)
             lm=LoginManager(app)
             class User(UserMixin):
                 def __init__(self,role):
-                    self.id=role; self.role=role; self.username="test-"+role
+                    self.id=1; self.role=role; self.username="test-"+role; self.session_version=1
+                def get_id(self): return self.role
             @lm.user_loader
             def load(role): return User(role)
             bp=Blueprint("admin",__name__)
@@ -122,8 +132,8 @@ class Tests(unittest.TestCase):
             url="/relatorios/destinatarios/1"
             def login(role):
                 with client.session_transaction() as s:
-                    s["_user_id"]=role; s["_fresh"]=True
-            with patch.object(views,"get_connection",connect):
+                    s["_user_id"]=role; s["_fresh"]=True; s["admin_session_token"]=token
+            with patch.object(views,"get_connection",connect), patch.object(export_audit,"get_connection",connect):
                 self.assertEqual(client.post(url).status_code,401)
                 for role in ("viewer","operator"):
                     login(role)
@@ -134,10 +144,10 @@ class Tests(unittest.TestCase):
                 response=client.post(url,data={"confirmar":"yes","conjunto":"3","situacao":"failed"})
                 self.assertEqual(response.status_code,200)
                 self.assertIn(b"131026",response.data)
-                with patch.object(views.AdminUserService,"audit",side_effect=RuntimeError("audit unavailable")):
+                self.assertEqual(response.headers["Cache-Control"],"no-store")
+                with patch.object(export_audit.AdminUserService,"audit",side_effect=RuntimeError("audit unavailable")):
                     with self.assertRaises(RuntimeError):
                         client.post(url,data={"confirmar":"yes"})
             c=connect()
             self.assertEqual(c.execute("SELECT COUNT(*) FROM admin_audit WHERE action='export_campaign_recipients'").fetchone()[0],1)
             c.close()
-

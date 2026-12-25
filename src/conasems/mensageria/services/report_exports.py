@@ -1,11 +1,10 @@
 """Exportações administrativas delimitadas, sem payloads nem segredos."""
-import csv
-import io
 from datetime import date, datetime, time, timedelta, timezone
 from decimal import Decimal
 from .campaign_timing import BR, parse, display, attach_timing
 from .collection_analytics import report, overview_report
 from .campaign_pdf import report_ready
+from .csv_safety import bounded_csv, safe_cell
 
 MAX_ROWS=100000
 MAX_BYTES=32*1024*1024
@@ -68,34 +67,10 @@ def campaign_list(conn,cid=None,start="",end=""):
             result.append(x)
     return result
 
-def safe_cell(v):
-    if v is None or v=="—":
-        return ""
-    if not isinstance(v,str):
-        return v
-    # Neutralise formula injection, including whitespace/control-prefixed values.
-    if v.startswith(("\t","\r","\n")) or v.lstrip(" \t\r\n\v\f\x00\ufeff").startswith(("=","+","-","@")):
-        return "'"+v
-    return v
+def csv_bytes(headers, rows, *, delimiter=";"):
+    return bounded_csv(headers, rows, max_rows=MAX_ROWS, max_bytes=MAX_BYTES,
+                       delimiter=delimiter)
 
-def csv_bytes(headers,rows):
-    out=io.StringIO(newline="")
-    writer=csv.writer(out,delimiter=";",lineterminator="\r\n")
-    writer.writerow(headers)
-    size=len(out.getvalue().encode("utf-8"))+3
-    n=0
-    for row in rows:
-        n+=1
-        if n>MAX_ROWS:
-            raise ValueError("Exportação acima de 100.000 registros. Reduza o período ou selecione uma campanha.")
-        scratch=io.StringIO(newline="")
-        csv.writer(scratch,delimiter=";",lineterminator="\r\n").writerow([safe_cell(v) for v in row])
-        line=scratch.getvalue()
-        size+=len(line.encode("utf-8"))
-        if size>MAX_BYTES:
-            raise ValueError("Exportação acima de 32 MB. Reduza o período.")
-        out.write(line)
-    return out.getvalue().encode("utf-8-sig"),n
 
 def brl(v):
     return f"{Decimal(v)/Decimal(1000000):.6f}".replace(".",",") if v is not None else ""
@@ -144,9 +119,11 @@ def contacts_csv(conn,*,cid=None,start="",end="",consent=""):
     if where: query+=" WHERE "+" AND ".join(where)
     rows=conn.execute(query+" ORDER BY c.id LIMIT ?",args+[MAX_ROWS+1])
     return csv_bytes(["ID contato","Nome","Telefone","Consentimento atual","Cadastro (Brasília)"],
-                     ([r["id"],r["name"],str(r["phone"]), "Sim" if r["opt_in"] else "Não",display(parse(r["created_at"]))] for r in rows))
+                     ([r["id"],r["name"],r["phone"], "Sim" if r["opt_in"] else "Não",display(parse(r["created_at"]))] for r in rows))
 
-def messages_csv(conn,*,cid=None,start="",end="",direction=""):
+def messages_csv(conn,*,cid=None,start="",end="",direction="",include_body=False):
+    if include_body and cid is None and not (start and end):
+        raise ValueError("Para incluir o texto das mensagens, selecione uma campanha ou informe as duas datas.")
     where,args=date_filter("COALESCE(m.event_at,m.created_at)",start,end)
     if direction not in ("","inbound","outbound"): raise ValueError("Direção inválida.")
     if cid is not None:
@@ -156,14 +133,25 @@ def messages_csv(conn,*,cid=None,start="",end="",direction=""):
     elif direction:
         where.append("m.direction=?"); args.append(direction)
     query="""SELECT m.id,m.contact_id,c.name,COALESCE(c.phone,c.wa_id) AS phone,m.direction,
-              m.message_type,m.template_name,m.body,m.status,COALESCE(m.event_at,m.created_at) AS stamp,
-              p.name AS campaign,s.label
+              m.message_type,m.template_name,m.status,COALESCE(m.event_at,m.created_at) AS stamp,
+              p.name AS campaign,s.label""" + (",m.body" if include_body else "") + """
               FROM messages m JOIN contacts c ON c.id=m.contact_id
               LEFT JOIN campaign_recipients r ON r.message_id=m.id AND m.direction='outbound'
               LEFT JOIN campaign_collection_sets s ON s.campaign_id=r.campaign_id
               LEFT JOIN campaign_collections p ON p.id=s.collection_id"""
     if where: query+=" WHERE "+" AND ".join(where)
     rows=conn.execute(query+" ORDER BY m.id LIMIT ?",args+[MAX_ROWS+1])
-    return csv_bytes(["ID mensagem","ID contato","Nome","Telefone","Direção","Tipo","Template","Mensagem","Situação","Data (Brasília)","Campanha vinculada","Conjunto vinculado"],
-        ([r["id"],r["contact_id"],r["name"],r["phone"],"Recebida" if r["direction"]=="inbound" else "Enviada",
-          r["message_type"],r["template_name"],r["body"],STATUS.get(r["status"],r["status"]),display(parse(r["stamp"])),r["campaign"],r["label"]] for r in rows))
+    headers=["ID mensagem","ID contato","Nome","Telefone","Direção","Tipo","Template"]
+    if include_body:
+        headers.append("Mensagem")
+    headers += ["Situação","Data (Brasília)","Campanha vinculada","Conjunto vinculado"]
+    def export_rows():
+        for r in rows:
+            row=[r["id"],r["contact_id"],r["name"],r["phone"],
+                 "Recebida" if r["direction"]=="inbound" else "Enviada",
+                 r["message_type"],r["template_name"]]
+            if include_body:
+                row.append(r["body"])
+            row += [STATUS.get(r["status"],r["status"]),display(parse(r["stamp"])),r["campaign"],r["label"]]
+            yield row
+    return csv_bytes(headers,export_rows())

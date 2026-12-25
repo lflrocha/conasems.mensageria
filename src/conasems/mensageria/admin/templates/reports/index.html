@@ -62,7 +62,7 @@
     {% if permissions.messages %}
     <section class="panel">
         <h2>Mensagens</h2>
-        <p class="muted">Histórico de mensagens, incluindo o texto registrado e dados do contato.</p>
+        <p class="muted">Histórico de mensagens e dados do contato. O texto das conversas não é incluído por padrão.</p>
         <form method="post" action="{{ url_for('admin.reports_private_csv',kind='messages') }}">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <div class="form-field"><label for="messages_campaign">Campanha (somente envios vinculados)</label>{{ campaigns("messages_campaign") }}</div>
@@ -72,6 +72,8 @@
             </div>
             <div class="form-field"><label for="direction">Direção</label><select class="form-control" name="direcao" id="direction"><option value="">Todas</option><option value="outbound">Enviadas</option><option value="inbound">Recebidas</option></select></div>
             <p class="muted help-text">Para exportar recebidas, deixe a campanha sem filtro. Não há atribuição exclusiva de respostas a uma campanha.</p>
+            <p><label class="checkbox-label"><input type="checkbox" name="incluir_texto" value="yes"> Incluir o texto das mensagens</label></p>
+            <p class="muted help-text">Ao incluir o texto, selecione uma campanha ou informe as duas datas.</p>
             <p><label class="checkbox-label"><input type="checkbox" name="confirmar" value="yes" required> Confirmo a exportação de dados pessoais.</label></p>
             <button class="btn btn-primary" type="submit">Exportar mensagens CSV</button>
         </form>

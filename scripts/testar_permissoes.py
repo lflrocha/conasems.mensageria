@@ -20,6 +20,7 @@ from conasems.mensageria.access_policy import (
 from conasems.mensageria.admin_schema import ADMIN_SCHEMA
 from conasems.mensageria.exceptions import MensageriaError
 from conasems.mensageria.services import export_audit
+from conasems.mensageria.services.admin_sessions import SessionService
 
 
 class PolicyTests(unittest.TestCase):
@@ -107,6 +108,11 @@ class AuditTests(unittest.TestCase):
         self.conn.execute("""INSERT INTO admin_users
             (username,name,password_hash,role,created_at,updated_at)
             VALUES ('gestor','Gestor','unused','manager','test','test')""")
+        self.conn.execute("INSERT INTO admin_mfa_factors VALUES(1,'synthetic',0,0)")
+        self.conn.commit()
+        self.sessions=SessionService(export_audit.AdminUserService.audit,connect=self.connect)
+        self.token=self.sessions.issue({"user":{"id":1,"session_version":1},"verified":True})
+        self.conn.execute("DELETE FROM admin_audit")
         self.conn.commit()
         p=patch.object(export_audit,"get_connection",self.connect)
         p.start()
@@ -119,7 +125,7 @@ class AuditTests(unittest.TestCase):
 
     def record(self,version=1):
         export_audit.record("quality",1,version,"export_contact_quality",
-                            {"records":3,"filter":"todos"},"127.0.0.1")
+                            {"records":3,"filter":"todos"},"127.0.0.1",token=self.token)
 
     def test_success(self):
         self.record()
@@ -150,4 +156,26 @@ class AuditTests(unittest.TestCase):
             self.record()
         self.assertEqual(self.conn.execute("SELECT COUNT(*) FROM admin_audit").fetchone()[0],0)
 
+    def test_revoked_session(self):
+        self.conn.execute("DELETE FROM admin_sessions")
+        self.conn.commit()
+        with self.assertRaises(MensageriaError):
+            self.record()
+        self.assertEqual(self.conn.execute("SELECT COUNT(*) FROM admin_audit").fetchone()[0],0)
 
+    def test_expired_session(self):
+        self.conn.execute("UPDATE admin_sessions SET last_seen=0")
+        self.conn.commit()
+        with self.assertRaises(MensageriaError):
+            self.record()
+
+    def test_missing_or_wrong_token(self):
+        for token in (None, "", "invalid"):
+            with self.assertRaises(MensageriaError):
+                export_audit.record("quality",1,1,"export_contact_quality",{"records":3},token=token)
+
+    def test_mfa_removed(self):
+        self.conn.execute("DELETE FROM admin_mfa_factors")
+        self.conn.commit()
+        with self.assertRaises(MensageriaError):
+            self.record()

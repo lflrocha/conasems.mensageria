@@ -75,7 +75,7 @@ def _identity(row):
     return tuple(row[key] for key in ("id", "username", "password_hash", "active", "session_version"))
 
 
-def authenticate(username, password, ip_address, *, connect, verify, dummy_hash, audit, clock=utc_now):
+def authenticate(username, password, ip_address, *, connect, verify, dummy_hash, audit, clock=utc_now, primary_only=False):
     # Leia o estado e libere a conexão antes de executar a função cara.
     conn = connect()
     try:
@@ -105,11 +105,13 @@ def authenticate(username, password, ip_address, *, connect, verify, dummy_hash,
             audit(conn, action="login", outcome="failed", **fields)
         elif valid:
             conn.execute("DELETE FROM admin_login_limits WHERE username = ?", (username,))
-            conn.execute("UPDATE admin_users SET last_login_at = ? WHERE id = ?",
-                         (now.isoformat(), user["id"]))
-            audit(conn, action="login", outcome="success", **fields)
+            if not primary_only:
+                conn.execute("UPDATE admin_users SET last_login_at = ? WHERE id = ?",
+                             (now.isoformat(), user["id"]))
+            audit(conn, action="login_password" if primary_only else "login", outcome="success", **fields)
             result = dict(user)
-            result["last_login_at"] = now.isoformat()
+            if not primary_only:
+                result["last_login_at"] = now.isoformat()
             result.pop("password_hash", None)
             conn.commit()
             return result

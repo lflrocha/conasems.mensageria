@@ -2,7 +2,8 @@ from io import BytesIO
 from flask import abort, flash, redirect, render_template, request, send_file, url_for
 from flask_login import current_user
 from ...storage import get_connection
-from ...services.admin_users import AdminUserService
+from ..export_access import record
+from ...exceptions import MensageriaError
 from ...services.report_exports import (campaign_list,campaign_csv,contacts_csv,messages_csv,collection_arg,bounds)
 from ..permissions import permission_required,has_permission,can_export
 from ...services.recipient_exports import campaign_info, recipients_csv, FILTERS
@@ -63,17 +64,15 @@ def register_reports(bp):
                 return redirect(url_for("admin.reports_recipients",collection_id=collection_id))
         finally:
             conn.close()
-        # Nenhum arquivo com dados pessoais é entregue se a auditoria falhar.
-        audit=get_connection()
         try:
-            AdminUserService.audit(audit,action="export_campaign_recipients",outcome="success",
-                user_id=current_user.id,username=current_user.username,
-                details={"campaign_id":collection_id,"set_id":set_id,"status_filter":status_filter,"records":n})
-            audit.commit()
-        finally:
-            audit.close()
-        return send_file(BytesIO(payload),mimetype="text/csv",as_attachment=True,
-                         download_name=f"destinatarios-campanha-{collection_id}.csv",max_age=0)
+            record("recipients","export_campaign_recipients",
+                   {"campaign_id":collection_id,"set_id":set_id,"status_filter":status_filter,"records":n})
+        except MensageriaError:
+            abort(403)
+        response=send_file(BytesIO(payload),mimetype="text/csv",as_attachment=True,
+                           download_name=f"destinatarios-campanha-{collection_id}.csv",max_age=0)
+        response.headers["Cache-Control"]="no-store"
+        return response
 
     @bp.get("/relatorios/csv/<kind>")
     @permission_required("reports.view")
@@ -103,6 +102,7 @@ def register_reports(bp):
         try:
             cid,start,end=filters(request.form)
             option=request.form.get("consentimento" if kind=="contacts" else "direcao","")
+            include_body = request.form.get("incluir_texto") == "yes" if kind=="messages" else False
             conn=get_connection()
             try:
                 conn.execute("PRAGMA query_only=ON")
@@ -110,20 +110,20 @@ def register_reports(bp):
                 if kind=="contacts":
                     payload,n=contacts_csv(conn,cid=cid,start=start,end=end,consent=option)
                 else:
-                    payload,n=messages_csv(conn,cid=cid,start=start,end=end,direction=option)
+                    payload,n=messages_csv(conn,cid=cid,start=start,end=end,direction=option,include_body=include_body)
             finally:
                 conn.close()
         except ValueError as exc:
             flash(str(exc),"warning")
             return redirect(url_for("admin.reports"))
-        # Fail closed: do not deliver personal data unless the audit commits.
-        audit=get_connection()
+        details={"campaign_id":cid,"start":start,"end":end,"filter":option,"records":n}
+        if kind=="messages":
+            details["include_body"]=include_body
         try:
-            AdminUserService.audit(audit,action="export_contacts" if kind=="contacts" else "export_messages",
-                outcome="success",user_id=current_user.id,username=current_user.username,
-                details={"campaign_id":cid,"start":start,"end":end,"filter":option,"records":n})
-            audit.commit()
-        finally:
-            audit.close()
-        return send_file(BytesIO(payload),mimetype="text/csv",as_attachment=True,
-                         download_name="contatos.csv" if kind=="contacts" else "mensagens.csv",max_age=0)
+            record(kind,"export_contacts" if kind=="contacts" else "export_messages",details)
+        except MensageriaError:
+            abort(403)
+        response=send_file(BytesIO(payload),mimetype="text/csv",as_attachment=True,
+                           download_name="contatos.csv" if kind=="contacts" else "mensagens.csv",max_age=0)
+        response.headers["Cache-Control"]="no-store"
+        return response

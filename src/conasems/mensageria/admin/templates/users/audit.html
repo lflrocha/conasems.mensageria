@@ -2,10 +2,10 @@
 {% block title %}Auditoria administrativa{% endblock %}
 {% block breadcrumb %}Administração / Auditoria{% endblock %}
 {% block content %}
-<a class="back-link" href="{{ url_for('admin.users') }}">← Voltar para usuários</a>
 <div class="page-heading"><h1>Auditoria administrativa</h1>
 <p>Consulte o histórico de ações registradas na plataforma.</p></div>
 
+{% include "components/admin_tabs.html" %}
 <section class="panel">
   <form method="get" class="filter-bar">
     <div class="filter-field"><label for="inicio">Início</label><input class="form-control" id="inicio" name="inicio" type="date" value="{{ filters.inicio }}" required></div>

@@ -6,8 +6,9 @@
         if (busy || document.hidden || panel.contains(document.activeElement)) return;
         busy = true;
         try {
-            const res = await fetch(location.href, {credentials:'same-origin',cache:'no-store'});
-            if (!res.ok || res.redirected) return;
+            const res = await fetch(location.href, {credentials:'same-origin',cache:'no-store',headers:{'X-Mensageria-Background':'1'}});
+            if (res.redirected && new URL(res.url).pathname === '/admin/login') { location.assign('/admin/login'); return; }
+      if (!res.ok || res.redirected) return;
             const next = new DOMParser().parseFromString(await res.text(),'text/html')
                 .getElementById('dashboard-dispatcher-panel');
             if (next) panel.replaceChildren(...Array.from(next.childNodes));

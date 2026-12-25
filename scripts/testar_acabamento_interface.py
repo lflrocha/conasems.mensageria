@@ -75,3 +75,45 @@ class Tests(unittest.TestCase):
         self.assertEqual(number,"10.184")
 
 
+    def test_security_unified_forms_and_order(self):
+        from html.parser import HTMLParser
+
+        class Tags(HTMLParser):
+            def __init__(self, source):
+                super().__init__()
+                self.ids=[]
+                self.actions=[]
+                self.feed(source)
+            def handle_starttag(self,tag,attrs):
+                values=dict(attrs)
+                if "id" in values:
+                    self.ids.append(values["id"])
+                if tag=="form" and values.get("action"):
+                    self.actions.append(values["action"])
+
+        data=dict(item={"enrolled":False,"reset_pending":False,"recovery_count":0},mandatory=False,
+                  own=True,target={"id":1,"name":"Teste","username":"teste"},password_version=1,
+                  password_action="/admin.account_password",idle=60,absolute=480,items=[
+                      {"id":1,"current":True,"ip_address":"192.0.2.1","created_at":"agora",
+                       "last_seen":"agora","expires_at":"depois","mfa_verified":False},
+                      {"id":2,"current":False,"ip_address":"192.0.2.2","created_at":"agora",
+                       "last_seen":"agora","expires_at":"depois","mfa_verified":False},
+                  ])
+        html=self.env.get_template("users/security.html").render(**self.context,**data)
+        tags=Tags(html)
+        self.assertEqual(len(tags.ids),len(set(tags.ids)))
+        self.assertLess(tags.ids.index("senha"),tags.ids.index("mfa"))
+        self.assertLess(tags.ids.index("mfa"),tags.ids.index("sessoes"))
+        self.assertIn("/admin.account_password",tags.actions)
+        self.assertIn("/admin.account_security",tags.actions)
+        self.assertIn("/admin.account_sessions",tags.actions)
+        self.assertIn("Encerrar outras sessões",html)
+        data["item"]["enrolled"]=True
+        data["mandatory"]=True
+        html=self.env.get_template("users/security.html").render(**self.context,**data)
+        self.assertIn("MFA ativo",html)
+        self.assertNotIn("mfa_current_password",html)
+        admin=self.env.get_template("users/sessions.html").render(**self.context,**{
+            "own":False,"target":data["target"],"items":data["items"],"idle":60,"absolute":480})
+        self.assertIn("Revogar todos os acessos desta conta",admin)
+        self.assertNotIn("Encerrar outras sessões",admin)

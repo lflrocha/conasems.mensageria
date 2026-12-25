@@ -35,3 +35,31 @@ def criar_base(test_db):
         conn.commit()
     finally:
         conn.close()
+
+
+def identidade_mfa_teste(user_id):
+    """Realiza enrolamento sintético pelo serviço, sem depender de QR ou do relógio real."""
+    import secrets
+    from conasems.mensageria.services.admin_users import AdminUserService
+    from conasems.mensageria.services.mfa import MFAService, totp
+    clock = 1800000000
+    key = secrets.token_bytes(32)
+    service = MFAService(AdminUserService.audit, key=lambda:key, clock=lambda:clock)
+    user = AdminUserService().get(user_id)
+    token = service.start(user)["token"]
+    setup = service.inspect(token)
+    result = service.finish(token,totp(setup["secret"],clock//30))
+    assert result and result["verified"]
+    return f'{user_id}:{result["user"]["session_version"]}:mfa'
+
+
+def sessao_teste(user_id, *, mfa=False):
+    from conasems.mensageria.services.admin_users import AdminUserService
+    from conasems.mensageria.services.admin_sessions import SessionService
+    if mfa:
+        identity=identidade_mfa_teste(user_id)
+    else:
+        identity=f'{user_id}:{AdminUserService().get(user_id)["session_version"]}'
+    result={"user":AdminUserService().get(user_id),"verified":mfa}
+    token=SessionService(AdminUserService.audit).issue(result)
+    return identity,token

@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Sessões de acesso{% endblock %}
+{% block breadcrumb %}{% if own %}Minha segurança / Sessões{% else %}Administração / Usuários / Sessões{% endif %}{% endblock %}
+{% block content %}
+<div class="page-heading heading-actions">
+  <div><h1>{% if own %}Minhas sessões{% else %}Sessões de {{ target.name }}{% endif %}</h1><p>{{ target.username }} · Inatividade: {{ idle|br_integer }} min · Duração máxima: {{ absolute|br_integer }} min</p></div>
+  <a class="btn btn-outline" href="{{ url_for('admin.account_security' if own else 'admin.users') }}">Voltar</a>
+</div>
+{% include "users/session_panel.html" %}
+{% endblock %}

@@ -14,7 +14,8 @@
     busy = true;
     try {
       if (badge) {
-        const res = await fetch(badge.dataset.inboxCountUrl, {credentials:'same-origin',cache:'no-store'});
+        const res = await fetch(badge.dataset.inboxCountUrl, {credentials:'same-origin',cache:'no-store',headers:{'X-Mensageria-Background':'1'}});
+        if (res.redirected && new URL(res.url).pathname === '/admin/login') { location.assign('/admin/login'); return; }
         if (res.ok && res.headers.get('content-type')?.includes('application/json')) {
           const data = await res.json();
           badge.hidden = !data.pending;
@@ -24,7 +25,8 @@
       }
       const active = document.activeElement;
       if (!page || (active && page.contains(active) && active.matches('input, button, a, select, textarea'))) return;
-      const res = await fetch(location.href, {credentials:'same-origin',cache:'no-store'});
+      const res = await fetch(location.href, {credentials:'same-origin',cache:'no-store',headers:{'X-Mensageria-Background':'1'}});
+      if (res.redirected && new URL(res.url).pathname === '/admin/login') { location.assign('/admin/login'); return; }
       if (!res.ok || res.redirected) return;
       const doc = new DOMParser().parseFromString(await res.text(),'text/html');
       const ids = ['inbox-summary','inbox-list-data'];

@@ -10,6 +10,7 @@ from ..exceptions import MensageriaError
 from ..storage import get_connection
 from .dispatch_lock import dispatch_lock
 from .identity import resolve_contact
+from . import recovery_hold
 
 DDL = """
 CREATE TABLE IF NOT EXISTS inbox_replies (
@@ -55,6 +56,8 @@ def eligibility(conn, contact_id, at=None, own_token=None):
     at = at or now()
     def deny(reason):
         return {"allowed":False, "reason":reason, "expires_at":None}
+    if recovery_hold.active(conn):
+        return deny(recovery_hold.REASON)
     if not enabled():
         return deny("Envio de respostas desabilitado.")
     test_id = os.getenv("MENSAGERIA_INBOX_REPLY_TEST_CONTACT_ID", "").strip()

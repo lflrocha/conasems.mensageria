@@ -10,6 +10,7 @@ from .views.messages import register_messages
 from .views.inbox import register_inbox
 from .views.users import register_users
 from .views.audit import register_audit
+from .views.alerts import register_alerts
 from .views.groups import register_groups
 from .views.campaigns import register_campaigns
 from .views.campaign_collections import register_campaign_collections
@@ -175,7 +176,16 @@ def init_admin(app):
             "Duracao de sessao invalida."
         )
 
+    # Preserva a preferência existente, limitada a uma hora de inatividade.
+    idle_minutes = min(session_minutes, 60)
+    absolute_minutes = int(os.getenv("MENSAGERIA_ADMIN_ABSOLUTE_SESSION_MINUTES", "480"))
+    if not idle_minutes <= absolute_minutes <= 480:
+        raise RuntimeError("Duração absoluta de sessão inválida.")
+
     app.config.update(
+
+        ADMIN_IDLE_MINUTES=idle_minutes,
+        ADMIN_ABSOLUTE_MINUTES=absolute_minutes,
 
         SECRET_KEY=secret_key,
 
@@ -192,7 +202,7 @@ def init_admin(app):
         SESSION_COOKIE_PATH="/admin",
 
         PERMANENT_SESSION_LIFETIME=timedelta(
-            minutes=session_minutes
+            minutes=idle_minutes
         ),
 
         SESSION_REFRESH_EACH_REQUEST=True,
@@ -228,7 +238,7 @@ def init_admin(app):
         # Deve ocorrer antes da leitura do formulário pelo CSRF.
         # Só as duas operações de importação autorizadas precisam de 55 MiB.
         request.max_content_length = DEFAULT_BODY_LIMIT
-        if request.endpoint == "admin.login":
+        if request.endpoint in ("admin.login", "admin.account_security"):
             request.max_content_length = LOGIN_BODY_LIMIT
         elif request.method == "POST":
             upload_permission = {
@@ -309,6 +319,7 @@ def init_admin(app):
     register_inbox(bp)
     register_users(bp)
     register_audit(bp)
+    register_alerts(bp)
     register_campaigns(bp)
     register_campaign_collections(bp)
     register_reports(bp)

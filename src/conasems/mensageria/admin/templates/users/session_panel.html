@@ -1,0 +1,22 @@
+<section class="panel"{% if own %} id="sessoes"{% endif %}>
+  <div class="heading-actions">
+    {% if own %}<div><h2>Minhas sessões</h2><p class="muted">Acessos ativos: {{ items|length|br_integer }} · Inatividade: {{ idle|br_integer }} min · Duração máxima: {{ absolute|br_integer }} min</p></div>
+    {% else %}<h2>Acessos ativos ({{ items|length|br_integer }})</h2>{% endif %}
+    {% if own %}
+      {% if items|length > 1 %}<form method="post" action="{{ url_for('admin.account_sessions') if own else url_for('admin.user_sessions',user_id=target.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-outline" type="submit" name="action" value="others">Encerrar outras sessões</button></form>{% endif %}
+    {% else %}
+      <form method="post" action="{{ url_for('admin.account_sessions') if own else url_for('admin.user_sessions',user_id=target.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-outline" type="submit">Revogar todos os acessos desta conta</button></form>
+    {% endif %}
+  </div>
+  <div class="table-responsive"><table>
+    <thead><tr><th>Sessão</th><th>IP de entrada</th><th>Início</th><th>Última atividade</th><th>Expiração se inativa</th><th>MFA</th>{% if own %}<th>Ação</th>{% endif %}</tr></thead>
+    <tbody>{% for item in items %}
+      <tr>
+        <td>{% if item.current %}<span class="status-label status-positive">Atual</span>{% else %}Outro acesso{% endif %}</td>
+        <td>{{ item.ip_address or "—" }}</td><td>{{ item.created_at|local_datetime }}</td><td>{{ item.last_seen|local_datetime }}</td><td>{{ item.expires_at|local_datetime }}</td><td>{{ "Verificado" if item.mfa_verified else "Não utilizado" }}</td>
+        {% if own %}<td><form method="post" action="{{ url_for('admin.account_sessions') if own else url_for('admin.user_sessions',user_id=target.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="session_id" value="{{ item.id }}"><button class="btn btn-outline" type="submit" name="action" value="revoke">Encerrar</button></form></td>{% endif %}
+      </tr>
+    {% else %}<tr><td colspan="{{ 7 if own else 6 }}" class="empty-state">Nenhuma sessão ativa.</td></tr>{% endfor %}</tbody>
+  </table></div>
+  <p class="muted help-text">A última atividade é registrada em intervalos de até 30 segundos. Atualizações automáticas não prolongam a sessão. A revogação exige um novo login; não modifica senha nem MFA.</p>
+</section>

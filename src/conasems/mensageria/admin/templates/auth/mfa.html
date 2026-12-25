@@ -1,0 +1,39 @@
+{% extends "auth/login.html" %}
+{% block login_form %}
+<div class="eyebrow">Autenticação em dois fatores</div>
+{% if state.setup %}
+<h2>Configure seu autenticador</h2>
+<p class="muted">No aplicativo autenticador, adicione uma conta e escaneie este QR Code. Não compartilhe esta chave.</p>
+<img src="{{ qr }}" alt="QR Code para configurar o autenticador" width="192" height="192">
+<details class="muted">
+  <summary>Digite a chave manualmente</summary>
+  <p><code>{{ state.secret }}</code></p>
+  <p>Conta: Conasems Mensageria · {{ state.username }}. Código de seis dígitos, intervalo de 30 segundos.</p>
+</details>
+{% else %}
+<h2>Confirme sua identidade</h2>
+<p class="muted">Informe o código de seis dígitos do aplicativo autenticador ou um código de recuperação ainda não utilizado.</p>
+{% endif %}
+{% for category, message in get_flashed_messages(with_categories=true) %}
+<div class="alert alert-{{ category }}" role="alert">{{ message }}</div>
+{% endfor %}
+<form method="post" action="{{ url_for('admin.login') }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  {% if state.reset %}
+  <div class="form-group">
+    <label for="reset_code">Código temporário de recadastro</label>
+    <input class="form-control" name="reset_code" id="reset_code" type="password" maxlength="64" autocomplete="off" required>
+  </div>
+  {% endif %}
+  <div class="form-group">
+    <label for="code">{{ "Código do autenticador" if state.setup else "Código do autenticador ou de recuperação" }}</label>
+    <input name="code" id="code" class="form-control" autocomplete="one-time-code" {% if state.setup %}inputmode="numeric" pattern="[0-9]{6}" maxlength="6"{% else %}maxlength="64"{% endif %} required autofocus>
+  </div>
+  <button type="submit" class="btn btn-primary btn-block">{{ "Ativar e entrar" if state.setup else "Verificar e entrar" }}</button>
+</form>
+<form method="post" action="{{ url_for('admin.login') }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <button name="action" value="cancel" class="btn btn-outline btn-block">Cancelar e voltar ao login</button>
+</form>
+<p class="muted help-text">Por segurança, esta etapa expira em cinco minutos.</p>
+{% endblock %}

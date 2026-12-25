@@ -1,0 +1,20 @@
+[Unit]
+Description=Conasems Mensageria - backup SQLite criptografado
+
+[Service]
+Type=oneshot
+User=mensageria
+Group=mensageria
+WorkingDirectory=/opt/conasems.mensageria
+EnvironmentFile=/opt/conasems.mensageria/.env
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/opt/conasems.mensageria/venv/bin/python scripts/backup_mensageria.py criar
+StateDirectory=conasems-mensageria-backup
+StateDirectoryMode=0700
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateNetwork=true
+ProtectSystem=full
+ProtectHome=true
+TimeoutStartSec=3600

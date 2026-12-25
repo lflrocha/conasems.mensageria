@@ -1,6 +1,6 @@
 """Telas de administração de equipe e senha pessoal."""
 import os
-from flask import render_template, request, redirect, url_for, flash, abort
+from flask import render_template, request, redirect, url_for, flash, abort, session
 from flask_login import current_user, login_required, logout_user
 from ...storage import get_connection
 from ...exceptions import MensageriaError
@@ -91,6 +91,8 @@ def register_users(bp):
         if not item:
             abort(404)
         own=user_id==current_user.id
+        if own and request.method=="GET":
+            return redirect(url_for("admin.account_security",_anchor="senha"),code=302)
         if request.method=="POST":
             try:
                 service.password(current_user.id,user_id,request.form.get("version",type=int),
@@ -98,10 +100,13 @@ def register_users(bp):
                                  request.form.get("current_password",""),request.remote_addr)
                 if own:
                     logout_user()
+                    session.clear()
                     flash("Senha alterada. Entre novamente.","success")
                     return redirect(url_for("admin.login"),code=303)
                 flash("Senha redefinida. Sessões anteriores invalidadas.","success")
                 return redirect(url_for("admin.users"),code=303)
             except MensageriaError as exc:
                 flash(str(exc),"warning")
+                if own:
+                    return redirect(url_for("admin.account_security",_anchor="senha"),code=303)
         return render_template("users/password.html",item=item,own=own)

@@ -6,8 +6,8 @@ O sistema centraliza campanhas de comunicação, contatos e consentimentos, aten
 
 **Versão 1.0 — homologação funcional concluída.** Em 23/12/2026 (horário de Brasília), a execução consolidada no servidor registrou 55 suítes e 213 testes aprovados, sem falhas, erros ou testes ignorados. A revisão documental, o commit e a publicação da tag de versão são etapas de fechamento; a existência desta documentação não significa que a tag já foi criada.
 
-- Administração: <https://conasemsmensageria.lflr.com.br/admin/>
-- Saúde da aplicação: <https://conasemsmensageria.lflr.com.br/health>
+- Administração: <https://mensageria.beat-ti.com.br/admin/>
+- Saúde da aplicação: <https://mensageria.beat-ti.com.br/health>
 - Webhook: `/webhook/whatsapp`
 
 ## Sumário
@@ -176,7 +176,8 @@ Utilize o modelo `deploy/.env.example` (ou o modelo equivalente no checkout) par
 | `MENSAGERIA_WORKER_BATCH_SIZE` | Quantidade de eventos por lote |
 | `MENSAGERIA_ADMIN_ENABLED` | Habilita a área administrativa |
 | `MENSAGERIA_ADMIN_SECRET_KEY` | Chave de sessão, com pelo menos 64 caracteres |
-| `MENSAGERIA_ADMIN_SESSION_MINUTES` | Duração da sessão, entre 5 e 480 minutos (padrão: 60) |
+| `MENSAGERIA_ADMIN_SESSION_MINUTES` | Inatividade da sessão, de 5 a 60 minutos (padrão: 60; valores legados maiores limitados a 60) |
+| `MENSAGERIA_ADMIN_ABSOLUTE_SESSION_MINUTES` | Duração máxima da sessão, entre o limite de inatividade e 480 minutos (padrão: 480) |
 | `MENSAGERIA_DISPATCHER_ENABLED` | Habilita processamento automático de disparos |
 | `MENSAGERIA_DISPATCHER_INTERVAL` | Intervalo de consulta em inatividade, entre 0,5 e 300 segundos |
 | `MENSAGERIA_DISPATCHER_RATE` | Velocidade máxima configurada, maior que zero e até 1 mensagem/s |
@@ -206,6 +207,7 @@ MENSAGERIA_WORKER_BATCH_SIZE=100
 MENSAGERIA_ADMIN_ENABLED=true
 MENSAGERIA_ADMIN_SECRET_KEY=
 MENSAGERIA_ADMIN_SESSION_MINUTES=60
+MENSAGERIA_ADMIN_ABSOLUTE_SESSION_MINUTES=480
 
 MENSAGERIA_DISPATCHER_ENABLED=false
 MENSAGERIA_DISPATCHER_INTERVAL=1
@@ -447,7 +449,11 @@ A central de relatórios e o detalhe de campanha/conjunto oferecem exportações
 - CSV de destinatários, com status de envio, entrega, leitura e falha.
 - CSV de contatos, mensagens, qualidade cadastral e erros de entrega, conforme perfil.
 
-Exportações com dados pessoais exigem autorização e tratamento restrito. IDs e telefones não devem ser formatados como números de quantidade. Quantidades usam ponto de milhar e valores exibidos em reais usam vírgula decimal.
+Exportações com dados pessoais exigem autorização e tratamento restrito. Administrador e Gestor mantêm acesso aos CSVs pessoais; Consulta permanece restrito aos consolidados e Atendente não exporta dados pessoais. Antes de entregar cada CSV pessoal, o servidor reconfere a sessão persistida (inclusive MFA, expiração e revogação), o perfil atual e registra a operação administrativa com filtros, contagem e IP obtido do proxy confiável. A falha na auditoria impede a entrega. A exportação de mensagens não inclui o texto por padrão; para incluí-lo, selecione a opção e informe uma campanha ou um período completo. O relatório de destinatários e os lotes de qualidade para o call center mantêm suas colunas e seu fluxo.
+
+Todos os CSVs passam por proteção comum contra interpretação de fórmulas em campos de texto, incluindo prefixos Unicode equivalentes e espaços/controles iniciais, e limites de registros e tamanho (100.000/32 MB em relatórios, 10.000/8 MB em qualidade). A proteção reduz o risco, mas não torna planilhas universalmente seguras: ao importar, use colunas de texto para os campos livres e telefones; evite reabrir CSVs regravados sem verificar os campos. CSVs já baixados não podem ser revogados pelo sistema. Restrinja seu armazenamento e compartilhamento às equipes autorizadas, e descarte as cópias quando deixarem de ser necessárias.
+
+IDs e telefones não devem ser formatados como números de quantidade. Quantidades usam ponto de milhar e valores exibidos em reais usam vírgula decimal.
 
 ## 10. Usuários e segurança
 
@@ -494,6 +500,58 @@ mpy scripts/usuarios.py desbloquear NOME_DE_USUARIO --operador RESPONSAVEL --con
 
 O desbloqueio limpa apenas a contagem e o bloqueio; não altera senha, perfil, sessões nem ativa contas desativadas. Acesso SSH e permissões sobre o banco devem ser restritos. O bloqueio pode ser provocado novamente por terceiros que conheçam o nome de usuário; não substitui autenticação multifator. Nenhuma aprovação por um segundo administrador é necessária.
 
+### 10.2. Autenticação em dois fatores (MFA, v1.1)
+
+A política é aplicada no carregamento da identidade administrativa e não somente na tela de login. Administrador, Gestor e Atendente precisam cadastrar um autenticador TOTP e informar o segundo fator. Consulta é isento por padrão, mas pode ativar voluntariamente em **Minha segurança**, após confirmar a senha atual; se ativar, também passará a exigir o segundo fator. A mudança de perfil que torna o MFA obrigatório invalida a sessão anterior pela revisão de sessão já existente. Sessões antigas de perfis obrigatórios sem MFA serão recusadas no primeiro acesso após a implantação.
+
+O fluxo tem um desafio persistente de cinco minutos, precedido por validação de senha. Até sua conclusão não há uma identidade administrativa autenticada. Apenas o desafio aleatório está no cookie assinado; o segredo do autenticador nunca é gravado no cookie. O QR é gerado localmente (SVG, sem serviços externos, sem depender de Pillow). O primeiro cadastro, para contas ainda não configuradas, é permitido após confirmação da senha: faça-o logo após a implantação, usando senhas confiáveis. TOTP usa seis dígitos e blocos de 30 segundos com tolerância de um bloco adjacente; contadores já aceitos não são reutilizáveis. Cinco falhas em 15 minutos bloqueiam a segunda etapa por 15 minutos; um novo desafio não limpa as falhas. Os dois passos de login usam a mesma rota POST protegida pelo Nginx.
+
+O segredo é cifrado com AES-256-GCM, nonce aleatório e contexto associado à conta. A chave binária de 32 bytes é independente da chave de sessão e do SQLite. Dez códigos de recuperação aleatórios de 128 bits são exibidos uma única vez no cadastro; são armazenados somente como HMACs com chave derivada, e consumidos atomicamente. Não copie códigos, QR ou chaves para chamados, logs ou conversas. TOTP não é resistente a phishing; continue utilizando HTTPS e senhas únicas.
+
+Dependências adicionais: `cryptography>=44` e `qrcode>=8,<9`. Implantação após instalar dependências, rodar os testes isolados e fazer backup do SQLite:
+
+```bash
+mpy scripts/mfa.py migrar
+mpy scripts/mfa.py migrar --confirmar
+mpy scripts/mfa.py preparar-chave --confirmar
+mpy scripts/mfa.py verificar-chave
+mpy scripts/mfa.py status
+```
+
+A migração é aditiva. A chave é criada uma única vez, com modo 600 e acesso restrito ao usuário do serviço, no arquivo `.admin_mfa.key` ao lado do SQLite (ou no caminho absoluto definido em `MENSAGERIA_ADMIN_MFA_KEY_FILE`). Não commite nem imprima a chave; mantenha backup criptografado separado do banco e teste sua restauração. Se já existirem registros MFA, a ferramenta não gera uma chave substituta automaticamente. Em caso de perda, restaure a chave original; um arquivo aleatório novo não conseguirá decifrar os segredos. Verifique também a sincronização de horário do servidor. Após validação, reinicie somente o serviço web, confira o health check e faça o primeiro login de administrador.
+
+Recuperação emergencial pelo terminal (após verificar a identidade do titular por canal seguro):
+
+```bash
+mpy scripts/mfa.py redefinir NOME_DE_USUARIO --operador RESPONSAVEL --confirmar
+```
+
+O comando invalida sessões, fator antigo, códigos de recuperação e desafios da conta; emite apenas uma autorização de recadastro válida por 15 minutos. Entregue o código ao titular por canal seguro, sem registrá-lo em chamados. No próximo login, serão exigidos a senha, o código de recadastro e um novo TOTP. Não há acesso sem MFA para perfis obrigatórios, mesmo se a autorização de recadastro expirar. Nesse caso, reemita pelo terminal. Se um usuário de Consulta quiser abandonar o MFA facultativo, após confirmar a identidade dele o administrador pode executar:
+
+```bash
+mpy scripts/mfa.py desativar-consulta NOME_DE_USUARIO --operador RESPONSAVEL --confirmar
+```
+
+Este último comando é recusado para perfis obrigatórios. Ativação, uso de recuperação, redefinição e bloqueios são auditados sem segredos. Alterar ou recuperar a senha não desabilita um MFA já cadastrado. Não reverta a aplicação para código anterior que não aplica MFA após o cadastramento de fatores; a revisão de sessões também deverá preservar esta política.
+
+### 10.3. Sessões revogáveis (v1.1)
+
+Cada acesso completo cria um token aleatório de 256 bits. O banco guarda somente seu hash SHA-256, revisão da conta, confirmação MFA, início, última atividade e IP inicial. O cookie administrativo continua assinado, seguro, HttpOnly e SameSite; sozinho, sem um registro válido no servidor, não autoriza acesso. A sessão exige perfil ativo, revisão corrente e política MFA consistente. Não há dependência ou serviço adicional.
+
+O padrão é 60 minutos sem atividade e máximo absoluto de 8 horas, inclusive com atividade contínua. Aumentar limites de configuração não prolonga sessões já emitidas. A última atividade é registrada com granularidade de 30 segundos para reduzir escrita concorrente no SQLite. Requisições automáticas da caixa de entrada, do dashboard e dos monitores não renovam a sessão. A navegação e os formulários contam como atividade. Uma página sem solicitações pode permanecer visível localmente até a próxima interação; não há nova autorização após vencer o limite. Dados administrativos não são armazenados em cache HTTP. Encerrar uma sessão remove o registro no servidor; uma cópia do cookie anterior não é válida. A revogação age sobre novas requisições, não cancela operações que já começaram.
+
+Em **Minha segurança**, qualquer usuário encontra, na mesma página, alteração da própria senha, configuração/status de MFA e a seção **Minhas sessões**, com consulta e encerramento dos acessos próprios ou das demais sessões. Os endereços antigos de senha e sessões redirecionam para as respectivas seções. Em **Administração → Usuários → Sessões**, o administrador pode encerrar todos os acessos de uma conta, invalidando também os desafios de login pendentes. Alterações de senha, de perfil, de atividade da conta ou de MFA continuam invalidando a revisão das sessões. Início, encerramento e revogações são auditados sem credenciais; auditoria não contém token nem hash. Registros expirados/inválidos são eliminados ao emitir novas sessões; também podem ser removidos explicitamente por manutenção:
+
+```bash
+mpy scripts/migrar_sessoes.py
+mpy scripts/migrar_sessoes.py --confirmar
+mpy scripts/sessoes.py limpar --confirmar
+# Emergência: invalida todos os acessos e desafios de uma conta, sem alterar senha/MFA.
+mpy scripts/sessoes.py revogar NOME_DE_USUARIO --operador RESPONSAVEL --confirmar
+```
+
+A migração aditiva deve preceder a reinicialização do serviço web, após backup SQLite e testes. Todos precisarão fazer novo login uma vez após a implantação; o MFA cadastrado e seus códigos permanecem intactos. Não volte a uma versão que não valide sessões no servidor. Na restauração de backup, invalide todas as credenciais de sessão e desafios antigos antes de expor o site, para não reativar acessos revogados posteriormente. A rotina de restauração será tratada na etapa de segurança dos backups.
+
 ## 11. Operação e diagnóstico
 
 Execute a partir da raiz do projeto. Nos exemplos, `mpy` é o atalho de operação utilizado no servidor. Em ambientes sem o atalho, utilize `sudo -u mensageria /opt/conasems.mensageria/venv/bin/python` no lugar de `mpy`. Para testes, o comando pode ser executado diretamente pelo Python do ambiente virtual, sem acessar as credenciais reais.
@@ -503,7 +561,7 @@ Execute a partir da raiz do projeto. Nos exemplos, `mpy` é o atalho de operaç�
 ```bash
 cd /opt/conasems.mensageria
 
-curl -fsS https://conasemsmensageria.lflr.com.br/health
+curl -fsS https://mensageria.beat-ti.com.br/health
 mpy scripts/status.py
 mpy scripts/status_dispatcher.py
 mpy scripts/fila.py estatisticas
@@ -703,3 +761,196 @@ Acompanhar entregabilidade e qualidade, observar consumo/limites e tarifação, 
 - Python unittest: <https://docs.python.org/3/library/unittest.html>
 
 Projeto de uso institucional do Conasems. Controle de acesso ao repositório, à conta Meta e à infraestrutura conforme as políticas da organização.
+
+## 15. Backup criptografado e recuperação (v1.1)
+
+A rotina `scripts/backup_mensageria.py` usa a API de backup online do SQLite, verifica integridade e chaves estrangeiras, protege o banco e os segredos de configuração/MFA com age e publica apenas conjuntos completos. A chave privada de recuperação **não deve estar no servidor**. O temporário em texto claro é privado e removido ao final; isso não substitui criptografia do disco ou controle de acesso ao host. O manifesto externo permite verificar hashes dos arquivos cifrados; a verificação com a chave privada também valida o vínculo interno entre banco, configuração e chave MFA. A criptografia de destinatário não comprova autoria do backup.
+
+### Instalação e operação
+
+1. Instale age no Mac (Homebrew) e no servidor (APT). Gere uma identidade X25519 convencional com `age-keygen -o identity.key` (em versões com opção PQ, use `-pq=false`); guarde a identidade em local privado, com uma segunda cópia independente, e use `age-keygen -y identity.key > recipient.txt` para extrair a chave pública. Não sobrescreva uma identidade existente.
+2. Instale somente a chave pública no servidor em `/etc/conasems-mensageria/backup-recipients.txt`, propriedade root, modo 0644. Proteja a integridade desse arquivo e nunca envie a identidade privada por SCP.
+3. Instale os arquivos `deploy/systemd/conasems-mensageria-backup.{service,timer}` em `/etc/systemd/system/`, execute `sudo systemctl daemon-reload` e inicie manualmente a unidade de serviço. Verifique seu resultado antes de ativar o timer.
+4. Ative o timer com `sudo systemctl enable --now conasems-mensageria-backup.timer`. O agendamento é 00h, 06h, 12h e 18h no horário de Brasília. A retenção é de 14 dias, mantendo no mínimo os três conjuntos válidos mais recentes. Conjuntos não reconhecidos ou com hashes inválidos são preservados para análise. Não há expurgo após falha na criação.
+
+O diretório `/var/lib/conasems-mensageria-backup` é privado, criado pelo systemd, e contém um subdiretório por backup. Consulte-o com `mpy scripts/backup_mensageria.py listar`. A opção `--ultimo` retorna o nome do conjunto válido mais recente. A listagem não utiliza a chave privada e não garante que os dados possam ser descriptografados. O serviço não reinicia a aplicação, não cancela envios e não cria um banco vazio.
+
+### Verificação e ensaio de recuperação no Mac
+
+Copie o conjunto cifrado e o script `backup_mensageria.py` para um diretório privado (0700) fora do repositório, preservando a estrutura dos três arquivos do conjunto. Use um Mac com FileVault ou volume cifrado, sem sincronização automática de dados. Com Python 3 e age instalados:
+
+```bash
+python3 backup_mensageria.py verificar NOME_DO_BACKUP --identidade /caminho/privado/identity.key
+python3 backup_mensageria.py preparar NOME_DO_BACKUP --identidade /caminho/privado/identity.key --destino /caminho/privado/recuperacao-teste
+```
+
+O destino deve ser novo; o comando jamais substitui um banco existente. A verificação descriptografa apenas em diretório temporário privado. A preparação grava uma cópia em texto claro e invalida sessões, desafios, códigos de recuperação e pedidos de redefinição pendentes; preserva os fatores MFA e bloqueios existentes. Pausa conjuntos ativos/agendados e registra um bloqueio de recuperação que impede o envio por quota, dispatcher e atendimento. Remova a cópia de teste quando não for mais necessária, observando as regras institucionais de proteção e retenção.
+
+### Recuperação de produção (procedimento excepcional)
+
+Não há promoção automática. Antes de qualquer troca, identifique o ponto de recuperação e registre as perdas potenciais. Pare dispatcher, aplicação web, processamento de eventos, timers de sincronização e backup, serviços disparados por esses timers e toda execução manual que possa alterar a base. Preserve o banco atual e arquivos WAL/SHM de forma consistente, além da configuração; nunca misture arquivos auxiliares SQLite de bancos diferentes. Valide e prepare a cópia em ambiente isolado com a versão correspondente do código. Preserve a chave MFA correspondente ao banco; não substitua a configuração original sem revisar credenciais atuais, endereços, caminho do banco, segredo de sessão e permissões (usuário de serviço, arquivos de segredo modo 0600). Mantenha os envios de campanhas e respostas desabilitados na configuração, mesmo durante os testes. Revise também contas, permissões, opt-outs, auditoria, eventos de webhook, lançamentos financeiros e mensagens enviadas depois do ponto do backup: elas podem não existir na cópia recuperada. Sincronize os limites atuais e reconcilie o consumo da janela móvel; se não for possível conhecer o consumo recente, aguarde a expiração da janela antes de liberar novos disparos.
+
+Depois da promoção supervisionada, confirme o bloqueio com `mpy scripts/recuperacao_backup.py status`. Não libere enquanto houver conjuntos ativos ou destinatários antigos enfileirados, em processamento ou incertos, ou respostas pendentes/incertas. A liberação requer revisão operacional, financeira e de segurança, configuração de envios desabilitada, lock de dispatcher e registro de justificativa:
+
+```bash
+mpy scripts/recuperacao_backup.py liberar --operador IDENTIFICADOR --motivo "JUSTIFICATIVA DA RECONCILIACAO" --confirmar-conciliacao
+```
+
+A liberação não inicia serviços nem retoma campanhas. Reative-os somente após validação explícita. Não use esse comando para contornar pendências. Em caso de dúvida, mantenha o bloqueio.
+
+### Limitações e continuidade
+
+- Backup local não protege contra perda do servidor, ransomware ou comprometimento de root. Mantenha cópias cifradas independentes, idealmente imutáveis, e ensaie recuperação periodicamente. A transferência externa automatizada depende de um destino a definir.
+- Guarde separadamente o código versionado, configurações de implantação, dependências, unidades systemd e infraestrutura; a rotina não é imagem completa do host.
+- Registre datas e resultados das verificações, monitore falhas da unidade de backup e acompanhe espaço em disco. Perda da identidade privada inviabiliza a recuperação dos arquivos cifrados. Não versione dados, backups ou segredos.
+- A política inicial de seis horas e 14 dias é operacional e deve ser revisada conforme objetivos de recuperação e retenção institucional.
+
+### 15.1. Segunda cópia no Google Cloud Storage
+
+Projeto `conasemsmensageria`, bucket privado `gs://conasemsmensageria-backups` (Standard, `southamerica-east1`), controle uniforme de acesso, prevenção de acesso público, retenção de 30 dias não bloqueada permanentemente, ciclo de vida Delete após 90 dias e soft delete de sete dias adicionais. A conta `mensageria-backup@conasemsmensageria.iam.gserviceaccount.com` recebe somente `roles/storage.objectCreator` no bucket. Não atribua papéis de leitura, administração ou edição do projeto a essa conta. Revise também os membros do projeto e demais contas administrativas; eles podem ter permissões herdadas. A chave age privada permanece fora do servidor e do Google.
+
+O Google recomenda identidade federada para workloads externos quando disponível. Na ausência de provedor de identidade de workload configurado na Linode, esta integração suporta uma credencial de conta de serviço dedicada, limitada à criação de objetos. Trate-a como segredo, mantenha registro/rotação e revogue chaves substituídas ou comprometidas. Se a organização bloquear a criação de chaves, mantenha essa política e configure federação separadamente. Não coloque a credencial em Git, logs, e-mail, storage público ou no arquivo .env.
+
+Instale as dependências em ambiente virtual exclusivo (não altera as dependências do serviço web):
+```bash
+sudo python3 -m venv /opt/conasems-backup-gcs-venv
+sudo /opt/conasems-backup-gcs-venv/bin/python -m pip --require-virtualenv install -r deploy/requirements-backup-gcs.txt
+sudo /opt/conasems-backup-gcs-venv/bin/python -m pip check
+```
+
+Após criar uma chave exclusiva dessa conta, instale o JSON de credenciais como `/etc/conasems-mensageria/backup-gcs.json`, proprietário root:root, modo 0600. O systemd entrega uma cópia privada e somente leitura ao serviço por `LoadCredential`. Não é necessário dar acesso ao arquivo original ao usuário mensageria. A credencial não é a identidade age e não permite descriptografar bancos. Remova as cópias transitórias após instalação e teste.
+
+Instale `deploy/systemd/conasems-mensageria-backup-upload.{service,timer}`, execute `sudo systemctl daemon-reload` e `sudo systemctl start conasems-mensageria-backup-upload.service`. Consulte `sudo journalctl -u conasems-mensageria-backup-upload.service -n 40 --no-pager` e `mpy scripts/backup_externo.py status`. Ative o timer somente após validar o primeiro upload e baixar/testar um objeto no Mac com a conta administrativa: `sudo systemctl enable --now conasems-mensageria-backup-upload.timer`.
+
+O timer verifica novos conjuntos completos a cada 15 minutos, independentemente do timer de backup local. Empacota somente os dois arquivos age e o manifesto, em TAR sem conteúdo descriptografado, valida novamente os hashes e envia para `backups/NOME_DO_BACKUP.tar` com precondição de criação exclusiva. Confere tamanho, CRC32C, metadado SHA-256 e geração retornados pelo Cloud Storage. Registra o recibo em `/var/lib/conasems-mensageria-backup-upload` (0700), sem credenciais. O recibo representa a confirmação recebida no envio e não uma consulta atual ao bucket; os objetos expiram conforme a política. O status mostra a confirmação mais recente, a idade da cópia e pendências; a indicação de alerta é local e deve ser monitorada. Sem recibo, tenta novamente; se já existir objeto com o mesmo nome, não o considera automaticamente íntegro e cria um objeto de reenvio com nome aleatório. Assim, uma falha de rede após o upload pode ocasionar uma cópia adicional (sem perda nem sobrescrita), expirada pelo ciclo de vida normal. O cliente pode tentar remover um upload corrompido durante o tratamento de erro, mas a permissão exclusiva de criação não autoriza deleção. Nenhuma falha do Google interrompe o backup local.
+
+No Mac, com a conta administrativa autenticada, use `gcloud storage ls gs://conasemsmensageria-backups/backups/` para localizar o objeto confirmado, e `gcloud storage cp gs://conasemsmensageria-backups/backups/NOME.tar /diretorio/privado/backup.tar` para baixar. Compare SHA-256 com o recibo de upload (por exemplo, `shasum -a 256 backup.tar`); extraia em diretório privado novo e execute `backup_mensageria.py verificar` com a identidade age. Teste periodicamente a recuperação a partir da segunda cópia. Não dependa somente do recibo local; monitore o timer, alertas de custo e os objetos remotos. O alerta de faturamento não interrompe gastos. A retenção de 14 dias no servidor permanece independente e não é estendida por uma falha de upload; investigue rapidamente qualquer alerta para que backups locais não expirem antes de transferir.
+
+## Serviço SMTP administrativo (v1.1)
+
+O transporte SMTP utiliza TLS com validação do certificado e do hostname,
+sem fallback para texto claro. A configuração é desabilitada por padrão.
+A conta autenticada também é o remetente autorizado; cada envio é individual.
+Não há dependência externa adicional nem acesso ao banco de produção.
+
+Configure as variáveis MENSAGERIA_SMTP_* de deploy/.env.example no .env
+local. Para Hostinger Email, use smtp.hostinger.com:465 com TLS implícito
+(ssl), ou porta 587 com STARTTLS obrigatório (starttls). Execute os comandos
+a partir da raiz do projeto, como o usuário do serviço, pelo atalho mpy:
+
+    mpy scripts/email_smtp.py configurar-senha
+    mpy scripts/email_smtp.py status
+    mpy scripts/email_smtp.py verificar
+    mpy scripts/email_smtp.py enviar-teste --destinatario seu-email@example.org --confirmar
+    mpy scripts/testar_tudo.py --suite email_smtp
+
+A senha é solicitada sem eco e gravada uma única vez em arquivo modo 600,
+em diretório privado do usuário do serviço. Nunca coloque a senha no .env,
+no Git, nos argumentos de comandos ou em logs. O comando verificar autentica
+sem enviar mensagem; enviar-teste sem --confirmar apenas simula.
+
+O aceite pelo servidor SMTP não confirma entrega na caixa do usuário.
+Falhas de transmissão podem ter resultado incerto; não reenvie
+automaticamente. Logs não incluem destinatário, assunto, corpo, credencial
+ou resposta textual do servidor SMTP. A primeira etapa não ativa alertas
+ou recuperação de senha, nem registra mensagens em banco.
+
+O arquivo privado da senha SMTP não integra os snapshots atuais (que
+incluem o banco, a configuração .env cifrada e a chave MFA). Recrie a
+credencial em instalação ou recuperação autorizada, mantendo SMTP desativado
+na homologação isolada. Os futuros fluxos de recuperação e alertas deverão
+considerar o bloqueio de recuperação antes de enviar notificações externas.
+
+## Monitoramento operacional e alertas (v1.1)
+
+O serviço conasems-mensageria-monitor verifica a aplicação HTTPS, o
+dispatcher, os timers e seus serviços, o espaço em disco, os backups
+locais/externos e indicadores agregados do banco, sem efetuar disparos
+WhatsApp, reiniciar serviços ou modificar dados da aplicação. Os backups
+são avaliados por presença e idade (limite de oito horas), e a cópia
+externa pelos recibos locais e pendências de upload de mais de 45 minutos.
+Não há nova consulta ao bucket nem nova verificação integral criptográfica
+a cada execução. O monitor não substitui a verificação externa de
+disponibilidade: ele executa no próprio servidor.
+
+A cada cinco minutos, as verificações registram transições em um banco
+independente, /var/lib/conasems-mensageria-monitor/monitor.sqlite, criado
+no StateDirectory do systemd. Incidentes críticos abrem na primeira
+observação negativa; demais, após duas. Restabelecimentos requerem duas
+observações positivas. Uma consulta indisponível não encerra incidentes.
+Os eventos de cada ciclo são agrupados em até um e-mail. Falhas SMTP
+explícitas têm intervalo de nova tentativa de 30 minutos; envio
+interrompido ou incerto não é reenviado automaticamente. O histórico
+permanece disponível para revisão e não inclui contatos, nomes de usuários,
+IPs, conteúdo de mensagens ou credenciais. O histórico é local e não
+integra ainda o backup principal da aplicação.
+
+Configure o SMTP primeiro. Defina MENSAGERIA_ALERTS_TO como o endereço
+administrativo no .env e MENSAGERIA_ALERTS_ENABLED=true quando pronto.
+Capacidade e comprometimento mensal são informativos a partir de 90%;
+o alerta de autenticação considera 10 falhas/bloqueios ou um travamento
+em 15 minutos. Fonte de qualidade/capacidade: snapshot local da Meta.
+Webhooks com mais de cinco minutos sem processamento são observados.
+Não se envia e-mail se o bloqueio de recuperação estiver ativo.
+
+    mpy scripts/monitorar_operacao.py verificar
+    mpy scripts/testar_tudo.py --suite alertas_operacionais --suite email_smtp
+    mpy scripts/monitorar_operacao.py testar-alerta
+    sudo install -o root -g root -m 644 deploy/systemd/conasems-mensageria-monitor.service /etc/systemd/system/
+    sudo install -o root -g root -m 644 deploy/systemd/conasems-mensageria-monitor.timer /etc/systemd/system/
+    sudo systemctl daemon-reload
+    sudo systemctl start conasems-mensageria-monitor.service
+    sudo systemctl enable --now conasems-mensageria-monitor.timer
+    mpy scripts/monitorar_operacao.py status
+
+A opção verificar é somente leitura e não envia e-mails. Status lê o
+histórico local. O histórico e o destinatário terão interface administrativa
+em uma etapa posterior; esta versão tem CLI e configuração no .env.
+
+## Consulta administrativa de alertas operacionais
+
+Em **Administração → Alertas**, apenas administradores ativos têm acesso às
+verificações do monitor, aos incidentes ativos e ao histórico de abertura e
+restabelecimento, com filtros por gravidade, situação do incidente e da notificação.
+O painel usa o banco privado do monitor em modo somente leitura e não altera
+estados, não reenvia e-mails e não executa sondagens.
+
+A idade do último registro é comparada com 15 minutos (três ciclos previstos).
+Registros ausentes, inconclusivos ou antigos não são apresentados como
+confirmação de normalidade. A situação "Aceita pelo SMTP" indica aceitação
+pelo servidor de e-mail, não entrega na caixa de entrada. Um e-mail pode
+agrupar vários eventos; os totais referem-se a eventos notificados.
+
+Teste isolado: `mpy scripts/testar_interface_alertas.py`. A implantação desta
+interface não exige migração de banco nem alteração de configuração do
+monitor. Reinicie somente o serviço web após instalar o código.
+
+### Apresentação simplificada dos alertas
+
+As verificações são agrupadas em infraestrutura, mensageria, segurança e
+backups, e rotinas automáticas. Verde indica OK; vermelho indica problema;
+os estados não verificado e não se aplica são neutros e nunca contam como OK.
+A tabela de rotinas informa separadamente os cinco agendamentos e o resultado
+disponível de cada um. O histórico original é preservado. A página continua
+somente de leitura e exclusiva do administrador.
+
+O diagnóstico de acesso ao banco agora identifica a etapa da consulta e
+causas SQLite conhecidas, sem expor texto bruto de exceções. Se o alerta
+persistir, execute as sondagens com o usuário e as proteções do serviço, em
+modo `verificar`, sem `--confirmar`; isso não envia e-mail nem altera o
+histórico. SQLite em WAL pode necessitar dos arquivos auxiliares -wal e -shm
+para consultar o banco: confirme a causa antes de alterar o isolamento
+systemd. Não use immutable=1 em um banco de produção ativo. Esta revisão não
+muda a unidade systemd, as permissões do banco nem a configuração de envio.
+
+### Histórico consolidado por incidente
+
+A consulta apresenta uma linha por incidente, pareando a abertura com o
+restabelecimento seguinte da mesma verificação na ordem dos IDs dos eventos.
+A duração corresponde ao intervalo entre os dois registros; para incidentes
+em aberto, ao tempo desde a abertura até a consulta. Histórico incompleto
+ou horários inconsistentes não geram duração presumida. Os detalhes e os
+estados de notificação dos dois eventos são preservados; o filtro de
+notificação considera qualquer um deles. A paginação conta incidentes.
+Não há migração, exclusão de registros, envio de e-mails ou alteração do
+estado do monitor. Teste: `mpy scripts/testar_interface_alertas.py`.

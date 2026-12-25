@@ -5,6 +5,7 @@ from contextlib import contextmanager
 from ..exceptions import MensageriaError
 from .contact_delivery import assert_campaign_allowed
 from .retry_gate import assert_retry_allowed
+from . import recovery_hold
 from datetime import datetime, timezone
 from ..storage import get_connection
 from .messaging_limits import MessagingLimitsService
@@ -96,12 +97,14 @@ class MessagingQuotaService:
         conn=get_connection()
         try:
             window=self._window(conn,math.floor(self.limits.clock().timestamp()))
+            held=recovery_hold.active(conn)
         finally:
             conn.close()
         nominal=limits['nominal_operational_limit']
         capacity=max(0,nominal-window['window_units']) if window['initialized'] and limits['quality_gate_ok'] and nominal is not None else None
         return {**window,'nominal_operational_limit':nominal,'local_capacity_estimate':capacity,
-                'dispatch_control_installed':True,'capacity_gate_ok':bool(capacity is not None and capacity > 0),
+                'dispatch_control_installed':True,'capacity_gate_ok':bool(not held and capacity is not None and capacity > 0),
+                **({'recovery_hold': True} if held else {}),
                 'limits_fresh':limits['fresh'],'quality_gate_ok':limits['quality_gate_ok']}
 
 
@@ -113,6 +116,8 @@ def quota_check(conn, service, reserved_key=None):
     """Read current snapshot and quota inside the caller's transaction."""
     if not conn.in_transaction:
         raise MensageriaError('Controle de capacidade exige transacao ativa.')
+    if recovery_hold.active(conn):
+        raise QuotaBlockError(recovery_hold.REASON)
     now = math.floor(service.limits.clock().timestamp())
     window = service._window(conn, now)
     if not window['initialized']:

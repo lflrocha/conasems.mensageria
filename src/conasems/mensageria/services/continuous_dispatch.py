@@ -3,6 +3,7 @@ from ..storage import get_connection
 from ..exceptions import MensageriaError
 
 from .dispatch import DispatchService
+from . import recovery_hold
 
 from .dispatch_lock import (
     dispatch_lock,
@@ -27,6 +28,9 @@ class ContinuousDispatchService:
 
     @staticmethod
     def assert_safe(conn):
+
+        if recovery_hold.active(conn):
+            raise DispatchSafetyError(recovery_hold.REASON)
 
         processing = conn.execute("""
             SELECT

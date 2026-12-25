@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+{% block title %}Alertas operacionais{% endblock %}
+{% block breadcrumb %}Administração / Alertas{% endblock %}
+{% block content %}
+<div class="page-heading">
+    <h1>Alertas operacionais</h1>
+    <p>Situação dos serviços e histórico de problemas detectados.</p>
+</div>
+{% include "components/admin_tabs.html" %}
+
+{% if data.state == 'unavailable' %}
+    <div class="alert alert-warning" role="status">Não foi possível consultar o monitor. O funcionamento atual não está confirmado.</div>
+{% elif data.state == 'uninitialized' %}
+    <div class="alert alert-warning" role="status">Ainda não há verificações registradas. Aguarde o primeiro ciclo do monitor.</div>
+{% else %}
+    <section class="panel" aria-label="Situação geral">
+        <div class="heading-actions">
+            <div>
+                {% if data.state in ('stale', 'partial') %}
+                    <h2><span class="status-label status-failed">Monitor desatualizado</span></h2>
+                    <p class="muted">Parte ou todas as verificações não estão atualizadas. A situação atual não está confirmada.</p>
+                {% elif data.overview.problem %}
+                    <h2><span class="status-label status-failed">Problemas detectados</span></h2>
+                {% elif data.overview.unknown %}
+                    <h2><span class="status-label status-failed">Verificações não concluídas</span></h2>
+                {% else %}
+                    <h2><span class="status-label status-positive">Verificações OK</span></h2>
+                {% endif %}
+                <p class="muted">Última atualização: {{ data.last_check|local_datetime }} · A cada 5 minutos</p>
+            </div>
+            <div class="alert-summary">
+                <span class="status-label status-positive">{{ data.overview.ok|br_integer }} OK</span>
+                <span class="status-label{% if data.overview.problem %} status-failed{% endif %}">{{ data.overview.problem|br_integer }} com problema</span>
+                {% if data.overview.unknown %}<span class="status-label">{{ data.overview.unknown|br_integer }} não verificadas</span>{% endif %}
+                {% if data.overview.ignored %}<span class="status-label">{{ data.overview.ignored|br_integer }} não aplicáveis</span>{% endif %}
+            </div>
+        </div>
+    </section>
+    <section class="panel section-spacing">
+        <h2>Verificações operacionais</h2>
+        {% for group in data.groups %}
+            <div class="alert-check-group">
+                <h3>{{ group.title }}</h3>
+                {% if group.note %}<p class="muted">{{ group.note }}</p>{% endif %}
+                <div class="table-responsive">
+                    <table class="alert-check-table">
+                        <thead><tr><th>Verificação</th><th>Situação</th><th>Detalhes</th></tr></thead>
+                        <tbody>
+                        {% for item in group["items"] %}
+                            <tr>
+                                <td><strong>{{ item.label }}</strong>{% if item.description %}<br><small class="muted">{{ item.description }}</small>{% endif %}</td>
+                                <td><span class="status-label{% if item.tone %} status-{{ item.tone }}{% endif %}">{{ item.label_state }}</span></td>
+                                <td>{{ item.detail }}{% if item.note %}<br><small class="muted">{{ item.note }}</small>{% endif %}</td>
+                            </tr>
+                        {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        {% endfor %}
+    </section>
+{% endif %}
+
+{% if data.pagination %}
+<section class="panel section-spacing">
+    <h2>Histórico de incidentes</h2>
+    {% if data.counts and (data.counts.pending or data.counts.uncertain) %}<p class="muted">{{ data.counts.pending|br_integer }} notificações pendentes ou em envio · {{ data.counts.uncertain|br_integer }} com envio não confirmado.</p>{% endif %}
+    <form method="get" class="filter-bar">
+        {% for key, label in [('severity','Gravidade'), ('status','Situação'), ('notification','Notificação')] %}
+            <div class="filter-field">
+                <label for="{{ key }}">{{ label }}</label>
+                <select id="{{ key }}" name="{{ key }}" class="form-control">
+                    <option value="">Todos</option>
+                    {% for code, text in filter_options[key].items() %}
+                        <option value="{{ code }}" {% if selected[key] == code %}selected{% endif %}>{{ text }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+        {% endfor %}
+        <button type="submit" class="btn btn-primary">Filtrar</button>
+        <a class="btn btn-outline" href="{{ url_for('admin.user_alerts') }}">Limpar</a>
+    </form>
+    <div class="table-responsive">
+        <table>
+            <thead><tr><th>Verificação</th><th>Abertura</th><th>Resolução</th><th>Duração</th><th>Situação</th><th>Detalhes</th><th>Notificações por e-mail</th></tr></thead>
+            <tbody>
+            {% for item in data.incidents %}
+                <tr>
+                    <td><strong>{{ item.label }}</strong><br><small class="muted">{{ item.severity }}</small></td>
+                    <td class="date-cell">{{ item.opening.occurred_at|local_datetime if item.opening else "—" }}</td>
+                    <td class="date-cell">{{ item.closing.occurred_at|local_datetime if item.closing else "—" }}</td>
+                    <td>{{ item.duration or "—" }}{% if item.status == 'aberto' and item.duration %}<br><small class="muted">Em aberto</small>{% endif %}</td>
+                    <td><span class="status-label {% if item.status == 'resolvido' %}status-positive{% elif item.status == 'aberto' %}status-failed{% else %}status-warning{% endif %}">{{ item.status_label }}</span></td>
+                    <td>
+                        {% if item.opening %}{{ item.opening.detail }}{% endif %}
+                        {% if item.closing %}<br><small class="muted">Resolução: {{ item.closing.detail }}</small>{% endif %}
+                        {% if item.status == 'incompleto' %}<br><small class="muted">Não foi possível identificar o par de eventos.</small>{% endif %}
+                    </td>
+                    <td>
+                        <details>
+                            <summary>Consultar e-mails</summary>
+                            {% for label, event in [('Abertura',item.opening),('Resolução',item.closing)] %}
+                                {% if event %}
+                                    <p><strong>{{ label }}</strong><br><span class="status-label {% if event.notification == 'accepted' %}status-positive{% else %}status-warning{% endif %}">{{ event.notification_label }}</span>
+                                        <br><small class="muted">Tentativas: {{ event.attempts|br_integer }}</small>
+                                        {% if event.error %}<br><small class="muted">{{ event.error }}</small>{% endif %}
+                                        {% if event.next_attempt %}<br><small class="muted">Nova tentativa a partir de {{ event.next_attempt|local_datetime }}</small>{% endif %}
+                                    </p>
+                                {% endif %}
+                            {% endfor %}
+                        </details>
+                    </td>
+                </tr>
+            {% else %}
+                <tr><td colspan="7" class="empty-state">Nenhum incidente corresponde aos filtros selecionados.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% with pagination=data.pagination %}{% include "components/pagination.html" %}{% endwith %}
+    <p class="muted help-text">A situação e a duração são calculadas a partir do histórico do monitor. O filtro de notificação considera os e-mails de abertura e de resolução. Um e-mail aceito pelo servidor não tem entrega confirmada na caixa de entrada. E-mails com envio não confirmado não são reenviados automaticamente.</p>
+</section>
+{% endif %}
+{% endblock %}

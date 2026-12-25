@@ -6,14 +6,17 @@ if __name__ == "__main__":
     raise SystemExit(executar_arquivo(__file__))
 
 import csv
+import json
 import io
 import sqlite3
 import tempfile
 import unittest
 from pathlib import Path
-from types import SimpleNamespace
 from unittest.mock import patch
 from conasems.mensageria.services import report_exports as svc
+from conasems.mensageria.services import export_audit
+from conasems.mensageria.services.admin_sessions import SessionService
+from conasems.mensageria.admin_schema import ADMIN_SCHEMA
 import testar_analytics_campanha as analytics_fixture
 
 def rows(payload):
@@ -42,7 +45,10 @@ class Tests(unittest.TestCase):
         ALTER TABLE messages ADD COLUMN status TEXT;
         UPDATE messages SET body='  =HYPERLINK("bad")',status='read',message_type='text';
         """)
-        self.c.executescript("CREATE TABLE admin_audit(user_id INTEGER, username TEXT, action TEXT, outcome TEXT, ip_address TEXT, details TEXT, created_at TEXT)")
+        self.c.executescript(ADMIN_SCHEMA)
+        self.c.execute("""INSERT INTO admin_users(id,username,name,password_hash,role,created_at,updated_at)
+                          VALUES(1,'manager','Gestor','unused','manager','test','test')""")
+        self.c.execute("INSERT INTO admin_mfa_factors VALUES(1,'synthetic',0,0)")
         self.c.commit()
         self.c.execute("PRAGMA query_only=ON")
     def tearDown(self):
@@ -78,7 +84,15 @@ class Tests(unittest.TestCase):
         self.assertTrue(all(r[4]=="Enviada" for r in rows(p)[1:]))
         p,n=svc.messages_csv(self.c,direction="inbound")
         self.assertEqual(n,6)
+        self.assertNotIn("Mensagem",rows(p)[0])
+        self.assertNotIn(b"HYPERLINK",p)
+        with self.assertRaises(ValueError): svc.messages_csv(self.c,direction="inbound",include_body=True)
+        p,n=svc.messages_csv(self.c,direction="inbound",include_body=True,start="2026-01-01",end="2026-01-01")
+        self.assertEqual(n,6)
         self.assertTrue(rows(p)[1][7].startswith("'"))
+        p,n=svc.messages_csv(self.c,cid=1,include_body=True)
+        self.assertEqual(n,3)
+        self.assertIn("Mensagem",rows(p)[0])
         with self.assertRaises(ValueError): svc.messages_csv(self.c,cid=1,direction="inbound")
     def test_csv_safety_limits(self):
         p,n=svc.csv_bytes(["A"],[["a; b\n\""],["@SUM(A1)"],["\t=1"]])
@@ -103,18 +117,24 @@ class Tests(unittest.TestCase):
             target=sqlite3.connect(path); self.c.backup(target); target.close()
             def connect():
                 c=sqlite3.connect(path); c.row_factory=sqlite3.Row; return c
+            token=SessionService(export_audit.AdminUserService.audit,connect=connect).issue(
+                {"user":{"id":1,"session_version":1},"verified":True})
             app=Flask(__name__); app.secret_key="test-only"; app.testing=True
+            app.config.update(ADMIN_IDLE_MINUTES=60,ADMIN_ABSOLUTE_MINUTES=480)
             lm=LoginManager(app)
             class User(UserMixin):
-                def __init__(self,role): self.id=role; self.role=role; self.username="test-"+role
+                def __init__(self,role):
+                    self.id=1; self.role=role; self.username="test-"+role; self.session_version=1
+                def get_id(self): return self.role
             @lm.user_loader
             def load(role): return User(role)
             bp=Blueprint("admin",__name__)
             views.register_reports(bp); app.register_blueprint(bp)
             client=app.test_client()
             def login(role):
-                with client.session_transaction() as s: s["_user_id"]=role; s["_fresh"]=True
-            with patch.object(views,"get_connection",connect):
+                with client.session_transaction() as s:
+                    s["_user_id"]=role; s["_fresh"]=True; s["admin_session_token"]=token
+            with patch.object(views,"get_connection",connect), patch.object(export_audit,"get_connection",connect):
                 self.assertEqual(client.get("/relatorios/csv/campaigns").status_code,401)
                 login("viewer")
                 self.assertEqual(client.get("/relatorios/csv/campaigns").status_code,200)
@@ -123,14 +143,25 @@ class Tests(unittest.TestCase):
                 self.assertEqual(client.get("/relatorios/csv/campaigns").status_code,403)
                 login("manager")
                 self.assertEqual(client.post("/relatorios/dados/contacts").status_code,400)
-                with patch.object(views.AdminUserService,"audit",wraps=views.AdminUserService.audit) as audit:
+                with patch.object(export_audit.AdminUserService,"audit",wraps=export_audit.AdminUserService.audit) as audit:
                     response=client.post("/relatorios/dados/contacts",data={"confirmar":"yes"})
                     self.assertEqual(response.status_code,200)
+                    self.assertEqual(response.headers["Cache-Control"],"no-store")
                     self.assertEqual(audit.call_count,1)
-                with patch.object(views.AdminUserService,"audit",side_effect=RuntimeError("audit unavailable")):
+                response=client.post("/relatorios/dados/messages",data={"confirmar":"yes"})
+                self.assertEqual(response.status_code,200)
+                self.assertNotIn(b"HYPERLINK",response.data)
+                response=client.post("/relatorios/dados/messages",data={"confirmar":"yes","incluir_texto":"yes","campanha":"1"})
+                self.assertEqual(response.status_code,200)
+                self.assertIn(b"HYPERLINK",response.data)
+                with patch.object(export_audit.AdminUserService,"audit",side_effect=RuntimeError("audit unavailable")):
                     with self.assertRaises(RuntimeError):
                         client.post("/relatorios/dados/contacts",data={"confirmar":"yes"})
             c=connect()
             self.assertEqual(c.execute("SELECT COUNT(*) FROM admin_audit WHERE action='export_contacts'").fetchone()[0],1)
-            c.close()
-
+            details=[json.loads(r[0]) for r in c.execute("SELECT details FROM admin_audit WHERE action='export_messages' ORDER BY id")]
+            self.assertEqual([d["include_body"] for d in details],[False,True])
+            self.assertNotIn("HYPERLINK",str(details))
+            c.execute("DELETE FROM admin_sessions"); c.commit(); c.close()
+            with patch.object(views,"get_connection",connect), patch.object(export_audit,"get_connection",connect):
+                self.assertEqual(client.post("/relatorios/dados/contacts",data={"confirmar":"yes"}).status_code,403)

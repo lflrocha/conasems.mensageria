@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Minha segurança{% endblock %}
+{% block breadcrumb %}Minha segurança{% endblock %}
+{% block content %}
+<div class="page-heading"><h1>Minha segurança</h1></div>
+<div class="security-panels">
+<section class="panel" id="senha">
+  <h2>Alteração de senha</h2>
+  <p class="muted">Use no mínimo 12 caracteres. Ao salvar, todas as sessões da conta serão encerradas, inclusive a atual.</p>
+  {% include "users/password_fields.html" %}
+</section>
+<section class="panel" id="mfa">
+  <h2>Autenticação em dois fatores (MFA)</h2>
+  <p><strong>Política do perfil:</strong> {{ "Obrigatório" if mandatory else "Facultativo" }}.</p>
+  {% if item.enrolled %}
+  <p><span class="status-label status-positive">MFA ativo</span></p>
+  <p><strong>Códigos de recuperação disponíveis:</strong> {{ item.recovery_count }}</p>
+  <p class="muted">Caso perca o dispositivo ou esgote os códigos, solicite um recadastro à administração.</p>
+  {% elif item.reset_pending or mandatory %}
+  <p><span class="status-label">Configuração pendente</span></p>
+  {% else %}
+  <p>Confirme a senha atual para configurar um aplicativo autenticador. Após ativar, o segundo fator será exigido nos próximos acessos.</p>
+  <form method="post" action="{{ url_for('admin.account_security') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="form-field"><label for="mfa_current_password">Senha atual</label><input class="form-control" id="mfa_current_password" name="current_password" type="password" required maxlength="128" autocomplete="current-password"></div>
+    <div class="form-actions"><button class="btn btn-primary" type="submit">Configurar MFA</button></div>
+  </form>
+  {% endif %}
+</section>
+{% include "users/session_panel.html" %}
+</div>
+{% endblock %}

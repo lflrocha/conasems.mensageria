@@ -16,6 +16,8 @@ setup(
         "Flask-WTF>=1.2,<2",
         "gunicorn",
         "phonenumbers",
+        "cryptography>=44",
+        "qrcode>=8,<9",
     ],
     zip_safe=False,
 )

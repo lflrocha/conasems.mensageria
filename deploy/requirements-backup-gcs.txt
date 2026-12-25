@@ -1,0 +1,2 @@
+# Ambiente virtual isolado do backend de mensageria.
+google-cloud-storage==3.18.2

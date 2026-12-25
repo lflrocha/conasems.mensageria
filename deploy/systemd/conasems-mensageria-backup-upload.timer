@@ -1,0 +1,11 @@
+[Unit]
+Description=Conasems Mensageria - transferencias de backup a cada 15 minutos
+
+[Timer]
+OnCalendar=*-*-* *:00/15:00
+Persistent=true
+AccuracySec=1min
+Unit=conasems-mensageria-backup-upload.service
+
+[Install]
+WantedBy=timers.target

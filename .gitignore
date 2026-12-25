@@ -46,3 +46,9 @@ logs/
 
 # macOS
 .DS_Store
+
+# Backups e configuração restaurada
+*.age
+configuracao-original.env
+backup-gcs.json
+gcs-transfer.json

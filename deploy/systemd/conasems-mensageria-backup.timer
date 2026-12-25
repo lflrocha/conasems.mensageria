@@ -1,0 +1,11 @@
+[Unit]
+Description=Conasems Mensageria - backup a cada seis horas
+
+[Timer]
+OnCalendar=*-*-* 00,06,12,18:00:00 America/Sao_Paulo
+Persistent=true
+AccuracySec=1min
+Unit=conasems-mensageria-backup.service
+
+[Install]
+WantedBy=timers.target

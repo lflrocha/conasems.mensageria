@@ -1,8 +1,8 @@
-import csv,io
 from datetime import timedelta
 from flask import request,render_template,abort,Response
 from ..permissions import permission_required
 from ...services.analytics import report,utcnow,METRICS
+from ...services.report_exports import csv_bytes
 
 def register_analytics(bp):
     @bp.get('/analytics/templates')
@@ -12,8 +12,11 @@ def register_analytics(bp):
         try: data=report(request.args.get('inicio',(today-timedelta(days=6)).isoformat()),request.args.get('fim',today.isoformat()),request.args.get('template',''),request.args.get('categoria',''))
         except ValueError: abort(400)
         if request.args.get('formato')=='csv':
-            out=io.StringIO(); w=csv.writer(out); w.writerow(['Dia UTC','ID template','Nome','Idioma','Categoria',*METRICS,'Consulta UTC'])
-            def safe(x): return "'"+x if isinstance(x,str) and x.lstrip().startswith(('=','+','-','@')) else x
-            for r in data['rows']: w.writerow([safe(r[k]) for k in ('day','template_id','name','language','category',*METRICS,'fetched_at')])
-            return Response('\ufeff'+out.getvalue(),mimetype='text/csv',headers={'Content-Disposition':'attachment; filename=analytics.csv'})
+            try:
+                payload,_=csv_bytes(['Dia UTC','ID template','Nome','Idioma','Categoria',*METRICS,'Consulta UTC'],
+                    ([r[k] for k in ('day','template_id','name','language','category',*METRICS,'fetched_at')]
+                     for r in data['rows']),delimiter=",")
+            except ValueError:
+                abort(400,description="Reduza o período da exportação.")
+            return Response(payload,mimetype='text/csv',headers={'Content-Disposition':'attachment; filename=analytics.csv','Cache-Control':'no-store'})
         return render_template('analytics/index.html',data=data)

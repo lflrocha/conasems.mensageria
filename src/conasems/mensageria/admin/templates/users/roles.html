@@ -2,8 +2,8 @@
 {% block title %}Perfis e permissões{% endblock %}
 {% block breadcrumb %}Administração / Perfis e permissões{% endblock %}
 {% block content %}
-<a class="back-link" href="{{ url_for('admin.users') }}">← Voltar para usuários</a>
 <div class="page-heading"><h1>Perfis e permissões</h1><p>Permissões disponíveis por perfil. Altere o perfil de um usuário na página de cadastro.</p></div>
+{% include "components/admin_tabs.html" %}
 <div class="metrics-grid">
   {% for role,description in [('admin','Administração integral da plataforma.'),('manager','Gestão de campanhas, contatos, financeiro e atendimento.'),('operator','Atendimento e gestão das próprias conversas.'),('viewer','Indicadores e relatórios consolidados, sem dados pessoais individuais.')] %}
   <article class="metric-card"><strong>{{ roles[role] }}</strong><p class="muted">{{ description }}</p></article>

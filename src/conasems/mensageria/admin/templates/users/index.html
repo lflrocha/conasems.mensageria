@@ -4,11 +4,12 @@
 {% block content %}
 <div class="page-heading heading-actions">
   <div><h1>Usuários</h1><p>Gerencie os acessos da equipe à plataforma.</p></div>
-  <div class="heading-actions">{% if has_permission(current_user,"audit.view") %}<a class="btn btn-outline" href="{{ url_for('admin.user_audit') }}">Auditoria</a>{% endif %}<a class="btn btn-outline" href="{{ url_for('admin.user_roles') }}">Perfis e permissões</a><a class="btn btn-primary" href="{{ url_for('admin.user_create') }}">+ Novo usuário</a></div>
+  <a class="btn btn-primary" href="{{ url_for('admin.user_create') }}">+ Novo usuário</a>
 </div>
+{% include "components/admin_tabs.html" %}
 <section class="panel">
   <div class="table-responsive"><table>
-    <thead><tr><th>Nome e login</th><th>Perfil</th><th>Autorização de resposta</th><th>Situação</th><th>Último acesso</th><th>Ações</th></tr></thead>
+    <thead><tr><th>Nome e login</th><th>Perfil</th><th>Autorização de resposta</th><th>Situação</th><th>MFA</th><th>Último acesso</th><th>Ações</th></tr></thead>
     <tbody>
       {% for item in users %}
       <tr>
@@ -16,10 +17,11 @@
         <td>{{ role_labels.get(item.role,item.role) }}</td>
         <td>{% if not item.active %}—{% elif item.role=='admin' or (item.role in ('manager','operator') and item.reply_enabled) %}<span class="status-label status-positive">Concedida</span>{% else %}Não autorizado{% endif %}</td>
         <td>{% if item.active %}<span class="status-label status-positive">Ativo</span>{% else %}<span class="status-label">Inativo</span>{% endif %}</td>
+        <td>{% if item.mfa_reset_pending %}Recadastro pendente{% elif item.mfa_enrolled %}<span class="status-label status-positive">Configurado</span>{% elif item.role=='viewer' %}Facultativo{% else %}Configuração pendente{% endif %}</td>
         <td>{{ item.last_login_at|local_datetime }}</td>
-        <td><a class="table-link" href="{{ url_for('admin.user_edit',user_id=item.id) }}">Editar</a> · <a class="table-link" href="{{ url_for('admin.user_password',user_id=item.id) }}">Senha</a></td>
+        <td><a class="table-link" href="{{ url_for('admin.user_edit',user_id=item.id) }}">Editar</a> · <a class="table-link" href="{{ url_for('admin.user_password',user_id=item.id) }}">Senha</a> · <a class="table-link" href="{{ url_for('admin.user_sessions',user_id=item.id) }}">Sessões</a></td>
       </tr>
-      {% else %}<tr><td colspan="6" class="empty-state">Nenhum usuário cadastrado.</td></tr>{% endfor %}
+      {% else %}<tr><td colspan="7" class="empty-state">Nenhum usuário cadastrado.</td></tr>{% endfor %}
     </tbody>
   </table></div>
   <p class="muted help-text">Respostas na aplicação: {{ "habilitadas" if reply_config.enabled else "desabilitadas" }} · Liberação para a equipe: {{ "habilitada" if reply_config.staff else "desabilitada" }}{% if reply_config.test %} · Restrição a contato de teste ativa{% endif %}.</p>

@@ -1,0 +1,25 @@
+[Unit]
+Description=Conasems Mensageria - monitoramento operacional e alertas
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=mensageria
+Group=mensageria
+WorkingDirectory=/opt/conasems.mensageria
+EnvironmentFile=/opt/conasems.mensageria/.env
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/opt/conasems.mensageria/venv/bin/python scripts/monitorar_operacao.py executar --confirmar
+StateDirectory=conasems-mensageria-monitor
+StateDirectoryMode=0700
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ReadWritePaths=/opt/conasems.mensageria/data
+ReadOnlyPaths=/opt/conasems.mensageria/data/mensageria.db
+InaccessiblePaths=-/opt/conasems.mensageria/data/.admin_mfa.key
+ProtectHome=true
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+TimeoutStartSec=120

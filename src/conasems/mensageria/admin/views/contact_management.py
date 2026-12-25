@@ -24,7 +24,7 @@ from ...services.admin_contacts import (
 )
 
 from ..permissions import permission_required,can_export
-from ...services.export_audit import record
+from ..export_access import record
 import csv
 import io
 from ...services import contact_corrections
@@ -327,8 +327,8 @@ def register_contact_management(bp):
                         abort(403)
                     rows=read_quality_token(request.form.get("token",""),"errors")
                     data=quality.errors_csv(rows)
-                    record("quality_errors",current_user.id,current_user.session_version,"export_contact_quality_errors",
-                        {"records":len(rows)},request.remote_addr)
+                    record("quality_errors","export_contact_quality_errors",
+                        {"records":len(rows)})
                     return Response(data,mimetype="text/csv",headers={
                         "Content-Disposition":'attachment; filename="impedimentos_correcoes.csv"',
                         "Cache-Control":"no-store"})
@@ -351,8 +351,8 @@ def register_contact_management(bp):
             filter_key=request.form.get("filter","todos")
             data=quality.export_csv(filter_key,batch)
             n=sum(1 for _ in csv.reader(io.StringIO(data.decode("utf-8-sig"),newline=""),delimiter=";"))-1
-            record("quality",current_user.id,current_user.session_version,"export_contact_quality",
-                {"filter":filter_key,"batch":batch,"records":n},request.remote_addr)
+            record("quality","export_contact_quality",
+                {"filter":filter_key,"batch":batch,"records":n})
             return Response(data,mimetype="text/csv",headers={
                 "Content-Disposition":'attachment; filename="qualidade_contatos.csv"',
                 "Cache-Control":"no-store"})

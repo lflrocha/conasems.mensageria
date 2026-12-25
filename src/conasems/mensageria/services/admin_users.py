@@ -269,14 +269,14 @@ class AdminUserService:
 
             conn.close()
 
-    def authenticate(self, username, password, ip_address=None):
+    def authenticate(self, username, password, ip_address=None, *, primary_only=False):
         username = self.normalize_username(username)
         if len(username) > 64 or len(password) > 128:
             return None
         return login_protection.authenticate(
             username, password, ip_address,
             connect=get_connection, verify=check_password_hash,
-            dummy_hash=DUMMY_HASH, audit=self.audit
+            dummy_hash=DUMMY_HASH, audit=self.audit, primary_only=primary_only
         )
 
     def login_locks(self):

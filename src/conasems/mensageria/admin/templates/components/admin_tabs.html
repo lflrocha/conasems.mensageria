@@ -1,0 +1,12 @@
+<nav class="section-tabs" aria-label="Seções de administração">
+    {% for endpoint, label, permission in [
+        ('admin.users', 'Usuários', 'users.manage'),
+        ('admin.user_roles', 'Perfis e permissões', 'users.manage'),
+        ('admin.user_audit', 'Auditoria', 'audit.view'),
+        ('admin.user_alerts', 'Alertas', 'alerts.view')
+    ] %}
+        {% if has_permission(current_user, permission) %}
+            <a href="{{ url_for(endpoint) }}" {% if request.endpoint == endpoint %}class="active" aria-current="page"{% endif %}>{{ label }}</a>
+        {% endif %}
+    {% endfor %}
+</nav>

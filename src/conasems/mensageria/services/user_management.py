@@ -25,7 +25,10 @@ def audit(c, actor, action, target, details, ip):
 
 def users(c):
     return [dict(r) for r in c.execute("""SELECT u.id,u.username,u.name,u.email,u.role,u.active,
-       u.session_version,u.last_login_at,EXISTS(SELECT 1 FROM admin_reply_permissions p
+       u.session_version,u.last_login_at,
+       EXISTS(SELECT 1 FROM admin_mfa_factors f WHERE f.user_id=u.id) AS mfa_enrolled,
+       EXISTS(SELECT 1 FROM admin_mfa_resets r WHERE r.user_id=u.id) AS mfa_reset_pending,
+       EXISTS(SELECT 1 FROM admin_reply_permissions p
        WHERE p.user_id=u.id) AS reply_enabled FROM admin_users u ORDER BY u.name COLLATE NOCASE,u.id""")]
 
 
