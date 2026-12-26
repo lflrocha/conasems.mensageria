@@ -70,6 +70,27 @@ class Tests(unittest.TestCase):
         with self.assertRaises(MensageriaError): u.edit(1,1,1,"Admin","","viewer",True,False)
         with self.assertRaises(MensageriaError): u.edit(1,1,1,"Admin","","admin",False,False)
 
+    def test_deactivation_and_reactivation(self):
+        i=self.create()
+        self.c.execute("INSERT INTO inbox_conversation_state VALUES(1,?,1,'old')",(i,))
+        self.c.commit()
+        old=next(item for item in u.users(self.c) if item["id"]==i)
+        u.edit(1,i,old["session_version"],old["name"],old["email"],
+               old["role"],False,True)
+        inactive=next(item for item in u.users(self.c) if item["id"]==i)
+        self.assertFalse(inactive["active"])
+        self.assertFalse(inactive["reply_enabled"])
+        self.assertEqual(inactive["session_version"],old["session_version"]+1)
+        self.assertIsNone(self.c.execute("SELECT assigned_user_id FROM inbox_conversation_state").fetchone()[0])
+        u.edit(1,i,inactive["session_version"],inactive["name"],inactive["email"],
+               inactive["role"],True,False)
+        restored=next(item for item in u.users(self.c) if item["id"]==i)
+        self.assertTrue(restored["active"])
+        self.assertFalse(restored["reply_enabled"])
+        self.assertEqual(restored["username"],old["username"])
+        self.assertEqual(restored["session_version"],inactive["session_version"]+1)
+        self.assertEqual(self.c.execute("SELECT COUNT(*) FROM admin_audit WHERE action='update_user'").fetchone()[0],2)
+
     def test_password_reset(self):
         i=self.create()
         with self.assertRaises(MensageriaError): u.password(i,i,1,"new-password-123","new-password-123","errada")

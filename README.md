@@ -4,7 +4,7 @@ Plataforma institucional de comunicação do Conselho Nacional de Secretarias Mu
 
 O sistema centraliza campanhas de comunicação, contatos e consentimentos, atendimento, acompanhamento de entregas, indicadores, gestão financeira e relatórios. A interface administrativa é uma aplicação web própria, sem dependência do Plone.
 
-**Versão 1.1 — segurança e infraestrutura (fechamento).** A versão 1.0.0 foi publicada em 23/12/2026. Esta evolução incorpora autenticação multifator, sessões revogáveis, recuperação de senha por e-mail, proteção de dados, backups criptografados, monitoramento e automação de infraestrutura. A publicação da versão 1.1 depende da validação consolidada e do commit. A homologação integral da instalação e restauração em servidor novo foi reservada para o encerramento da versão 1.2.
+**Versão 1.2.0 — usabilidade e documentação.** Validação funcional concluída em 26/12/2026, com 80 suítes e 447 testes automatizados aprovados, sem falhas, erros ou testes ignorados. A homologação integral da instalação e restauração em servidor novo permanece como etapa final.
 
 - Administração: <https://mensageria.beat-ti.com.br/admin/>
 - Saúde da aplicação: <https://mensageria.beat-ti.com.br/health>
@@ -36,6 +36,7 @@ O sistema centraliza campanhas de comunicação, contatos e consentimentos, aten
 21. [Recuperação de senha por e-mail](#recuperação-de-senha-por-e-mail-v11)
 22. [Indexação e rastreamento](#indexação-e-rastreamento-v11)
 23. [Monitoramento de atualizações](#monitoramento-de-atualizações-de-pacotes-v11)
+24. [Interface e usabilidade](#24-interface-e-usabilidade-v12)
 
 ## 1. Funcionalidades
 
@@ -735,23 +736,31 @@ O tempo varia conforme o ambiente. A execução retorna código diferente de zer
 
 ## 14. Manutenção e evolução
 
-### Versões e manutenção
+### Histórico das versões
 
-- **1.0.0:** publicada em 23/12/2026, commit `e2b2664`, tag `v1.0.0`.
-- **1.1:** segurança HTTP e webhook, proteção contra força bruta, MFA, sessões, proteção de exportações, SMTP, recuperação de senha, robots.txt, backups criptografados, cópia externa, painel de alertas, provisionador, restauração supervisionada e painel de atualizações. O domínio canônico foi alterado para `mensageria.beat-ti.com.br`.
-- Antes da publicação de 1.1, executar toda a suíte, conferir a operação e revisar o conteúdo a ser commitado. A quantidade vigente de testes é fornecida por `scripts/testar_tudo.py`; não usar a contagem da versão 1.0 como total atual.
-- A instalação e a restauração completas em um novo servidor dedicado serão homologadas no final da versão 1.2. Os testes isolados não substituem essa homologação.
+| Versão | Principais entregas |
+|---|---|
+| 1.0.0 | Plataforma inicial de mensageria, campanhas, atendimento, financeiro e relatórios. |
+| 1.1.0 | Segurança, MFA, sessões, privacidade, backups, recuperação, alertas e infraestrutura. |
+| 1.1.1 | Consulta de orçamento de campanhas encerradas. |
+| 1.2.0 | Responsividade, menu mobile, organização de usuários, cache de recursos estáticos e manual integrado. |
 
-### Prioridades da versão 1.2
+### Validação da versão 1.2
 
-- Navegação mobile com menu hambúrguer.
-- Cache de imagens e arquivos estáticos públicos, sem cache compartilhado de conteúdo administrativo ou dados pessoais.
-- Manual de uso: financeiro, cadastro de templates na Meta, criação de campanhas, atendimento e conciliação financeira.
-- Conferir a apresentação separada de usuários ativos e desativados.
-- Revisar documentação e testes a cada entrega.
-- Ao final: homologação completa da instalação e da restauração em servidor novo, sem envios reais até liberação.
+- 80 suítes aprovadas.
+- 447 testes aprovados.
+- Nenhuma falha ou erro registrado.
+- Nenhum teste ignorado.
+- Tempo de execução registrado: 45,600 segundos.
+- Validação funcional realizada no ambiente existente.
 
-Manter a avaliação do risco residual do banco e das dependências, sem alterar automaticamente os pacotes do servidor compartilhado.
+### Próximas etapas
+
+- Homologação do instalador em servidor independente.
+- Teste integral de restauração de backup criptografado.
+- Validação dos serviços após reinicialização.
+- Liberação supervisionada da operação no novo ambiente.
+- Acompanhamento contínuo das dependências e riscos de segurança.
 
 ### Referências técnicas
 
@@ -1400,3 +1409,74 @@ Execução realizada em 25/12/2026:
 A homologação integral da instalação e da restauração
 em um novo servidor permanece planejada para o final
 da versão 1.2.
+
+## 24. Interface e usabilidade (v1.2)
+
+### Administração de usuários
+
+A página de usuários apresenta listas separadas de contas
+ativas e inativas, com os respectivos quantitativos.
+
+A desativação revoga o acesso, preservando o cadastro
+e o histórico de auditoria. A reativação é realizada
+pela edição do cadastro administrativo.
+
+### Responsividade e navegação mobile
+
+- Menu hambúrguer em telas de até 900 pixels.
+- Navegação acessível por teclado e dispositivos de toque.
+- Adaptação de formulários, tabelas, painéis e relatórios.
+- Preservação das permissões individuais de acesso.
+- Reserva antecipada das dimensões do logotipo para evitar
+  deslocamentos durante o carregamento da página.
+
+### Cache de arquivos estáticos
+
+O cache é aplicado exclusivamente a uma lista explícita
+de arquivos CSS, JavaScript e imagens da interface.
+
+Os recursos recebem identificadores derivados do conteúdo.
+
+- Recursos com versão válida: cache privado por sete dias,
+  com diretiva immutable.
+- Recursos sem versão: revalidação pelo navegador.
+- Versões inválidas: no-store.
+- Páginas administrativas, dados pessoais, exportações
+  e respostas dinâmicas: no-store.
+
+As requisições estáticas não renovam desnecessariamente
+o cookie de sessão.
+
+Não é necessário configurar cache compartilhado no Nginx.
+
+### Manual de utilização
+
+O manual oficial encontra-se no menu lateral da aplicação,
+na opção Manual de utilização.
+
+Disponível aos quatro perfis autenticados:
+Administrador, Gestor, Atendente e Consulta.
+
+O documento é apresentado em uma nova aba e não está
+publicamente disponível como arquivo estático.
+
+Arquivo:
+src/conasems/mensageria/admin/Manual_Conasems_Mensageria_v1.2.pdf
+
+Rota autenticada: /admin/manual
+
+### Testes de regressão da versão 1.2
+
+Executar a bateria completa:
+
+    mpy scripts/testar_tudo.py
+
+Executar as suítes específicas:
+
+    mpy scripts/testar_tudo.py --suite cache_estatico
+    mpy scripts/testar_tudo.py --suite menu_mobile
+    mpy scripts/testar_tudo.py --suite responsividade
+    mpy scripts/testar_tudo.py --suite manual_interface
+    mpy scripts/testar_tudo.py --suite usuarios_interface
+    mpy scripts/testar_tudo.py --suite seguranca_http
+    mpy scripts/testar_tudo.py --suite permissoes

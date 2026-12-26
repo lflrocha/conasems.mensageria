@@ -13,6 +13,7 @@
     <link rel="stylesheet"
           href="{{ url_for('admin.static',
                            filename='css/admin.css') }}">
+    <link rel="stylesheet" href="{{ url_for('admin.static', filename='css/responsive.css') }}">
     <link rel="icon" type="image/png" sizes="64x64" href="{{ url_for('admin.static', filename='images/favicon.png') }}">
 </head>
 
@@ -28,6 +29,7 @@
         src="{{ url_for('admin.static',
                         filename='images/conasems-horizontal-negativo.png') }}"
         alt="Conasems"
+        width="2048" height="270" loading="eager" fetchpriority="high"
         class="brand-logo">
 
 </div>		

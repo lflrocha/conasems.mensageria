@@ -1,0 +1,94 @@
+/* Ajustes de largura para celulares e tablets; carregado após os componentes. */
+
+/* A barra lateral ocupa 330px em telas a partir de 901px. */
+@media (max-width: 1150px) {
+    .dashboard-grid { grid-template-columns: minmax(0, 1fr); }
+    .inbox-layout { grid-template-columns: minmax(0, 1fr); min-height: 0; }
+    .inbox-list { border-right: 0; border-bottom: 1px solid var(--border); }
+    .inbox-contacts { max-height: 330px; }
+    .inbox-thread { max-height: 500px; }
+    .inbox-placeholder { padding-top: 30px; }
+    .inbox-bubble { max-width: 95%; }
+    .inbox-queue-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .inbox-compose { grid-template-columns: minmax(0, 1fr); }
+    .inbox-flow-controls { margin-left: 0; max-width: 100%; }
+    .inbox-flow form, .inbox-quick-picker { min-width: 0; max-width: 100%; }
+    .inbox-flow select, .inbox-quick-picker select { overflow: hidden; }
+}
+
+@media (max-width: 900px) {
+    .admin-layout, .login-layout { grid-template-columns: minmax(0, 1fr); }
+    .topbar { flex-wrap: wrap; gap: 10px; }
+    .breadcrumb, .account, .login-content, .login-form-wrapper,
+    .form-group, .form-field, .form-panel, .wizard-step, .action-bar,
+    .filter-bar, .indicator-list dd { min-width: 0; max-width: 100%; }
+    .account { margin-left: auto; }
+    .account form { flex-shrink: 0; }
+    .account-details, .breadcrumb, .step-label, .indicator-list dt,
+    .indicator-list dd, .login-form-wrapper, .login-form-wrapper code {
+        overflow-wrap: anywhere;
+    }
+    .content img, .login-form-wrapper img { max-width: 100%; height: auto; }
+    .form-control, fieldset, input[type="file"], .code-preview, .content pre {
+        min-width: 0;
+        max-width: 100%;
+    }
+    .content pre { overflow-x: auto; }
+    .table-responsive { min-width: 0; max-width: 100%; overflow-x: auto; }
+    .section-tabs { min-width: 0; max-width: 100%; overflow-x: auto; }
+    .section-tabs a { flex-shrink: 0; }
+    .btn { min-height: 44px; max-width: 100%; text-align: center; white-space: normal; overflow-wrap: anywhere; }
+    .checkbox-label { align-items: flex-start; overflow-wrap: anywhere; }
+    .checkbox-label input { flex-shrink: 0; }
+    .inbox-filters a, .inbox-queue-counts a {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+    }
+    .inbox-pages { flex-wrap: wrap; }
+    .inbox-contact-main small { overflow-wrap: anywhere; }
+    .login-content { padding: 32px 24px; }
+}
+
+@media (max-width: 600px) {
+    .topbar { min-height: 0; padding: 10px 14px; }
+    .account { width: 100%; justify-content: space-between; }
+    .account-details { text-align: left; }
+    .page-heading h1 { font-size: 25px; }
+    .heading-actions > .btn, .heading-actions .action-bar { width: 100%; }
+    .action-bar > .btn, .form-actions > .btn { flex: 1 1 100%; }
+    .filter-field, .filter-field.grow { flex: 1 1 100%; min-width: 0; }
+    .form-control, .inbox-search input, .inbox-compose textarea,
+    .inbox-queue-filters select, .inbox-flow select, .inbox-quick-picker select,
+    .inbox-quick-form textarea { font-size: 16px; }
+    .inbox-search input, .inbox-queue-filters select, .inbox-flow select,
+    .inbox-quick-picker select { min-height: 44px; }
+    .inbox-thread { min-height: 200px; padding: 10px; }
+    .inbox-thread-header, .inbox-thread-footer, .inbox-flow { padding: 12px; }
+    .inbox-quick-picker select { flex: 1 1 100%; }
+    .inbox-compose-actions .btn { width: 100%; }
+    .inbox-quick-heading { flex-wrap: wrap; }
+    .upload-area input::file-selector-button { padding: 10px; margin-right: 6px; }
+    .login-brand { min-height: 0; padding: 20px; }
+    .login-logo { margin-bottom: 18px; }
+    .login-brand .brand-logo { width: 210px; }
+    .login-presentation { padding-bottom: 0; }
+    .login-presentation h1 { font-size: 30px; margin-bottom: 8px; }
+    .login-presentation p { margin: 0; }
+    .login-content { padding: 24px 18px; }
+    .login-form-wrapper h2 { font-size: 27px; }
+}
+
+@media (max-width: 420px) {
+    .metrics-grid, .collection-budget-summary, .security-password-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+    .indicator-list > div { flex-wrap: wrap; gap: 6px; }
+    .indicator-list dd { margin-left: auto; }
+    .wizard-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .wizard-step:not(:last-child)::after { display: none; }
+    .step-label { font-size: 12px; }
+    .inbox-queue-filters { grid-template-columns: minmax(0, 1fr); }
+    .campaign-analytics-stat-list > div { gap: 6px; }
+    .campaign-analytics-stat-list dd { white-space: normal; overflow-wrap: anywhere; }
+}

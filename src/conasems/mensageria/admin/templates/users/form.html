@@ -26,6 +26,7 @@
     <p class="muted help-text">Escolha uma senha inicial forte. O usuário poderá alterá-la em Minha segurança.</p>
     {% else %}
     <p><label><input type="checkbox" name="active" value="1" {% if item.active %}checked{% endif %}> Usuário ativo</label></p>
+    <p class="muted help-text">Ao desativar um usuário, seus acessos são revogados e o histórico é preservado. Ao reativá-lo, revise a autorização individual de respostas.</p>
     {% endif %}
     <p><label><input type="checkbox" name="reply_enabled" value="1" {% if item.reply_enabled %}checked{% endif %}> Autorizar respostas individuais pelo WhatsApp</label></p>
     <p class="muted help-text">Aplicável a gestores e atendentes. Administradores já possuem autorização; perfis de consulta não podem responder.</p>

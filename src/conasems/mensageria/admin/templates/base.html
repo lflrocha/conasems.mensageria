@@ -20,6 +20,8 @@
     <link rel="stylesheet" href="{{ url_for('admin.static', filename='css/inbox.css') }}">
     <link rel="stylesheet" href="{{ url_for('admin.static', filename='css/campaign-budget.css') }}">
     <link rel="stylesheet" href="{{ url_for('admin.static', filename='css/campaign-analytics.css') }}">
+    <link rel="stylesheet" href="{{ url_for('admin.static', filename='css/mobile-menu.css') }}">
+    <link rel="stylesheet" href="{{ url_for('admin.static', filename='css/responsive.css') }}">
     <link rel="icon" type="image/png" sizes="64x64" href="{{ url_for('admin.static', filename='images/favicon.png') }}">
 </head>
 
@@ -39,6 +41,7 @@
             src="{{ url_for('admin.static',
                             filename='images/conasems-horizontal-negativo.png') }}"
             alt="Conasems"
+            width="2048" height="270" loading="eager" fetchpriority="high"
             class="brand-logo">
 
     </a>
@@ -47,13 +50,21 @@
         Mensageria
     </span>
 
+    <button type="button" class="sidebar-menu-toggle" id="sidebar-menu-toggle"
+            aria-controls="admin-navigation" aria-expanded="false"
+            aria-label="Abrir menu principal" hidden>
+        <span class="sidebar-menu-icon" aria-hidden="true">
+            <span></span><span></span><span></span>
+        </span>
+    </button>
+
 </div>
 
 
 
 
 
-<nav aria-label="Menu principal">
+<nav id="admin-navigation" aria-label="Menu principal">
 
     <div class="nav-heading">
         Plataforma
@@ -155,6 +166,14 @@
 
     {% endfor %}
 
+    {% if has_permission(current_user, "account.password") %}
+        <a href="{{ url_for('admin.user_manual') }}"
+           class="nav-item" target="_blank" rel="noopener"
+           aria-label="Manual de utilização (PDF, abre em nova aba)">
+            Manual de utilização
+        </a>
+    {% endif %}
+
 </nav>
 
 
@@ -236,6 +255,7 @@
 
     </div>
 
+    <script src="{{ url_for('admin.static', filename='js/mobile-menu.js') }}" defer></script>
     {% if has_permission(current_user, "messages.view") %}
     <script src="{{ url_for('admin.static', filename='js/inbox.js') }}" defer></script>
     {% endif %}

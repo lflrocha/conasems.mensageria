@@ -1,6 +1,7 @@
 import os
 
 from datetime import datetime
+from pathlib import Path
 from zoneinfo import ZoneInfo
 
 from .number_format import br_decimal, br_currency_micros
@@ -37,11 +38,15 @@ from dotenv import load_dotenv
 from flask import (
     Blueprint,
     request,
-    abort
+    abort,
+    send_file
 )
 
 from flask_wtf.csrf import CSRFProtect
 from flask_login import current_user
+
+from ..static_cache import static_url_defaults, response_cache_control
+from .static_sessions import StaticAssetSessionInterface
 
 from ..request_security import (
     DEFAULT_BODY_LIMIT, LOGIN_BODY_LIMIT, UPLOAD_BODY_LIMIT,
@@ -54,6 +59,7 @@ from .auth import (
 
 from .permissions import (
     has_permission,
+    permission_required,
     can_export,
     ROLE_LABELS
 )
@@ -216,6 +222,7 @@ def init_admin(app):
 
     )
 
+    app.session_interface = StaticAssetSessionInterface()
     login_manager.init_app(app)
 
     csrf.init_app(app)
@@ -232,6 +239,10 @@ def init_admin(app):
         static_folder="static",
         static_url_path="/static"
     )
+
+    @bp.url_defaults
+    def version_static_url(endpoint, values):
+        static_url_defaults(bp.static_folder, endpoint, values)
 
     @bp.before_request
     def protect_admin():
@@ -264,9 +275,14 @@ def init_admin(app):
     @bp.after_request
     def security_headers(response):
 
-        response.headers[
-            "Cache-Control"
-        ] = "no-store"
+        response.headers["Cache-Control"] = response_cache_control(
+            bp.static_folder,
+            endpoint=request.endpoint,
+            filename=(request.view_args or {}).get("filename"),
+            method=request.method,
+            status=response.status_code,
+            args=request.args,
+        )
 
         response.headers[
             "X-Content-Type-Options"
@@ -312,6 +328,17 @@ def init_admin(app):
             "category_labels": CATEGORY_LABELS,
             "status_labels": STATUS_LABELS
         }
+
+    @bp.get("/manual")
+    @permission_required("account.password")
+    def user_manual():
+        filename = "Manual_Conasems_Mensageria_v1.2.pdf"
+        path = Path(bp.root_path) / filename
+        if not path.is_file():
+            abort(404)
+        return send_file(path, mimetype="application/pdf",
+                         as_attachment=False, download_name=filename,
+                         conditional=True)
 
     register_auth(bp)
 

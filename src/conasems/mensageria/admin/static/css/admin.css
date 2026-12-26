@@ -749,7 +749,9 @@ td {
 .brand-logo {
     display: block;
     width: 280px;
+    max-width: 100%;
     height: auto;
+    aspect-ratio: 2048 / 270;
     object-fit: contain;
 }
 
