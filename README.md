@@ -4,11 +4,12 @@ Plataforma institucional de comunicação do Conselho Nacional de Secretarias Mu
 
 O sistema centraliza campanhas de comunicação, contatos e consentimentos, atendimento, acompanhamento de entregas, indicadores, gestão financeira e relatórios. A interface administrativa é uma aplicação web própria, sem dependência do Plone.
 
-**Versão 1.0 — homologação funcional concluída.** Em 23/12/2026 (horário de Brasília), a execução consolidada no servidor registrou 55 suítes e 213 testes aprovados, sem falhas, erros ou testes ignorados. A revisão documental, o commit e a publicação da tag de versão são etapas de fechamento; a existência desta documentação não significa que a tag já foi criada.
+**Versão 1.1 — segurança e infraestrutura (fechamento).** A versão 1.0.0 foi publicada em 23/12/2026. Esta evolução incorpora autenticação multifator, sessões revogáveis, recuperação de senha por e-mail, proteção de dados, backups criptografados, monitoramento e automação de infraestrutura. A publicação da versão 1.1 depende da validação consolidada e do commit. A homologação integral da instalação e restauração em servidor novo foi reservada para o encerramento da versão 1.2.
 
 - Administração: <https://mensageria.beat-ti.com.br/admin/>
 - Saúde da aplicação: <https://mensageria.beat-ti.com.br/health>
-- Webhook: `/webhook/whatsapp`
+- Webhook: `https://mensageria.beat-ti.com.br/webhook/whatsapp`
+- Domínio anterior: `conasemsmensageria.lflr.com.br` (redirecionamento temporário; webhook legado preservado durante a transição).
 
 ## Sumário
 
@@ -26,6 +27,15 @@ O sistema centraliza campanhas de comunicação, contatos e consentimentos, aten
 12. [Banco de dados, backup e migrações](#12-banco-de-dados-backup-e-migrações)
 13. [Testes automatizados](#13-testes-automatizados)
 14. [Manutenção e evolução](#14-manutenção-e-evolução)
+15. [Backup criptografado e recuperação](#15-backup-criptografado-e-recuperação-v11)
+16. [Serviço SMTP administrativo](#serviço-smtp-administrativo-v11)
+17. [Monitoramento operacional e alertas](#monitoramento-operacional-e-alertas-v11)
+18. [Consulta administrativa de alertas](#consulta-administrativa-de-alertas-operacionais)
+19. [Restauração supervisionada](#restauração-supervisionada-de-backup-v11)
+20. [Provisionamento de servidor novo](#provisionamento-de-servidor-novo-v11)
+21. [Recuperação de senha por e-mail](#recuperação-de-senha-por-e-mail-v11)
+22. [Indexação e rastreamento](#indexação-e-rastreamento-v11)
+23. [Monitoramento de atualizações](#monitoramento-de-atualizações-de-pacotes-v11)
 
 ## 1. Funcionalidades
 
@@ -42,7 +52,9 @@ O sistema centraliza campanhas de comunicação, contatos e consentimentos, aten
 | Analytics | Resultados consolidados, análise por campanha e conjunto, indicadores de templates e cliques da Meta |
 | Relatórios | PDF executivo por campanha, exportações CSV de públicos, destinatários, resultados e qualidade da base |
 | Ocorrências | Análise de falhas por grupo de erro, histórico e reprocessamento controlado, quando elegível |
-| Administração | Usuários, perfis, autorização individual de respostas, auditoria e controle de acesso às exportações |
+| Administração | Usuários, perfis, autorização individual de respostas, auditoria, controle de exportações, alertas e atualização de pacotes |
+| Minha segurança | Alteração de senha, MFA e gestão das próprias sessões |
+| Infraestrutura | Backups age locais e no Google Cloud, SMTP, monitoramento e procedimentos assistidos de instalação/restauração |
 
 As funções estão implementadas. A disponibilidade de cada ação depende do perfil, das configurações, do estado da campanha ou do atendimento e dos controles operacionais.
 
@@ -114,7 +126,7 @@ As instruções de infraestrutura descrevem o ambiente Linux/systemd já utiliza
 
 ### 3.1. Pré-requisitos
 
-Servidor Linux, Git, Python 3 com suporte a venv, Nginx, SQLite, domínio HTTPS e conta empresarial do WhatsApp com aplicativo e número registrados na Meta.
+Ambiente de referência: Debian GNU/Linux 13 (trixie), Python 3.13, Git, Nginx, SQLite, systemd, domínio HTTPS e conta empresarial do WhatsApp com aplicativo e número registrados na Meta. Para instalação nova, consulte [Provisionamento de servidor novo](#provisionamento-de-servidor-novo-v11). Os comandos manuais abaixo são referências parciais de configuração, não um instalador completo. Não os reaplique sobre produção.
 
 Exemplo Debian/Ubuntu:
 
@@ -138,7 +150,7 @@ cd /opt
 git clone git@github.com:lflrocha/conasems.mensageria.git
 cd conasems.mensageria
 python3 -m venv venv
-venv/bin/python -m pip install -e .
+venv/bin/python -m pip install -e . -r deploy/requirements-relatorios.txt
 ```
 
 O checkout deve pertencer a um usuário responsável pela manutenção; o usuário de serviço precisa conseguir ler o código e executar o ambiente virtual. Ajuste as permissões de travessia dos diretórios superiores.
@@ -271,21 +283,20 @@ Ambiente de referência: `/opt/conasems.mensageria`, usuário `mensageria`, Guni
 | `conasems-mensageria-templates.timer` e serviço correspondente | Sincronização periódica dos templates |
 | `conasems-mensageria-limits.timer` e serviço correspondente | Atualização de limite e qualidade Meta |
 | `conasems-mensageria-analytics.timer` e serviço correspondente | Atualização das métricas de templates |
+| `conasems-mensageria-backup.timer` | Backup criptografado local a cada 6h |
+| `conasems-mensageria-backup-upload.timer` | Cópia externa a cada 15 min |
+| `conasems-mensageria-monitor.timer` | Monitoramento e alertas a cada 5 min |
+| `conasems-mensageria-password-reset.timer` | Fila de recuperação de senha a cada minuto |
+| `conasems-mensageria-updates.timer` | Consulta de atualizações diariamente às 07h |
 
-Na configuração observada em produção, templates e limites são sincronizados a cada cinco minutos, e analytics a cada 30 minutos. Consulte as unidades efetivas para confirmar a frequência.
+Templates e limites são sincronizados a cada cinco minutos, e analytics a cada 30 minutos. As frequências são as da configuração de referência; confirme os timers efetivos e o fuso do servidor.
 
-Revise os modelos em `deploy/systemd/` antes de instalá-los. Em uma implantação inicial:
+Em instalação nova, prefira o provisionador. Em produção existente, instale apenas as unidades revisadas e necessárias, preservando as configurações locais e os outros sites. Antes de habilitar serviços que enviam mensagens ou e-mails, confirme credenciais, filas, bloqueios e configuração. Consulte:
 
 ```bash
-sudo install -m 644 deploy/systemd/*.service /etc/systemd/system/
-sudo install -m 644 deploy/systemd/*.timer /etc/systemd/system/
-sudo systemctl daemon-reload
-
-sudo systemctl enable --now conasems-mensageria.service
-sudo systemctl enable --now conasems-mensageria-worker.service
-sudo systemctl enable --now conasems-mensageria-templates.timer
-sudo systemctl enable --now conasems-mensageria-limits.timer
-sudo systemctl enable --now conasems-mensageria-analytics.timer
+systemctl list-unit-files 'conasems-mensageria*'
+systemctl list-timers --all | grep mensageria
+sudo systemctl --failed
 ```
 
 Configure o Nginx a partir de `deploy/nginx/conasems-mensageria.conf`, ajuste domínio e certificados, mantenha o Gunicorn fora da internet e valide com `sudo nginx -t` antes de recarregar o proxy.
@@ -302,8 +313,10 @@ Configure o Nginx a partir de `deploy/nginx/conasems-mensageria.conf`, ajuste do
 O dispatcher deve ser habilitado deliberadamente após a conferência de configurações, fila, limites, tarifas e orçamentos. Ao habilitá-lo, campanhas elegíveis já agendadas podem começar a ser enviadas.
 
 ```bash
-sudo systemctl start conasems-mensageria-dispatcher.service
+sudo systemctl enable --now conasems-mensageria-dispatcher.service
 ```
+
+O comando acima também habilita a inicialização após reboot. A unidade usa `Restart=no`: não reinicia automaticamente após uma falha do processo, evitando retomar tentativas sem avaliação. Em produção, mantenha web e worker habilitados no boot. Para impedir deliberadamente o início do dispatcher no próximo reboot, use `sudo systemctl disable --now conasems-mensageria-dispatcher.service`, após conferir a fila.
 
 Para uma parada controlada, use `sudo systemctl stop conasems-mensageria-dispatcher.service` e aguarde a conclusão do processo. Não force a interrupção de uma chamada de envio em andamento. Não execute um segundo dispatcher ou disparos manuais em paralelo.
 
@@ -550,7 +563,7 @@ mpy scripts/sessoes.py limpar --confirmar
 mpy scripts/sessoes.py revogar NOME_DE_USUARIO --operador RESPONSAVEL --confirmar
 ```
 
-A migração aditiva deve preceder a reinicialização do serviço web, após backup SQLite e testes. Todos precisarão fazer novo login uma vez após a implantação; o MFA cadastrado e seus códigos permanecem intactos. Não volte a uma versão que não valide sessões no servidor. Na restauração de backup, invalide todas as credenciais de sessão e desafios antigos antes de expor o site, para não reativar acessos revogados posteriormente. A rotina de restauração será tratada na etapa de segurança dos backups.
+A migração aditiva deve preceder a reinicialização do serviço web, após backup SQLite e testes. Todos precisarão fazer novo login uma vez após a implantação; o MFA cadastrado e seus códigos permanecem intactos. Não volte a uma versão que não valide sessões no servidor. Na restauração de backup, invalide todas as credenciais de sessão e desafios antigos antes de expor o site, para não reativar acessos revogados posteriormente. A rotina supervisionada de restauração descrita neste documento aplica o bloqueio de recuperação e a invalidação dos acessos anteriores.
 
 ## 11. Operação e diagnóstico
 
@@ -639,38 +652,22 @@ Principais domínios de persistência:
 | Analytics | `template_analytics_daily`, `template_analytics_sync` |
 | Administração | `admin_users`, `admin_audit`, `admin_reply_permissions` |
 
-### Backup consistente
+### Proteção do banco e backup consistente
 
-O SQLite utiliza WAL. Não copie apenas o arquivo principal enquanto houver escrita. Utilize a API de backup SQLite:
+O SQLite utiliza WAL. Não copie apenas o arquivo principal enquanto houver escrita. Use a rotina oficial de [backup criptografado](#15-backup-criptografado-e-recuperação-v11), que cria uma cópia consistente pela API SQLite, valida a integridade e cifra os arquivos.
+
+Na infraestrutura de produção, o painel Linode/Akamai indica armazenamento criptografado e a consulta no Linux mostra que o banco está no sistema de arquivos raiz ext4, em /dev/sdb. Isso indica proteção em repouso na camada do provedor, não criptografia individual do arquivo SQLite. O banco permanece legível pelo processo autorizado e por root; o acesso indevido ao servidor ou à aplicação continua sendo um risco. Não copie bancos em texto claro para outros dispositivos. A criptografia adicional do SQLite (por exemplo, SQLCipher) permanece como avaliação futura, considerando gerenciamento de chaves, compatibilidade, migração, backups e testes.
+
+Faça backup antes de migrações e intervenções relevantes. Para gerar e verificar os comprovantes de um novo backup no servidor:
 
 ```bash
-cd /opt/conasems.mensageria
-sudo -u mensageria venv/bin/python - <<'PY'
-import os
-import sqlite3
-from datetime import datetime
-from pathlib import Path
-from conasems.mensageria.storage import get_connection, get_db_path
-
-os.umask(0o077)
-path = get_db_path().parent / ("backup_" + datetime.now().strftime("%Y%m%d_%H%M%S_%f") + ".db")
-source = get_connection()
-try:
-    backup = sqlite3.connect(str(path))
-    try:
-        source.backup(backup)
-        assert backup.execute("PRAGMA integrity_check").fetchone()[0] == "ok"
-        print("Backup validado:", path)
-    finally:
-        backup.close()
-finally:
-    source.close()
-PY
+sudo systemctl start conasems-mensageria-backup.service
+mpy scripts/backup_mensageria.py listar
+sudo systemctl start conasems-mensageria-backup-upload.service
+mpy scripts/backup_externo.py status
 ```
 
-Mantenha uma cópia protegida fora do servidor, com retenção e teste de restauração. Faça backup antes de migrações, intervenções administrativas em massa ou atualização relevante.
-
-Para restauração, interrompa os serviços que escrevem no banco e os timers pertinentes, preserve uma cópia do conjunto de arquivos anterior (incluindo WAL/SHM se existirem), valide a cópia a restaurar e restaure com proprietário e permissões adequados. Não misture um WAL antigo com uma base restaurada. Confirme a integridade e o estado da fila antes de reabilitar o dispatcher.
+Para recuperação, siga o [procedimento supervisionado](#restauração-supervisionada-de-backup-v11), com ensaio isolado, bloqueio de envios e validação da cópia. Evite restauração artesanal em produção ou armazenamento permanente de cópias descriptografadas.
 
 ### Migrações
 
@@ -715,6 +712,7 @@ A opção `--timeout` define o tempo máximo por suíte (padrão: 180 segundos).
 - Financeiro, tarifas, estimativas, orçamento global, apuração e conciliação.
 - Atendimento, respostas, recursos da caixa de entrada e fluxo de resolução.
 - Analytics, relatórios PDF e exportações.
+- Segurança HTTP, autenticação, MFA, sessões, recuperação por e-mail, privacidade, indexação, backups, restauração, alertas, provisionamento e atualização de pacotes.
 
 ### Isolamento e padrão
 
@@ -722,7 +720,7 @@ A opção `--timeout` define o tempo máximo por suíte (padrão: 180 segundos).
 
 Os 19 scripts legados sequenciais foram preservados como fluxos integrados, enquanto as demais suítes utilizam casos de teste individuais. Em novos testes, prefira métodos independentes, dados fictícios, asserções claras e nomes descritivos. Utilize o mesmo executador e não inclua tokens reais, números de terceiros ou envios reais.
 
-Resultado consolidado da homologação de 23/12/2026:
+Referência histórica da homologação da versão 1.0, em 23/12/2026 (não representa a suíte ampliada da versão 1.1):
 
 ```text
 Suítes: 55 | Aprovadas: 55 | Não aprovadas: 0
@@ -737,21 +735,23 @@ O tempo varia conforme o ambiente. A execução retorna código diferente de zer
 
 ## 14. Manutenção e evolução
 
-### Fechamento da versão 1.0
+### Versões e manutenção
 
-- [x] Infraestrutura, integração Meta e processamento de eventos.
-- [x] Administração, campanhas consolidadas, fila, capacidade e controles de envio.
-- [x] Contatos, entregabilidade, ocorrências, saneamento e reprocessamento.
-- [x] Atendimento e permissões de resposta.
-- [x] Financeiro, Analytics e relatórios.
-- [x] Homologação funcional e simplificação dos fluxos.
-- [x] Padronização e execução bem-sucedida das 55 suítes de testes.
-- [ ] Revisão e aprovação final do README no repositório.
-- [ ] Commit das alterações finais e criação/publicação da tag v1.0.0.
+- **1.0.0:** publicada em 23/12/2026, commit `e2b2664`, tag `v1.0.0`.
+- **1.1:** segurança HTTP e webhook, proteção contra força bruta, MFA, sessões, proteção de exportações, SMTP, recuperação de senha, robots.txt, backups criptografados, cópia externa, painel de alertas, provisionador, restauração supervisionada e painel de atualizações. O domínio canônico foi alterado para `mensageria.beat-ti.com.br`.
+- Antes da publicação de 1.1, executar toda a suíte, conferir a operação e revisar o conteúdo a ser commitado. A quantidade vigente de testes é fornecida por `scripts/testar_tudo.py`; não usar a contagem da versão 1.0 como total atual.
+- A instalação e a restauração completas em um novo servidor dedicado serão homologadas no final da versão 1.2. Os testes isolados não substituem essa homologação.
 
-### Evolução após a versão 1.0
+### Prioridades da versão 1.2
 
-Acompanhar entregabilidade e qualidade, observar consumo/limites e tarifação, revisar permissões, manter backups testados, avaliar novas demandas da equipe e atualizar os testes e a documentação em cada entrega. Melhorias futuras devem ser planejadas separadamente, sem tratar recursos implementados nesta versão como pendências.
+- Navegação mobile com menu hambúrguer.
+- Cache de imagens e arquivos estáticos públicos, sem cache compartilhado de conteúdo administrativo ou dados pessoais.
+- Manual de uso: financeiro, cadastro de templates na Meta, criação de campanhas, atendimento e conciliação financeira.
+- Conferir a apresentação separada de usuários ativos e desativados.
+- Revisar documentação e testes a cada entrega.
+- Ao final: homologação completa da instalação e da restauração em servidor novo, sem envios reais até liberação.
+
+Manter a avaliação do risco residual do banco e das dependências, sem alterar automaticamente os pacotes do servidor compartilhado.
 
 ### Referências técnicas
 
@@ -800,7 +800,7 @@ A liberação não inicia serviços nem retoma campanhas. Reative-os somente ap�
 
 ### Limitações e continuidade
 
-- Backup local não protege contra perda do servidor, ransomware ou comprometimento de root. Mantenha cópias cifradas independentes, idealmente imutáveis, e ensaie recuperação periodicamente. A transferência externa automatizada depende de um destino a definir.
+- Backup local não protege contra perda do servidor, ransomware ou comprometimento de root. Mantenha cópias cifradas independentes, idealmente imutáveis, e ensaie recuperação periodicamente. A segunda cópia automatizada no Google Cloud Storage está descrita na seção 15.1.
 - Guarde separadamente o código versionado, configurações de implantação, dependências, unidades systemd e infraestrutura; a rotina não é imagem completa do host.
 - Registre datas e resultados das verificações, monitore falhas da unidade de backup e acompanhe espaço em disco. Perda da identidade privada inviabiliza a recuperação dos arquivos cifrados. Não versione dados, backups ou segredos.
 - A política inicial de seis horas e 14 dias é operacional e deve ser revisada conforme objetivos de recuperação e retenção institucional.
@@ -904,8 +904,7 @@ Não se envia e-mail se o bloqueio de recuperação estiver ativo.
     mpy scripts/monitorar_operacao.py status
 
 A opção verificar é somente leitura e não envia e-mails. Status lê o
-histórico local. O histórico e o destinatário terão interface administrativa
-em uma etapa posterior; esta versão tem CLI e configuração no .env.
+histórico local. O histórico também está disponível na interface administrativa; o destinatário de alertas é configurado no .env.
 
 ## Consulta administrativa de alertas operacionais
 
@@ -930,7 +929,7 @@ monitor. Reinicie somente o serviço web após instalar o código.
 As verificações são agrupadas em infraestrutura, mensageria, segurança e
 backups, e rotinas automáticas. Verde indica OK; vermelho indica problema;
 os estados não verificado e não se aplica são neutros e nunca contam como OK.
-A tabela de rotinas informa separadamente os cinco agendamentos e o resultado
+A tabela de rotinas informa separadamente os agendamentos monitorados e o resultado
 disponível de cada um. O histórico original é preservado. A página continua
 somente de leitura e exclusiva do administrador.
 
@@ -940,8 +939,9 @@ persistir, execute as sondagens com o usuário e as proteções do serviço, em
 modo `verificar`, sem `--confirmar`; isso não envia e-mail nem altera o
 histórico. SQLite em WAL pode necessitar dos arquivos auxiliares -wal e -shm
 para consultar o banco: confirme a causa antes de alterar o isolamento
-systemd. Não use immutable=1 em um banco de produção ativo. Esta revisão não
-muda a unidade systemd, as permissões do banco nem a configuração de envio.
+systemd. Não use immutable=1 em um banco de produção ativo. A unidade systemd permite escrita no diretório dos dados para os auxiliares WAL/SHM, mantém o arquivo principal montado somente para leitura e impede acesso à chave MFA; preserve essa configuração. O monitor usa conexão SQLite de leitura.
+
+Para reduzir alertas transitórios no boot, o monitor é ordenado após Nginx, aplicação e dispatcher, e aguarda apenas o tempo restante até 120 segundos de uptime. A unidade tem timeout de 240 segundos. Os ciclos regulares não recebem espera adicional. O ajuste foi testado em execução normal e em testes isolados; confirme o comportamento no próximo reboot programado.
 
 ### Histórico consolidado por incidente
 
@@ -1091,7 +1091,7 @@ curl -fsS http://127.0.0.1:8091/health
 ```
 
 O instalador prepara os pacotes Debian, usuário e grupo de serviço, venv da
-aplicação e venv isolado de Google Cloud, permissões de código e dados, .env
+aplicação, venv isolado de Google Cloud e venv de auditoria, permissões de código e dados, .env
 com segredos locais aleatórios e credenciais externas vazias, SQLite vazio com
 migrações e chave MFA, testes automatizados, unidades systemd e Nginx.
 Apenas Gunicorn (loopback) e Nginx HTTP (503 fora do desafio ACME) são iniciados.
@@ -1301,3 +1301,102 @@ curl -fsS https://mensageria.beat-ti.com.br/robots.txt
 curl -fsSI https://mensageria.beat-ti.com.br/admin/login | grep -i '^x-robots-tag:'
 curl -fsS https://mensageria.beat-ti.com.br/health
 ```
+
+## Monitoramento de atualizações de pacotes (v1.1)
+
+Em Administração / Atualizações, apenas administradores ativos consultam o
+snapshot de versões. Não há execução de comandos pela interface, acesso
+root, alteração de dados da aplicação, atualização automática ou instalação
+de pacotes pelo monitor.
+
+A coleta diária às 07h (horário do servidor) consulta exclusivamente os
+pacotes Debian instalados com candidatos de atualização que correspondem a
+`deploy/updates-debian.txt` (nome exato ou prefixo seguido de *). O APT
+consulta o cache local; não executa apt update. O painel informa quando
+o registro periódico de atualização das listas é ausente ou antigo.
+O canal trixie-security/stable-security é separado dos demais; esse rótulo
+se baseia no nome da suite APT, não é confirmação de CVE ou da origem oficial.
+Correções também podem estar incluídas nas atualizações regulares.
+
+Os dois ambientes Python da aplicação e do backup são consultados no PyPI,
+ignorando configuração de pip e instalações editáveis para a lista de
+versões; os nomes dos pacotes consultados podem ser enviados ao PyPI.
+O pip-audit usa um terceiro venv dedicado; ele examina os dois ambientes
+pelo caminho site-packages, sem instalar nem corrigir dependências. Exibe
+identificadores, versões de correção quando informadas e pacotes omitidos.
+A indisponibilidade do auditor não impede a lista de atualizações.
+Ausência de achados não é comprovação da segurança do sistema.
+
+Instale as unidades systemd e habilite o timer após validar o código.
+O provisionamento novo cria também o ambiente de auditoria, como o mantenedor,
+e valida leitura/execução pelo usuário mensageria, sem ativação automática das unidades.
+Para instalar o auditor no servidor atual, use um venv dedicado em
+/opt/conasems-mensageria-audit-venv, legível pelo usuário mensageria.
+Não modifique os venvs da aplicação ou do backup.
+
+```bash
+sudo install -d -o lflrocha -g mensageria -m 0755 /opt/conasems-mensageria-audit-venv
+python3 -m venv /opt/conasems-mensageria-audit-venv
+/opt/conasems-mensageria-audit-venv/bin/python -m pip install pip-audit
+sudo setfacl -R -P -m u:mensageria:rX /opt/conasems-mensageria-audit-venv
+sudo -u mensageria /opt/conasems-mensageria-audit-venv/bin/python -I -m pip_audit --version
+sudo install -o root -g root -m 0644 deploy/systemd/conasems-mensageria-updates.service /etc/systemd/system/
+sudo install -o root -g root -m 0644 deploy/systemd/conasems-mensageria-updates.timer /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now conasems-mensageria-updates.timer
+sudo systemctl start conasems-mensageria-updates.service
+sudo journalctl -u conasems-mensageria-updates.service -n 50 --no-pager
+```
+
+A coleta pode demorar alguns minutos. Para obter novas informações APT,
+execute em momento apropriado, como administrador:
+
+```bash
+sudo apt-get --error-on=any update && \
+  sudo install -o root -g root -m 0644 /dev/null \
+    /var/lib/apt/periodic/conasems-mensageria-update-success-stamp
+```
+
+Isso apenas renova listas, não instala atualizações. O marcador exclusivo
+do Mensageria registra a conclusão bem-sucedida da consulta manual; o
+monitor também aceita o marcador periódico padrão do APT. Não confunda
+a data de listas baixadas com confirmação de sucesso de todos os repositórios.
+A auditoria une resultados com mesmo pacote normalizado, versão e
+identificador, preservando as versões corretivas informadas. Se uma auditoria
+falhar, o resultado parcial continua disponível e a unidade sinaliza falha.
+Não execute upgrade indiscriminado no servidor compartilhado. O painel sinaliza dados históricos, falhas e pacotes não
+planificados sem confundi-los com zero atualizações.
+
+Testes: `mpy scripts/testar_tudo.py --suite atualizacoes --suite permissoes --suite instalacao_plataforma --suite restauracao_backup`.
+
+### Manutenção de dependências e reinicialização
+
+Em 25/12/2026, a manutenção do ambiente de produção atualizou o kernel Debian (kernel em execução confirmado: `6.12.122+deb13-amd64`), o pip do ambiente de backup e os pacotes idna, phonenumbers, urllib3 e ReportLab da aplicação. A atualização do ReportLab foi validada com relatórios de teste; o requisito correspondente deve permanecer coerente com a versão instalada (`reportlab>=5.1.3,<6`). A consulta posterior não listou atualizações disponíveis nos três ambientes consultados nem vulnerabilidades no ambiente de backup. A auditoria da aplicação ainda registrava Pillow 13.0.0, CVE-2026-137940, sem versão corretiva informada. É um risco residual a acompanhar; ausência de importação direta no código não comprova ausência de exposição indireta.
+
+Não trate a consulta de versões como autorização para instalar pacotes. Simule atualizações APT específicas e avalie dependências e impactos nos demais serviços. Para dependências Python, utilize o venv correto, execute `pip check` e os testes de regressão. Antes de atualizar o kernel ou reiniciar o servidor compartilhado, confirme backup, ausência de envios em andamento, serviços habilitados e janela de manutenção. Após o reboot:
+
+```bash
+uname -r
+sudo systemctl --failed
+curl -fsS https://mensageria.beat-ti.com.br/health
+mpy scripts/status_dispatcher.py
+mpy scripts/fila.py estatisticas
+mpy scripts/backup_externo.py status
+mpy scripts/monitorar_operacao.py status
+systemctl list-timers --all | grep mensageria
+```
+
+Compare também os serviços das outras aplicações hospedadas e preserve os kernels anteriores até validar a estabilidade. Não execute reboot apenas para testar a documentação.
+
+## Validação automatizada da versão 1.1.0
+
+Execução realizada em 25/12/2026:
+
+- 73 suítes aprovadas de 73.
+- 415 testes aprovados de 415.
+- Nenhuma falha, erro ou teste ignorado.
+- Tempo total: 43,900 segundos.
+
+A homologação integral da instalação e da restauração
+em um novo servidor permanece planejada para o final
+da versão 1.2.

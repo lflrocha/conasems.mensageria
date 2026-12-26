@@ -68,13 +68,60 @@ class Tests(unittest.TestCase):
                     self.assertIn(b"User=mensageria",data)
                     self.assertIn(b"Group=mensageria",data)
             monitor=inst.unit_source(inst.PREFIX+"-monitor.service").decode()
+            updates=inst.unit_source(inst.PREFIX+"-updates.service").decode()
+            timer=inst.unit_source(inst.PREFIX+"-updates.timer").decode()
+        self.assertIn("StateDirectory=conasems-mensageria-updates",updates)
+        self.assertIn("ProtectSystem=strict",updates)
+        self.assertNotIn("EnvironmentFile=",updates)
+        self.assertIn("OnCalendar=*-*-* 07:00:00",timer)
         for line in ("ProtectSystem=strict",
                      "ReadWritePaths=/opt/conasems.mensageria/data",
                      "ReadOnlyPaths=/opt/conasems.mensageria/data/mensageria.db",
                      "InaccessiblePaths=-/opt/conasems.mensageria/data/.admin_mfa.key"):
             self.assertIn(line,monitor)
-        self.assertEqual(len(inst.TIMERS),7)
-        self.assertEqual(len(inst.SERVICES),10)
+        self.assertEqual(len(inst.TIMERS),8)
+        self.assertEqual(len(inst.SERVICES),11)
+
+    def test_monitor_boot_wait_only_exact_command(self):
+        name = inst.PREFIX+"-monitor.service"
+        valid = (PROJECT/"deploy/systemd"/name).read_bytes()
+        worker = (PROJECT/"deploy/systemd"/(inst.PREFIX+"-worker.service")).read_bytes()
+        pre = next(line for line in valid.splitlines() if line.startswith(b"ExecStartPre="))
+        with patch.object(inst,"secure_read",return_value=valid):
+            self.assertIn(pre,inst.unit_source(name))
+        for invalid in (valid.replace(pre,b"ExecStartPre=/bin/true"),
+                        valid.replace(pre,b""),
+                        valid + b"\nExecCondition=/bin/true\n"):
+            with patch.object(inst,"secure_read",return_value=invalid):
+                with self.assertRaises(inst.InstallError):
+                    inst.unit_source(name)
+        with patch.object(inst,"secure_read",return_value=worker+b"\n"+pre+b"\n"):
+            with self.assertRaises(inst.InstallError):
+                inst.unit_source(inst.PREFIX+"-worker.service")
+
+    def test_provisioned_auditor_is_private_and_blocks_existing(self):
+        self.assertIn(inst.AUDIT_VENV,inst.BLOCKED_PATHS)
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            venv = root/"venv"
+            venv.mkdir()
+            target = root/"outside"
+            target.write_text("keep")
+            target.chmod(0o600)
+            (venv/"python").symlink_to(target)
+            executable = venv/"tool"
+            executable.write_text("tool")
+            executable.chmod(0o700)
+            ordinary = venv/"package.py"
+            ordinary.write_text("package")
+            ordinary.chmod(0o600)
+            with patch.object(inst.os,"chown") as chown:
+                inst.grant_venv_read(venv,1000,1001)
+            self.assertEqual(venv.stat().st_mode & 0o7777,0o2750)
+            self.assertEqual(executable.stat().st_mode & 0o777,0o750)
+            self.assertEqual(ordinary.stat().st_mode & 0o777,0o640)
+            self.assertEqual(target.stat().st_mode & 0o777,0o600)
+            self.assertNotIn(target,[call.args[0] for call in chown.call_args_list])
 
     def test_block_existing_installation(self):
         with patch.object(inst,"ensure_root"),patch.object(inst,"plan",return_value={

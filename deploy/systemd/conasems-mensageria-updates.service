@@ -1,0 +1,22 @@
+[Unit]
+Description=Conasems Mensageria - consulta de atualizacoes de pacotes
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=mensageria
+Group=mensageria
+WorkingDirectory=/opt/conasems.mensageria
+ExecStart=/opt/conasems.mensageria/venv/bin/python -I /opt/conasems.mensageria/scripts/consultar_atualizacoes.py verificar --confirmar
+StateDirectory=conasems-mensageria-updates
+StateDirectoryMode=0700
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+InaccessiblePaths=-/opt/conasems.mensageria/.env -/opt/conasems.mensageria/data -/opt/conasems.mensageria/imports -/etc/conasems-mensageria -/var/lib/conasems-mensageria-backup -/var/lib/conasems-mensageria-backup-upload
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+TimeoutStartSec=1200
+LimitFSIZE=4194304

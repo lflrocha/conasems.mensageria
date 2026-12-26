@@ -35,7 +35,7 @@ MARKER = BASE / "em-andamento"
 CONF_DIR = Path("/etc/systemd/system")
 PREFIX = "conasems-mensageria"
 TIMERS = tuple(PREFIX + "-" + x + ".timer" for x in
-               ("limits", "templates", "analytics", "backup", "backup-upload", "monitor", "password-reset"))
+               ("limits", "templates", "analytics", "backup", "backup-upload", "monitor", "password-reset", "updates"))
 WEB, WORKER, DISPATCH = (PREFIX + s + ".service" for s in ("", "-worker", "-dispatcher"))
 SERVICES = (WEB, WORKER, DISPATCH) + tuple(t.replace(".timer", ".service") for t in TIMERS)
 UNITS = TIMERS + SERVICES

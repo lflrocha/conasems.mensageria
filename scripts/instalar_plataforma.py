@@ -25,6 +25,8 @@ import urllib.request
 ROOT = Path("/opt/conasems.mensageria")
 VENV = ROOT/"venv"
 GCS_VENV = Path("/opt/conasems-backup-gcs-venv")
+AUDIT_VENV = Path("/opt/conasems-mensageria-audit-venv")
+APT_MANUAL_STAMP = Path("/var/lib/apt/periodic/conasems-mensageria-update-success-stamp")
 CONF = Path("/etc/conasems-mensageria")
 STATE = CONF/"instalacao.json"
 SYSTEMD = Path("/etc/systemd/system")
@@ -37,12 +39,12 @@ HOOK = Path("/etc/letsencrypt/renewal-hooks/deploy/conasems-mensageria-reload")
 PREFIX = "conasems-mensageria"
 WEB = PREFIX+".service"
 TIMERS = tuple(PREFIX+"-"+x+".timer" for x in
-               ("limits","templates","analytics","backup","backup-upload","monitor","password-reset"))
+               ("limits","templates","analytics","backup","backup-upload","monitor","password-reset","updates"))
 SERVICES = (WEB,PREFIX+"-worker.service",PREFIX+"-dispatcher.service")+tuple(
     t.replace(".timer",".service") for t in TIMERS)
 UNITS = SERVICES+TIMERS
 STATE_DIRS = tuple(Path("/var/lib")/x for x in
-                   (PREFIX+"-backup",PREFIX+"-backup-upload",PREFIX+"-monitor"))
+                   (PREFIX+"-backup",PREFIX+"-backup-upload",PREFIX+"-monitor",PREFIX+"-updates"))
 PACKAGES = ("python3","python3-venv","python3-pip","python3-dev","build-essential",
             "git","nginx","sqlite3","curl","ca-certificates","age","certbot","openssl",
             "libffi-dev","libssl-dev","acl","iproute2")
@@ -51,7 +53,7 @@ FLAGS = ("MENSAGERIA_DISPATCHER_ENABLED","MENSAGERIA_INBOX_REPLY_ENABLED",
          "MENSAGERIA_ALERTS_ENABLED","MENSAGERIA_PASSWORD_RESET_ENABLED")
 META_EMPTY = ("META_ACCESS_TOKEN","META_PHONE_NUMBER_ID","META_BUSINESS_ID",
               "META_APP_ID","META_WABA_ID")
-BLOCKED_PATHS = (ROOT/".env",ROOT/"data",ROOT/"imports",VENV,GCS_VENV,CONF,
+BLOCKED_PATHS = (ROOT/".env",ROOT/"data",ROOT/"imports",VENV,GCS_VENV,AUDIT_VENV,CONF,
                  NGINX_FILE,NGINX_LINK,ACME,HOOK,*STATE_DIRS,
                  Path("/var/lib/conasems-mensageria-restauracao"))
 NAME = re.compile(r"[a-z_][a-z0-9_-]{0,31}\Z")
@@ -298,10 +300,18 @@ def unit_source(name):
     b=secure_read(ROOT/"deploy/systemd"/name,128*1024)
     text=b.decode()
     if name.endswith(".service"):
+        commands = [line.strip() for line in text.splitlines()
+                    if line.lstrip().startswith("Exec")]
+        main_commands = [line for line in commands if line.startswith("ExecStart=")]
+        is_monitor = name == PREFIX+"-monitor.service"
+        boot_wait = (
+            'ExecStartPre=/usr/bin/python3 -I -c "import time; '
+            'time.sleep(max(0, 120 - time.clock_gettime(time.CLOCK_BOOTTIME)))"'
+        )
+        allowed_pre = [boot_wait] if is_monitor else []
         if (text.count("User=mensageria")!=1 or text.count("Group=mensageria")!=1
-                or "ExecStart=/opt/" not in text
-                or not all(line.startswith("ExecStart=") for line in text.splitlines()
-                           if line.startswith(("ExecStart","ExecStop","ExecReload")))):
+                or len(main_commands)!=1 or not main_commands[0].startswith("ExecStart=/opt/")
+                or [line for line in commands if not line.startswith("ExecStart=")] != allowed_pre):
             fail("Modelo systemd incompatível: "+name)
     if name==PREFIX+"-monitor.service":
         if "ProtectSystem=strict" not in text:
@@ -441,6 +451,20 @@ def grant_checkout_read(uid, gid):
             os.chmod(p,mode)
 
 
+def grant_venv_read(venv,uid,gid):
+    # Serviço pode ler/executar, nunca gravar. Não segue links do venv.
+    # Mantém o grupo de serviço nos novos arquivos de manutenção.
+    for d,dirs,files in os.walk(venv,followlinks=False):
+        for p in [Path(d),*[Path(d)/f for f in files]]:
+            st=p.lstat()
+            if stat.S_ISLNK(st.st_mode):
+                continue
+            if not (stat.S_ISDIR(st.st_mode) or stat.S_ISREG(st.st_mode)):
+                fail("Tipo de arquivo inesperado no ambiente Python.")
+            os.chown(p,uid,gid)
+            os.chmod(p,0o2750 if stat.S_ISDIR(st.st_mode) else (0o750 if st.st_mode&0o111 else 0o640))
+
+
 def install(domain,operator):
     ensure_root()
     result=plan(domain,operator)
@@ -454,7 +478,9 @@ def install(domain,operator):
     state_write(state,"iniciada")
     try:
         print("Instalando dependências do sistema...",flush=True)
-        cmd(["apt-get","update"],timeout=1200)
+        cmd(["apt-get","--error-on=any","update"],timeout=1200)
+        APT_MANUAL_STAMP.parent.mkdir(mode=0o755,exist_ok=True)
+        atomic(APT_MANUAL_STAMP,b"")
         cmd(["apt-get","install","-y","--no-install-recommends",*PACKAGES],
             timeout=2400,extra_env={"DEBIAN_FRONTEND":"noninteractive"})
         cmd(["useradd","--system","--user-group","--home-dir",ROOT,
@@ -477,21 +503,18 @@ def install(domain,operator):
         cmd([VENV/"bin/python","-m","pip","install","--upgrade","pip","setuptools","wheel"],user=operator,cwd=ROOT,timeout=1200)
         cmd([VENV/"bin/python","-m","pip","install","-e",".","-r","deploy/requirements-relatorios.txt"],user=operator,cwd=ROOT,timeout=1800)
         grant_checkout_read(account.pw_uid,svc.pw_gid)
-        GCS_VENV.mkdir(mode=0o2750)
-        os.chown(GCS_VENV,account.pw_uid,svc.pw_gid)
-        os.chmod(GCS_VENV,0o2750)
-        cmd(["python3","-m","venv",GCS_VENV],user=operator,cwd=ROOT,timeout=600)
+        for venv in (GCS_VENV,AUDIT_VENV):
+            venv.mkdir(mode=0o2750)
+            os.chown(venv,account.pw_uid,svc.pw_gid)
+            os.chmod(venv,0o2750)
+            cmd(["python3","-m","venv",venv],user=operator,cwd=ROOT,timeout=600)
+            cmd([venv/"bin/python","-m","pip","install","--upgrade","pip"],user=operator,cwd=ROOT,timeout=1200)
         cmd([GCS_VENV/"bin/python","-m","pip","install","-r","deploy/requirements-backup-gcs.txt"],user=operator,cwd=ROOT,timeout=1800)
-        for venv in (VENV,GCS_VENV):
-            # Reparar modo de arquivos gerados por pip sem seguir links do venv.
-            for d,dirs,files in os.walk(venv,followlinks=False):
-                for p in [Path(d),*[Path(d)/f for f in files]]:
-                    if p.is_symlink(): continue
-                    st=p.stat()
-                    os.chown(p,account.pw_uid,svc.pw_gid)
-                    os.chmod(p,0o2750 if p.is_dir() else (0o750 if st.st_mode&0o111 else 0o640))
-        for venv in (VENV,GCS_VENV):
-            cmd([venv/"bin/python","-m","pip","check"],user="mensageria",cwd=ROOT)
+        cmd([AUDIT_VENV/"bin/python","-m","pip","install","pip-audit"],user=operator,cwd=ROOT,timeout=1800)
+        for venv in (VENV,GCS_VENV,AUDIT_VENV):
+            grant_venv_read(venv,account.pw_uid,svc.pw_gid)
+            cmd([venv/"bin/python","-m","pip","--no-cache-dir","check"],user="mensageria",cwd=ROOT)
+        cmd([AUDIT_VENV/"bin/python","-I","-m","pip_audit","--version"],user="mensageria",cwd=ROOT)
         cmd([GCS_VENV/"bin/python","-c","from google.cloud import storage; import google_crc32c"],user="mensageria",cwd=ROOT)
         state_write(state,"dependencias_instaladas")
         print("Validando base nova e testes automatizados...",flush=True)

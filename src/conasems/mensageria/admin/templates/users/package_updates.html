@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% block title %}Atualizações de pacotes{% endblock %}
+{% block breadcrumb %}Administração / Atualizações{% endblock %}
+{% block content %}
+<div class="page-heading">
+    <h1>Atualizações de pacotes</h1>
+    <p>Versões disponíveis para o servidor e os ambientes Python.</p>
+</div>
+{% include "components/admin_tabs.html" %}
+
+{% if data.state == 'uninitialized' %}
+    <div class="alert alert-warning" role="status">Nenhuma consulta registrada. Aguarde a primeira execução do serviço de verificação.</div>
+{% elif data.state != 'ok' %}
+    <div class="alert alert-warning" role="status">Não foi possível ler o resultado da última consulta.</div>
+{% else %}
+    <p class="muted">Última consulta: {{ data.checked_at|local_datetime }} · Atualização diária às 7h (horário do servidor).</p>
+    <div class="metrics-grid">
+    {% for source in data.sources %}
+        <article class="metric-card">
+            <span class="metric-label">{{ source.label }}</span>
+            {% if source.state == 'ok' and not source.stale and not source.apt_uncertain %}
+                <strong class="metric-value">{{ source.count|br_integer }}</strong>
+                <span class="status-label {{ 'status-warning' if source.count else 'status-positive' }}">{{ 'Atualizações disponíveis' if source.count else 'Sem atualizações encontradas' }}</span>
+            {% elif source.state == 'ok' %}
+                <strong class="metric-value">{{ source.count|br_integer }}</strong>
+                <span class="status-label status-warning">Dados não confirmados como atuais</span>
+            {% elif source.state == 'missing' %}
+                <span class="status-label">Ambiente não encontrado</span>
+            {% else %}
+                <span class="status-label status-failed">Consulta indisponível</span>
+            {% endif %}
+        </article>
+    {% endfor %}
+    </div>
+    {% for source in data.sources %}
+    <section class="panel section-spacing">
+        <h2>{{ source.label }}</h2>
+        {% if source.key == 'debian' %}
+            <p class="muted">Somente componentes da lista de monitoramento configurada (segurança, Nginx, SSH e dependências da Mensageria).</p>
+            <p class="muted">Última atualização das listas APT registrada: {{ data.apt_stamp|local_datetime if data.apt_stamp else 'Não confirmada' }}.</p>
+            {% if source.apt_uncertain %}
+                <p class="muted">O cache local pode estar antigo. Atualize as listas APT no terminal e execute uma nova consulta.</p>
+            {% endif %}
+        {% endif %}
+        {% if source.stale %}
+            <div class="alert alert-warning">A consulta tem mais de 36 horas. Os números abaixo são históricos.</div>
+        {% endif %}
+        {% if source.state != 'ok' %}
+            <p>{{ source.error }}</p>
+        {% elif source.rows %}
+            {% set groups = [('Canal de segurança do Debian', source.rows|selectattr('security')|list), ('Demais atualizações Debian', source.rows|rejectattr('security')|list)] if source.key == 'debian' else [('', source.rows)] %}
+            {% for heading, rows in groups %}
+            {% if heading %}<h3>{{ heading }} ({{ rows|length|br_integer }})</h3>{% endif %}
+            {% if rows %}
+            <div class="table-responsive">
+                <table>
+                    <thead><tr><th>Pacote</th>{% if source.key == 'debian' %}<th>Arquitetura</th>{% endif %}<th>Versão instalada</th><th>Versão disponível</th></tr></thead>
+                    <tbody>
+                    {% for item in rows %}
+                        <tr><td><strong>{{ item.name }}</strong></td>{% if source.key == 'debian' %}<td>{{ item.arch }}</td>{% endif %}<td>{{ item.installed }}</td><td>{{ item.available }}</td></tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}<p class="muted">Nenhuma atualização encontrada neste grupo.</p>{% endif %}
+            {% endfor %}
+        {% else %}
+            <p class="muted">Nenhuma versão mais recente encontrada na última consulta.</p>
+        {% endif %}
+        {% if source.key != 'debian' %}
+            {% set audit = data.audits[source.key] %}
+            <h3>Vulnerabilidades conhecidas (pip-audit)</h3>
+            {% if audit.state != 'ok' %}
+                <div class="alert alert-warning">{{ audit.error }}</div>
+            {% else %}
+                <p class="muted">{{ audit.checked|br_integer }} dependências verificadas · {{ audit.skipped|length|br_integer }} não avaliadas.</p>
+                {% if audit.findings %}
+                <div class="table-responsive"><table>
+                    <thead><tr><th>Pacote</th><th>Versão instalada</th><th>Identificador</th><th>Versões com correção informada</th></tr></thead>
+                    <tbody>{% for finding in audit.findings %}
+                    <tr><td>{{ finding.name }}</td><td>{{ finding.installed }}</td><td><span class="status-label status-failed">{{ finding.id }}</span></td><td>{{ finding.fixes|join(', ') if finding.fixes else 'Sem versão informada' }}</td></tr>
+                    {% endfor %}</tbody>
+                </table></div>
+                {% else %}<p>Nenhuma vulnerabilidade conhecida encontrada nos pacotes avaliados.</p>{% endif %}
+                {% if audit.skipped %}<p class="muted">Não avaliados: {{ audit.skipped|join(', ') }}.</p>{% endif %}
+                {% if data.stale %}<p class="muted">Resultado histórico: consulte novamente.</p>{% endif %}
+            {% endif %}
+        {% endif %}
+    </section>
+    {% endfor %}
+{% endif %}
+<p class="muted help-text">Consulta somente informativa. O Debian utiliza o cache local do APT e os ambientes Python consultam versões publicadas no PyPI. Nem toda atualização é de segurança ou compatível com a aplicação; A classificação Debian identifica candidatos anunciados no canal -security, não todos os CVEs aplicáveis. A auditoria Python consulta apenas vulnerabilidades conhecidas de dependências identificadas no PyPI e pode deixar pacotes sem avaliação. Nenhum pacote é instalado pela interface.</p>
+{% endblock %}

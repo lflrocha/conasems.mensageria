@@ -11,6 +11,7 @@ from .views.inbox import register_inbox
 from .views.users import register_users
 from .views.audit import register_audit
 from .views.alerts import register_alerts
+from .views.package_updates import register_package_updates
 from .views.groups import register_groups
 from .views.campaigns import register_campaigns
 from .views.campaign_collections import register_campaign_collections
@@ -325,6 +326,7 @@ def init_admin(app):
     register_users(bp)
     register_audit(bp)
     register_alerts(bp)
+    register_package_updates(bp)
     register_campaigns(bp)
     register_campaign_collections(bp)
     register_reports(bp)

@@ -1,0 +1,11 @@
+[Unit]
+Description=Conasems Mensageria - consulta diaria de atualizacoes
+
+[Timer]
+OnCalendar=*-*-* 07:00:00
+Persistent=true
+AccuracySec=1min
+Unit=conasems-mensageria-updates.service
+
+[Install]
+WantedBy=timers.target

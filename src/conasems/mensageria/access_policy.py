@@ -34,11 +34,11 @@ GROUPS = (
         ("occurrences.view","Consultar ocorrências"),("occurrences.review","Analisar ocorrências"),
     )),
     ("Administração e conta", (
-        ("users.manage","Gerenciar usuários e perfis"),("audit.view","Consultar auditoria administrativa"),("alerts.view","Consultar alertas operacionais"),("account.password","Alterar a própria senha"),
+        ("users.manage","Gerenciar usuários e perfis"),("audit.view","Consultar auditoria administrativa"),("alerts.view","Consultar alertas operacionais"),("updates.view","Consultar atualizações de pacotes"),("account.password","Alterar a própria senha"),
     )),
 )
 KNOWN = frozenset(key for _, rows in GROUPS for key, _ in rows)
-ADMIN_ONLY = frozenset({"users.manage","audit.view","alerts.view","campaigns.delete","finance.manage_rates","occurrences.review","messages.reply.review"})
+ADMIN_ONLY = frozenset({"users.manage","audit.view","alerts.view","updates.view","campaigns.delete","finance.manage_rates","occurrences.review","messages.reply.review"})
 ROLE_PERMISSIONS = {
     "admin": KNOWN,
     "manager": frozenset({
