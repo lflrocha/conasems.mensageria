@@ -1265,3 +1265,39 @@ sob a trava persistente de manutenção. A função de envio e consumo também
 respeita o bloqueio do banco recuperado. Atualize as cópias dos dois scripts
 de backup/restauração utilizadas no Mac e gere um novo backup após a migração.
 A homologação integral em servidor novo fica para após a versão 1.2.
+
+## Indexação e rastreamento (v1.1)
+
+A aplicação privada publica `/robots.txt` na raiz, sem exigir login:
+
+```text
+User-agent: *
+Disallow: /
+```
+
+A regra solicita a todos os rastreadores que respeitem o protocolo, inclusive
+mecanismos de busca e rastreadores automatizados de IA, que não rastreiem
+nenhum caminho. As respostas HTTP da aplicação Flask (inclusive erros)
+também recebem `X-Robots-Tag: noindex, nofollow, nosnippet, noarchive`.
+Não há bloqueio por User-Agent que possa impedir integrações legítimas.
+
+Essas diretivas não são mecanismos de controle de acesso. Robôs que não
+respeitam o protocolo podem ignorá-las; agentes acionados por usuários
+também podem ter comportamento diferente. URLs já conhecidas pelos
+buscadores podem continuar aparecendo sem conteúdo, porque o bloqueio
+de rastreamento impede a leitura do cabeçalho noindex. A proteção real
+dos dados continua sendo responsabilidade da autenticação, permissões,
+MFA e demais controles de segurança.
+
+Não há migração, dependência nova ou alteração no Nginx. O cabeçalho
+é aplicado às respostas Flask, não às respostas geradas diretamente
+pelo proxy. No domínio legado, o robots.txt segue o redirecionamento
+existente para o domínio canônico.
+
+```bash
+mpy scripts/testar_tudo.py --suite indexacao --suite seguranca_http
+sudo systemctl restart conasems-mensageria.service
+curl -fsS https://mensageria.beat-ti.com.br/robots.txt
+curl -fsSI https://mensageria.beat-ti.com.br/admin/login | grep -i '^x-robots-tag:'
+curl -fsS https://mensageria.beat-ti.com.br/health
+```

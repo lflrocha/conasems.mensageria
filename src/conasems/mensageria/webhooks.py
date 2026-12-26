@@ -19,6 +19,7 @@ from .storage import (
 
 from .admin import init_admin
 from .request_security import DEFAULT_BODY_LIMIT, valid_webhook_signature
+from .indexing_policy import register_indexing
 
 
 load_dotenv()
@@ -50,6 +51,8 @@ logger = logging.getLogger(__name__)
 
 
 app = Flask(__name__)
+
+register_indexing(app)
 
 app.config["MAX_CONTENT_LENGTH"] = DEFAULT_BODY_LIMIT
 
