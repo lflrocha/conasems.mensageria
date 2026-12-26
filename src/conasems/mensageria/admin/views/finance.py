@@ -13,7 +13,7 @@ from ...storage import get_connection
 from ...exceptions import MensageriaError
 from ...services.operation_notes import operation_note
 
-from ...services.finance import FinanceService
+from ...services.finance import FinanceService, CAMPAIGN_BUDGET_EDITABLE_STATES
 from ...services.rate_sources import (
     get_source_rate, correct_source, RateSourceConflict
 )
@@ -559,11 +559,10 @@ def register_finance(bp):
 
         campaign = get_campaign(campaign_id)
 
-        if campaign["status"] not in (
-            "draft", "ready", "paused"
-        ):
-
-            abort(409)
+        editable = campaign["status"] in CAMPAIGN_BUDGET_EDITABLE_STATES
+        blocked_post = request.method == "POST" and not editable
+        if blocked_post:
+            flash("O orçamento não pode ser alterado no estado atual da campanha.", "warning")
 
         service = FinanceService()
 
@@ -587,15 +586,13 @@ def register_finance(bp):
         estimate = None
         estimate_error = None
 
-        try:
-
-            estimate = service.estimate(
-                campaign_id
-            )
-
-        except MensageriaError as exc:
-
-            estimate_error = str(exc)
+        # Uma estimativa calculada hoje não representa o custo histórico de
+        # uma campanha concluída. No modo consulta, exiba o orçamento registrado.
+        if editable:
+            try:
+                estimate = service.estimate(campaign_id)
+            except MensageriaError as exc:
+                estimate_error = str(exc)
 
         if request.method == "GET":
 
@@ -611,7 +608,7 @@ def register_finance(bp):
                     estimate["estimated_micros"]
                 )
 
-        if request.method == "POST":
+        if request.method == "POST" and editable:
 
             values = {
                 key: request.form.get(
@@ -645,7 +642,8 @@ def register_finance(bp):
                     campaign_id=campaign_id,
                     amount=values["amount"],
                     operator=current_user.username,
-                    reason=operation_note(values["reason"], "Revisão de orçamento do conjunto." if budget else "Distribuição de orçamento ao conjunto.")
+                    reason=operation_note(values["reason"], "Revisão de orçamento do conjunto." if budget else "Distribuição de orçamento ao conjunto."),
+                    require_editable=True
                 )
 
                 flash(
@@ -663,6 +661,8 @@ def register_finance(bp):
             except MensageriaError as exc:
 
                 flash(str(exc), "danger")
+                if get_campaign(campaign_id)["status"] not in CAMPAIGN_BUDGET_EDITABLE_STATES:
+                    return redirect(url_for("admin.finance_campaign_budget", campaign_id=campaign_id), code=303)
 
         return render_template(
             "finance/campaign_budget.html",
@@ -670,8 +670,9 @@ def register_finance(bp):
             budget=budget,
             estimate=estimate,
             estimate_error=estimate_error,
-            values=values
-        )
+            values=values,
+            editable=editable
+        ), 409 if blocked_post else 200
 
     @bp.get("/financeiro/historico")
     @permission_required("finance.audit")

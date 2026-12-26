@@ -339,7 +339,11 @@
                            campaign_id=campaign.id
                        ) }}">
 
-                        {% if financial.campaign_available is none %}
+                        {% if campaign.status not in ("draft", "ready", "paused") %}
+
+                            Consultar orçamento
+
+                        {% elif financial.campaign_available is none %}
 
                             Autorizar orçamento
 

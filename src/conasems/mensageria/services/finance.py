@@ -19,6 +19,9 @@ from .money import (
 )
 
 
+CAMPAIGN_BUDGET_EDITABLE_STATES = ("draft", "ready", "paused")
+
+
 class FinanceService:
 
     CATEGORIES = (
@@ -390,7 +393,9 @@ class FinanceService:
         campaign_id,
         amount,
         operator,
-        reason
+        reason,
+        *,
+        require_editable=False
     ):
 
         return self._set_budget(
@@ -398,7 +403,8 @@ class FinanceService:
             key=campaign_id,
             amount=amount,
             operator=operator,
-            reason=reason
+            reason=reason,
+            require_editable=require_editable
         )
 
     def _set_budget(
@@ -407,7 +413,9 @@ class FinanceService:
         key,
         amount,
         operator,
-        reason
+        reason,
+        *,
+        require_editable=False
     ):
 
         self.validate_operator(
@@ -445,10 +453,14 @@ class FinanceService:
 
             else:
 
-                RecipientService._get_campaign(
+                campaign = RecipientService._get_campaign(
                     conn,
                     key
                 )
+
+                # Revalida o estado dentro da transação de escrita para o fluxo web.
+                if require_editable and campaign["status"] not in CAMPAIGN_BUDGET_EDITABLE_STATES:
+                    raise MensageriaError("O orçamento não pode ser alterado no estado atual da campanha.")
 
                 committed = self.committed(
                     conn,

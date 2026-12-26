@@ -134,7 +134,7 @@
             {% for s in budget.sets %}
             <tr><td>{{ s.label }}</td><td>{{ s.limit_micros|br_currency_micros if s.limit_micros is not none else "Não autorizado" }}</td><td>{{ s.committed|br_currency_micros }}</td>
                 <td>{% if has_permission(current_user, "finance.approve_budget") %}
-                    <a class="table-link" href="{{ url_for('admin.finance_campaign_budget', campaign_id=s.campaign_id) }}">Revisar orçamento</a>
+                    <a class="table-link" href="{{ url_for('admin.finance_campaign_budget', campaign_id=s.campaign_id) }}">Consultar orçamento</a>
                     {% else %}—{% endif %}</td></tr>
             {% else %}
             <tr><td colspan="4" class="empty-state">Nenhum conjunto.</td></tr>

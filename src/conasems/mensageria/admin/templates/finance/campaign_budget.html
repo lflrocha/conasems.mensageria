@@ -27,12 +27,24 @@
 
 </div>
 
+{% if not editable %}
+<div class="alert alert-info">
+    Consulta de orçamento — {{ status_labels.get(campaign.status, campaign.status) }}.
+    O orçamento não pode ser alterado no estado atual. Os valores abaixo
+    representam o limite registrado e o comprometimento contabilizado,
+    não uma confirmação de fatura.
+</div>
+{% endif %}
+
+{% if editable %}
 {% set current_step = 5 %}
 
 {% include "components/campaign_steps.html" %}
+{% endif %}
 
 <div class="dashboard-grid">
 
+    {% if editable %}
     <section class="panel">
 
         <h2>Estimativa financeira</h2>
@@ -102,6 +114,7 @@
         {% endif %}
 
     </section>
+    {% endif %}
 
     <section class="panel">
 
@@ -143,6 +156,7 @@
 
 </div>
 
+{% if editable %}
 <section class="panel section-spacing">
 
     <h2>Autorizar limite financeiro</h2>
@@ -235,6 +249,8 @@
     </form>
 
 </section>
+
+{% endif %}
 
 {% endblock %}
 
