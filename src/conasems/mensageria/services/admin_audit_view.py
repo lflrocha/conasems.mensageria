@@ -41,6 +41,7 @@ ACTIONS={
     "mfa_challenge":"Desafio MFA", "mfa_enroll":"Ativação MFA",
     "mfa_recovery":"Uso de código de recuperação", "mfa_lock":"Bloqueio de MFA",
     "mfa_reset":"Redefinição MFA pelo terminal",
+    "package_updates_request":"Solicitação de consulta de atualizações",
     "mfa_reset_web":"Redefinição administrativa do MFA", "mfa_reset_notice":"Aviso de redefinição MFA por e-mail", "mfa_disable":"Desativação MFA de consulta",
     "login_lock":"Bloqueio temporário de acesso","unlock_login":"Desbloqueio administrativo de acesso",
     "login":"Entrada no sistema","logout":"Saída do sistema","create_user":"Cadastro de usuário",

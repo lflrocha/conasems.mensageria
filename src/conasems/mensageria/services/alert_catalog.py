@@ -34,5 +34,7 @@ SCHEDULES = {
     "analytics": ("Atualização dos indicadores de cliques", "A cada 30 min: consulta os indicadores agregados dos templates."),
     "backup": ("Geração de backup criptografado", "A cada 6 h: cria a cópia local do banco e arquivos necessários."),
     "backup-upload": ("Envio de backup ao Google Cloud", "A cada 15 min: transfere as cópias criptografadas."),
+    "apt-update": ("Atualização das listas APT", "Diariamente às 00h: atualiza os índices do Debian, sem instalar pacotes."),
+    "updates": ("Consulta de atualizações e vulnerabilidades", "Diariamente às 07h: consulta versões disponíveis e auditorias de dependências."),
     "password-reset": ("E-mails de recuperação de senha", "A cada minuto: processa solicitações de senha."),
 }

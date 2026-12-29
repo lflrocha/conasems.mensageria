@@ -39,10 +39,18 @@ HOOK = Path("/etc/letsencrypt/renewal-hooks/deploy/conasems-mensageria-reload")
 PREFIX = "conasems-mensageria"
 WEB = PREFIX+".service"
 TIMERS = tuple(PREFIX+"-"+x+".timer" for x in
-               ("limits","templates","analytics","backup","backup-upload","monitor","password-reset","updates"))
+               ("limits","templates","analytics","backup","backup-upload","monitor","password-reset","updates","apt-update"))
 SERVICES = (WEB,PREFIX+"-worker.service",PREFIX+"-dispatcher.service")+tuple(
     t.replace(".timer",".service") for t in TIMERS)
-UNITS = SERVICES+TIMERS
+PATHS = (PREFIX+"-updates.path",)
+UNITS = SERVICES+TIMERS+PATHS
+
+# Serviço privilegiado: aceita exclusivamente os modelos fixos revisados.
+UPDATES_PATH_MODEL = '[Unit]\nDescription=Conasems Mensageria - solicitações manuais de consulta de pacotes\n\n[Path]\nPathExists=/var/lib/conasems-mensageria-updates/request.pending\nUnit=conasems-mensageria-updates.service\nTriggerLimitIntervalSec=300\nTriggerLimitBurst=3\n\n[Install]\nWantedBy=multi-user.target\n'
+APT_UNITS = {
+    PREFIX+"-apt-update.service": '[Unit]\nDescription=Conasems Mensageria - Atualizacao das listas APT\nWants=network-online.target\nAfter=network-online.target\n\n[Service]\nType=oneshot\nUser=root\nExecStartPre=/usr/bin/mkdir -p /var/lib/apt/periodic\nExecStart=/usr/bin/apt-get --error-on=any update\nExecStart=/usr/bin/install -o root -g root -m 644 /dev/null /var/lib/apt/periodic/conasems-mensageria-update-success-stamp\nTimeoutStartSec=900\n',
+    PREFIX+"-apt-update.timer": '[Unit]\nDescription=Conasems Mensageria - Atualizar listas APT diariamente\n\n[Timer]\nOnCalendar=*-*-* 00:00:00 America/Sao_Paulo\nPersistent=true\nAccuracySec=1s\n\n[Install]\nWantedBy=timers.target\n',
+}
 STATE_DIRS = tuple(Path("/var/lib")/x for x in
                    (PREFIX+"-backup",PREFIX+"-backup-upload",PREFIX+"-monitor",PREFIX+"-updates"))
 PACKAGES = ("python3","python3-venv","python3-pip","python3-dev","build-essential",
@@ -299,6 +307,14 @@ def unit_source(name):
         fail("Unidade desconhecida.")
     b=secure_read(ROOT/"deploy/systemd"/name,128*1024)
     text=b.decode()
+    if name in PATHS:
+        if text != UPDATES_PATH_MODEL:
+            fail("Modelo de solicitação de atualizações incompatível: "+name)
+        return b
+    if name in APT_UNITS:
+        if text != APT_UNITS[name]:
+            fail("Modelo APT privilegiado incompatível: "+name)
+        return b
     if name.endswith(".service"):
         commands = [line.strip() for line in text.splitlines()
                     if line.lstrip().startswith("Exec")]
@@ -608,7 +624,7 @@ def publish(email):
              +") and all(v.get(k,'')=='' for k in "+repr(META_EMPTY)+") else 'BLOQUEADO')")
     if cmd([VENV/"bin/python","-c",probe],user="mensageria",cwd=ROOT,capture=True)!="OK":
         fail("As flags de saída devem continuar false e as credenciais Meta vazias até a publicação inicial.")
-    for unit in (*TIMERS,*[x for x in SERVICES if x!=WEB]):
+    for unit in (*TIMERS,*PATHS,*[x for x in SERVICES if x!=WEB]):
         active=cmd(["systemctl","show",unit,"-p","ActiveState","--value"],capture=True)
         if active not in ("inactive","failed"):
             fail("Serviço não deve estar ativo antes da publicação: "+unit)

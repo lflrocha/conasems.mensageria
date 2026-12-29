@@ -1,0 +1,11 @@
+[Unit]
+Description=Conasems Mensageria - solicitações manuais de consulta de pacotes
+
+[Path]
+PathExists=/var/lib/conasems-mensageria-updates/request.pending
+Unit=conasems-mensageria-updates.service
+TriggerLimitIntervalSec=300
+TriggerLimitBurst=3
+
+[Install]
+WantedBy=multi-user.target

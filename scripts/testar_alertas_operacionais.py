@@ -161,7 +161,7 @@ class Tests(unittest.TestCase):
 
     def test_periodic_detail_per_service(self):
         def unit(name):
-            if name.endswith(".timer"):
+            if name.endswith((".timer",".path")):
                 return {"ActiveState":"inactive" if "-templates." in name else "active"}
             if "-analytics." in name:
                 return {"ActiveState":"failed","Result":"exit-code"}
@@ -179,13 +179,44 @@ class Tests(unittest.TestCase):
         with patch.object(monitor,"unit",return_value={"ActiveState":"active","Result":"success"}):
             state,detail=monitor.schedules()
             self.assertEqual(state,"ok")
-            self.assertEqual(len(detail.splitlines()),5)
+            self.assertIn("Atualização das listas APT: OK",detail)
+            self.assertIn("Consulta de atualizações e vulnerabilidades: OK",detail)
+            self.assertEqual(len(detail.splitlines()),7)
         with patch.dict(os.environ,{"MENSAGERIA_PASSWORD_RESET_ENABLED":"true"}), \
              patch.object(monitor,"unit",return_value={"ActiveState":"active","Result":"success"}):
             state,detail=monitor.schedules()
             self.assertEqual(state,"ok")
             self.assertIn("E-mails de recuperação de senha: OK",detail)
-            self.assertEqual(len(detail.splitlines()),6)
+            self.assertEqual(len(detail.splitlines()),8)
+
+    def test_apt_failed_and_stale(self):
+        def unit(name):
+            if name.endswith((".timer",".path")):
+                return {"ActiveState":"active"}
+            if name.endswith("-apt-update.service"):
+                return {"ActiveState":"inactive","Result":"success"}
+            return {"ActiveState":"inactive","Result":"success"}
+        with patch.object(monitor,"unit",side_effect=unit):
+            for stamp in (None,1000,900000):
+                with patch.object(monitor.package_updates,"apt_stamp",return_value=stamp), \
+                     patch.object(monitor.time,"time",return_value=200000):
+                    state,detail=monitor.schedules()
+                    self.assertEqual(state,"problem")
+                    self.assertIn("Atualização das listas APT: Problema",detail)
+            with patch.object(monitor.package_updates,"apt_stamp",return_value=199000), \
+                 patch.object(monitor.time,"time",return_value=200000):
+                state,detail=monitor.schedules()
+                self.assertEqual(state,"ok")
+                self.assertIn("Atualização das listas APT: OK",detail)
+
+        def failed(name):
+            if name.endswith("-apt-update.service"):
+                return {"ActiveState":"failed","Result":"exit-code"}
+            return unit(name)
+        with patch.object(monitor,"unit",side_effect=failed):
+            state,detail=monitor.schedules()
+        self.assertEqual(state,"problem")
+        self.assertIn("Atualização das listas APT: Problema — Última execução falhou.",detail)
 
     def test_database_error_safe(self):
         exc=sqlite3.OperationalError("PRIVATE_MARKER")

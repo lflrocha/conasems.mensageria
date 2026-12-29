@@ -1,0 +1,12 @@
+[Unit]
+Description=Conasems Mensageria - Atualizacao das listas APT
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=root
+ExecStartPre=/usr/bin/mkdir -p /var/lib/apt/periodic
+ExecStart=/usr/bin/apt-get --error-on=any update
+ExecStart=/usr/bin/install -o root -g root -m 644 /dev/null /var/lib/apt/periodic/conasems-mensageria-update-success-stamp
+TimeoutStartSec=900

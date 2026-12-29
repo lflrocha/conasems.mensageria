@@ -4,7 +4,7 @@ Plataforma institucional de comunicação do Conselho Nacional de Secretarias Mu
 
 O sistema centraliza campanhas de comunicação, contatos e consentimentos, atendimento, acompanhamento de entregas, indicadores, gestão financeira e relatórios. A interface administrativa é uma aplicação web própria, sem dependência do Plone.
 
-**Versão 1.2.1 — recuperação administrativa do MFA.** Validação funcional concluída em 26/12/2026, com 82 suítes e 457 testes automatizados aprovados, sem falhas, erros ou testes ignorados. A homologação integral da instalação e restauração em servidor novo permanece como etapa final.
+**Versão 1.2.2 — automação de manutenção.** Validação funcional concluída em 29/12/2026, com 84 suítes e 465 testes automatizados aprovados, sem falhas, erros ou testes ignorados. A homologação integral em servidor independente permanece planejada.
 
 - Administração: <https://mensageria.beat-ti.com.br/admin/>
 - Saúde da aplicação: <https://mensageria.beat-ti.com.br/health>
@@ -38,6 +38,7 @@ O sistema centraliza campanhas de comunicação, contatos e consentimentos, aten
 23. [Monitoramento de atualizações](#monitoramento-de-atualizações-de-pacotes-v11)
 24. [Interface e usabilidade](#24-interface-e-usabilidade-v12)
 25. [Redefinição administrativa do MFA](#25-redefinição-administrativa-do-mfa-v121)
+26. [Automação das consultas de pacotes](#26-automação-das-consultas-de-pacotes-v122)
 
 ## 1. Funcionalidades
 
@@ -746,6 +747,7 @@ O tempo varia conforme o ambiente. A execução retorna código diferente de zer
 | 1.1.1 | Consulta de orçamento de campanhas encerradas. |
 | 1.2.0 | Responsividade, menu mobile, organização de usuários, cache de recursos estáticos e manual integrado. |
 | 1.2.1 | Redefinição administrativa segura do MFA. |
+| 1.2.2 | Automação do APT e consultas administrativas de pacotes. |
 
 ### Validação da versão 1.2
 
@@ -1523,6 +1525,67 @@ os fatores MFA existentes.
 - 457 testes aprovados.
 - Nenhuma falha, erro ou teste ignorado.
 - Tempo registrado: 51,631 segundos.
+
+A homologação integral da instalação e restauração
+em servidor independente permanece pendente.
+
+## 26. Automação das consultas de pacotes (v1.2.2)
+
+A versão 1.2.2 automatiza a atualização das listas APT
+e permite solicitar consultas de pacotes pela interface
+administrativa.
+
+### Agendamentos
+
+| Horário | Atividade |
+|---|---|
+| 00h00 | Atualização das listas APT |
+| 07h00 | Consulta de versões e vulnerabilidades |
+| Sob demanda | Consulta solicitada pelo administrador |
+
+A atualização das listas APT não instala pacotes.
+A instalação de atualizações permanece exclusivamente manual.
+
+### Unidades systemd
+
+- conasems-mensageria-apt-update.service
+- conasems-mensageria-apt-update.timer
+- conasems-mensageria-updates.service
+- conasems-mensageria-updates.timer
+- conasems-mensageria-updates.path
+
+As novas unidades integram o instalador automatizado,
+o procedimento de restauração e o monitor operacional.
+
+### Consulta pela interface
+
+A opção Consultar agora está disponível em
+Administração, Atualizações, exclusivamente para
+administradores autenticados.
+
+O acionamento ocorre por uma unidade systemd do tipo path,
+sem execução de sudo pela interface e sem elevação
+dos privilégios do usuário de serviço.
+
+São aplicados:
+
+- Proteção CSRF.
+- Registro na auditoria administrativa.
+- Intervalo mínimo de cinco minutos entre solicitações.
+- Bloqueio de consultas simultâneas.
+- Isolamento do serviço de consulta.
+- Bloqueio de acesso ao banco, credenciais e backups.
+- Monitoramento de falhas dos serviços.
+- Alerta para listas APT desatualizadas há mais de 48 horas.
+
+### Testes de regressão
+
+Validação realizada em 29/12/2026:
+
+- 84 suítes aprovadas.
+- 465 testes aprovados.
+- Nenhuma falha, erro ou teste ignorado.
+- Tempo total: 52,340 segundos.
 
 A homologação integral da instalação e restauração
 em servidor independente permanece pendente.

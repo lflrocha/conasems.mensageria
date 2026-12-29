@@ -64,7 +64,7 @@ class Tests(unittest.TestCase):
             for name in inst.UNITS:
                 data=inst.unit_source(name)
                 self.assertTrue(data)
-                if name.endswith(".service"):
+                if name.endswith(".service") and name not in inst.APT_UNITS:
                     self.assertIn(b"User=mensageria",data)
                     self.assertIn(b"Group=mensageria",data)
             monitor=inst.unit_source(inst.PREFIX+"-monitor.service").decode()
@@ -79,8 +79,35 @@ class Tests(unittest.TestCase):
                      "ReadOnlyPaths=/opt/conasems.mensageria/data/mensageria.db",
                      "InaccessiblePaths=-/opt/conasems.mensageria/data/.admin_mfa.key"):
             self.assertIn(line,monitor)
-        self.assertEqual(len(inst.TIMERS),8)
-        self.assertEqual(len(inst.SERVICES),11)
+        self.assertEqual(len(inst.TIMERS),9)
+        self.assertEqual(len(inst.SERVICES),12)
+        self.assertIn(inst.PREFIX+"-updates.path",inst.UNITS)
+        name=inst.PREFIX+"-updates.path"
+        valid=(PROJECT/"deploy/systemd"/name).read_bytes()
+        with patch.object(inst,"secure_read",return_value=valid):
+            self.assertEqual(inst.unit_source(name),valid)
+        with patch.object(inst,"secure_read",return_value=valid.replace(b"updates.service",b"apt-update.service")):
+            with self.assertRaises(inst.InstallError):
+                inst.unit_source(name)
+
+    def test_apt_units_exact_root_allowlist(self):
+        for name, source in inst.APT_UNITS.items():
+            valid=(PROJECT/"deploy/systemd"/name).read_bytes()
+            self.assertEqual(valid,source.encode())
+            with patch.object(inst,"secure_read",return_value=valid):
+                self.assertEqual(inst.unit_source(name),valid)
+            for invalid in (valid+b"\nExecStartPost=/bin/true\n",
+                            valid.replace(b"apt-get",b"apt").replace(b"00:00:00",b"01:00:00")):
+                with patch.object(inst,"secure_read",return_value=invalid):
+                    with self.assertRaises(inst.InstallError):
+                        inst.unit_source(name)
+        service=inst.APT_UNITS[inst.PREFIX+"-apt-update.service"]
+        self.assertIn("User=root",service)
+        self.assertIn("apt-get --error-on=any update",service)
+        self.assertNotIn("/opt/",service)
+        self.assertNotIn("EnvironmentFile=",service)
+        self.assertNotIn("upgrade",service)
+        self.assertIn("Persistent=true",inst.APT_UNITS[inst.PREFIX+"-apt-update.timer"])
 
     def test_monitor_boot_wait_only_exact_command(self):
         name = inst.PREFIX+"-monitor.service"

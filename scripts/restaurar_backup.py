@@ -35,10 +35,11 @@ MARKER = BASE / "em-andamento"
 CONF_DIR = Path("/etc/systemd/system")
 PREFIX = "conasems-mensageria"
 TIMERS = tuple(PREFIX + "-" + x + ".timer" for x in
-               ("limits", "templates", "analytics", "backup", "backup-upload", "monitor", "password-reset", "updates"))
+               ("limits", "templates", "analytics", "backup", "backup-upload", "monitor", "password-reset", "updates", "apt-update"))
 WEB, WORKER, DISPATCH = (PREFIX + s + ".service" for s in ("", "-worker", "-dispatcher"))
 SERVICES = (WEB, WORKER, DISPATCH) + tuple(t.replace(".timer", ".service") for t in TIMERS)
-UNITS = TIMERS + SERVICES
+PATHS = (PREFIX+"-updates.path",)
+UNITS = TIMERS + PATHS + SERVICES
 FLAGS = ("MENSAGERIA_DISPATCHER_ENABLED", "MENSAGERIA_INBOX_REPLY_ENABLED",
          "MENSAGERIA_INBOX_REPLY_STAFF_ENABLED", "MENSAGERIA_SMTP_ENABLED",
          "MENSAGERIA_ALERTS_ENABLED", "MENSAGERIA_PASSWORD_RESET_ENABLED")
@@ -346,7 +347,7 @@ def unit_states():
     # Ausência de unidades extras que possam acessar a base.
     for line in ctl("list-unit-files",PREFIX+"*","--no-legend","--no-pager").splitlines():
         parts = line.split()
-        if parts and parts[0].endswith((".service",".timer")) and parts[0] not in UNITS:
+        if parts and parts[0].endswith((".service",".timer",".path")) and parts[0] not in UNITS:
             fail("Unidade adicional não prevista: " + parts[0])
     return result
 
@@ -376,7 +377,7 @@ def install_gates():
 
 
 def stop_all():
-    ctl("stop",*TIMERS,timeout=300)
+    ctl("stop",*TIMERS,*PATHS,timeout=300)
     ctl("stop",*SERVICES,timeout=4200)
     if any(v not in ("inactive","failed") for v in unit_states().values()):
         fail("Ainda há serviço ou timer em execução.")
@@ -633,7 +634,7 @@ def resume():
         save_state(job,state,"retomando")
         MARKER.unlink()
         backup.sync_path(BASE)
-        targets=[u for u in (WEB,WORKER,*TIMERS)
+        targets=[u for u in (WEB,WORKER,*TIMERS,*PATHS)
                  if state["unidades_anteriores"].get(u)=="active"]
         try:
             if targets:

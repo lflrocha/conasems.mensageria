@@ -282,4 +282,17 @@ class HttpTests(unittest.TestCase):
             actor.return_value = {"session_version":2}
             self.assertEqual(client.get(url).status_code, 403)
             self.assertEqual(client.post(url).status_code,405)
+            self.assertEqual(client.post(url+"/consultar").status_code,403)
+            actor.return_value={"session_version":1,"id":"admin","username":"admin"}
+            with patch.object(view.AdminUserService,"audit") as audit, \
+                 patch.object(view.updates_requests,"request_refresh",return_value="requested") as queue:
+                self.assertEqual(client.post(url+"/consultar").status_code,303)
+                queue.assert_called_once()
+                audit.assert_called_once()
+                for role in ("manager","operator","viewer"):
+                    with client.session_transaction() as session:
+                        session["_user_id"]=role
+                        session["_fresh"]=True
+                    self.assertEqual(client.post(url+"/consultar").status_code,403)
+                queue.assert_called_once()
             self.assertEqual(snap.call_count,1)

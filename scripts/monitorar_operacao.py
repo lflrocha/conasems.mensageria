@@ -21,7 +21,7 @@ from conasems.mensageria.storage import get_db_path
 from conasems.mensageria.services.dispatch_monitor import read_runtime
 from conasems.mensageria.services.operational_alerts import Observation, cycle, report
 from conasems.mensageria.services.smtp_service import mailbox, EmailError, SMTPService
-from conasems.mensageria.services import recovery_hold
+from conasems.mensageria.services import recovery_hold, package_updates
 from conasems.mensageria.services.alert_catalog import LABELS, SCHEDULES
 import backup_mensageria as backup
 import backup_externo as external
@@ -101,7 +101,9 @@ def schedules():
         try:
             timer=unit("conasems-mensageria-"+name+".timer")
             job=unit("conasems-mensageria-"+name+".service")
-            if timer.get("ActiveState")!="active":
+            if name=="updates" and unit("conasems-mensageria-updates.path").get("ActiveState")!="active":
+                state,detail="problem","Acionamento manual da consulta não está ativo."
+            elif timer.get("ActiveState")!="active":
                 state,detail="problem","Agendamento não está ativo."
             elif job.get("ActiveState")=="missing":
                 state,detail="problem","Serviço não instalado."
@@ -111,6 +113,13 @@ def schedules():
                 state,detail="ok","Agendamento ativo; serviço em execução."
             elif job.get("ActiveState")=="inactive" and job.get("Result")=="success":
                 state,detail="ok","Agendamento ativo; sem falha registrada."
+                if name=="apt-update":
+                    stamp=package_updates.apt_stamp()
+                    age=time.time()-stamp if stamp is not None else None
+                    if age is None or not -300<=age<=package_updates.APT_STALE_SECONDS:
+                        state,detail="problem","Não há registro válido de atualização das listas APT nas últimas 48 horas."
+                    else:
+                        detail=f"Listas APT atualizadas há {max(0,age)/3600:.1f} h."
             elif job.get("ActiveState")=="inactive" and job.get("Result") not in (None,"success"):
                 state,detail="problem","Última execução não foi bem-sucedida."
             else:

@@ -8,6 +8,23 @@
 </div>
 {% include "components/admin_tabs.html" %}
 
+{% if refresh is defined %}
+<div class="panel section-spacing">
+    <form method="post" action="{{ url_for('admin.user_package_updates_refresh') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="btn btn-primary" type="submit" {% if refresh not in ('ready','error','interrupted') %}disabled{% endif %}>Consultar agora</button>
+        {% if refresh == 'queued' %}<span role="status">Consulta solicitada; aguardando execução.</span>
+        {% elif refresh == 'running' %}<span role="status">Consulta em andamento.</span>
+        {% elif refresh == 'delayed' %}<span class="status-label status-warning" role="status">Consulta pendente há mais de dois minutos. Verifique o serviço.</span>
+        {% elif refresh == 'cooldown' %}<span role="status">Aguarde cinco minutos entre consultas.</span>
+        {% elif refresh in ('error','error_wait','interrupted') %}<span class="status-label status-warning" role="status">A última consulta falhou ou foi interrompida.</span>
+        {% elif refresh == 'unavailable' %}<span class="status-label status-warning" role="status">Solicitação indisponível.</span>
+        {% endif %}
+    </form>
+    <p class="muted">Consulta as versões e vulnerabilidades, sem instalar pacotes nem atualizar as listas APT. Atualize a página para acompanhar o resultado.</p>
+</div>
+{% endif %}
+
 {% if data.state == 'uninitialized' %}
     <div class="alert alert-warning" role="status">Nenhuma consulta registrada. Aguarde a primeira execução do serviço de verificação.</div>
 {% elif data.state != 'ok' %}
@@ -39,7 +56,7 @@
             <p class="muted">Somente componentes da lista de monitoramento configurada (segurança, Nginx, SSH e dependências da Mensageria).</p>
             <p class="muted">Última atualização das listas APT registrada: {{ data.apt_stamp|local_datetime if data.apt_stamp else 'Não confirmada' }}.</p>
             {% if source.apt_uncertain %}
-                <p class="muted">O cache local pode estar antigo. Atualize as listas APT no terminal e execute uma nova consulta.</p>
+                <p class="muted">O cache local pode estar antigo. Aguarde a atualização diária das listas APT, à meia-noite, ou atualize-as no terminal. Depois, execute uma nova consulta.</p>
             {% endif %}
         {% endif %}
         {% if source.stale %}

@@ -235,6 +235,13 @@ class Tests(unittest.TestCase):
             with self.assertRaises(restore.RestoreError):
                 restore.install_gates()
 
+    def test_apt_scheduler_in_maintenance_gate(self):
+        self.assertIn(restore.PREFIX+"-apt-update.timer",restore.TIMERS)
+        self.assertIn(restore.PREFIX+"-apt-update.service",restore.SERVICES)
+        self.assertIn(restore.PREFIX+"-apt-update.service",restore.UNITS)
+        self.assertIn(restore.PREFIX+"-updates.path",restore.PATHS)
+        self.assertIn(restore.PREFIX+"-updates.path",restore.UNITS)
+
     def test_resume_never_starts_dispatcher(self):
         stage,meta,_=self.extract()
         job,state=self.saved()
