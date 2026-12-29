@@ -131,7 +131,7 @@ def inspect_candidate(db, key, backup_id, *, check_key=None, initial=True):
             for table in ("admin_sessions", "admin_mfa_challenges", "admin_mfa_recovery"):
                 if conn.execute("SELECT 1 FROM " + table + " LIMIT 1").fetchone():
                     fail("A cópia ainda contém sessões, desafios ou códigos antigos.")
-            for table in ("admin_password_resets","admin_password_reset_limits"):
+            for table in ("admin_password_resets","admin_password_reset_limits","admin_mfa_reset_notices"):
                 if conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?",(table,)).fetchone():
                     if conn.execute("SELECT 1 FROM "+table+" LIMIT 1").fetchone():
                         fail("A cópia contém solicitações antigas de recuperação de senha.")

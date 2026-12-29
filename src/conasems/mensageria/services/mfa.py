@@ -401,6 +401,22 @@ class MFAService:
         finally:
             conn.close()
 
+    def _replace_factor(self, conn, user, now, *, disable=False):
+        """Chamar somente sob transação e após autorização do responsável."""
+        i = user["id"]
+        if disable and required(user["role"]):
+            raise MensageriaError("MFA obrigatório para este perfil.")
+        code = None if disable else new_recovery()
+        digest = None if disable else recovery_digest(self.key(),i,code,reset=True)
+        for table in ("admin_mfa_challenges","admin_mfa_recovery","admin_mfa_factors",
+                      "admin_mfa_attempts","admin_mfa_resets"):
+            conn.execute(f"DELETE FROM {table} WHERE user_id=?", (i,))
+        if not disable:
+            conn.execute("INSERT INTO admin_mfa_resets(user_id,digest,expires_at) VALUES(?,?,?)",
+                         (i,digest,now+RESET_SECONDS))
+        conn.execute("UPDATE admin_users SET session_version=session_version+1 WHERE id=?", (i,))
+        return code
+
     def reset(self, username, operator, *, disable=False):
         """Operação exclusiva do terminal: não emite sessão nem altera senha ou perfil."""
         if not isinstance(operator,str) or not 1 <= len(operator.strip()) <= 100:
@@ -412,17 +428,7 @@ class MFAService:
             if not user:
                 raise MensageriaError("Usuário ativo não encontrado.")
             i = user["id"]
-            if disable and required(user["role"]):
-                raise MensageriaError("MFA obrigatório para este perfil.")
-            code = None if disable else new_recovery()
-            digest = None if disable else recovery_digest(self.key(),i,code,reset=True)
-            for table in ("admin_mfa_challenges","admin_mfa_recovery","admin_mfa_factors",
-                          "admin_mfa_attempts","admin_mfa_resets"):
-                conn.execute(f"DELETE FROM {table} WHERE user_id=?", (i,))
-            if not disable:
-                conn.execute("INSERT INTO admin_mfa_resets(user_id,digest,expires_at) VALUES(?,?,?)",
-                             (i,digest,now+RESET_SECONDS))
-            conn.execute("UPDATE admin_users SET session_version=session_version+1 WHERE id=?", (i,))
+            code = self._replace_factor(conn,user,now,disable=disable)
             self.audit(conn, action="mfa_disable" if disable else "mfa_reset",outcome="success",
                        user_id=i, username=operator.strip(),details={"target_user_id":i})
             return {"username":user["username"],"code":code,"expires_in":RESET_SECONDS if code else None}

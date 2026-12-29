@@ -4,7 +4,7 @@ Plataforma institucional de comunicação do Conselho Nacional de Secretarias Mu
 
 O sistema centraliza campanhas de comunicação, contatos e consentimentos, atendimento, acompanhamento de entregas, indicadores, gestão financeira e relatórios. A interface administrativa é uma aplicação web própria, sem dependência do Plone.
 
-**Versão 1.2.0 — usabilidade e documentação.** Validação funcional concluída em 26/12/2026, com 80 suítes e 447 testes automatizados aprovados, sem falhas, erros ou testes ignorados. A homologação integral da instalação e restauração em servidor novo permanece como etapa final.
+**Versão 1.2.1 — recuperação administrativa do MFA.** Validação funcional concluída em 26/12/2026, com 82 suítes e 457 testes automatizados aprovados, sem falhas, erros ou testes ignorados. A homologação integral da instalação e restauração em servidor novo permanece como etapa final.
 
 - Administração: <https://mensageria.beat-ti.com.br/admin/>
 - Saúde da aplicação: <https://mensageria.beat-ti.com.br/health>
@@ -37,6 +37,7 @@ O sistema centraliza campanhas de comunicação, contatos e consentimentos, aten
 22. [Indexação e rastreamento](#indexação-e-rastreamento-v11)
 23. [Monitoramento de atualizações](#monitoramento-de-atualizações-de-pacotes-v11)
 24. [Interface e usabilidade](#24-interface-e-usabilidade-v12)
+25. [Redefinição administrativa do MFA](#25-redefinição-administrativa-do-mfa-v121)
 
 ## 1. Funcionalidades
 
@@ -744,6 +745,7 @@ O tempo varia conforme o ambiente. A execução retorna código diferente de zer
 | 1.1.0 | Segurança, MFA, sessões, privacidade, backups, recuperação, alertas e infraestrutura. |
 | 1.1.1 | Consulta de orçamento de campanhas encerradas. |
 | 1.2.0 | Responsividade, menu mobile, organização de usuários, cache de recursos estáticos e manual integrado. |
+| 1.2.1 | Redefinição administrativa segura do MFA. |
 
 ### Validação da versão 1.2
 
@@ -1480,3 +1482,47 @@ Executar as suítes específicas:
     mpy scripts/testar_tudo.py --suite usuarios_interface
     mpy scripts/testar_tudo.py --suite seguranca_http
     mpy scripts/testar_tudo.py --suite permissoes
+
+## 25. Redefinição administrativa do MFA (v1.2.1)
+
+A versão 1.2.1 acrescenta a redefinição administrativa
+da autenticação multifator.
+
+A funcionalidade está disponível em Administração,
+Usuários, Editar usuário, exclusivamente para
+o perfil Administrador.
+
+### Controles de segurança
+
+- Confirmação da senha do administrador.
+- Validação de um novo código TOTP do administrador.
+- Confirmação explícita da operação.
+- Revogação das sessões do usuário.
+- Invalidação do autenticador e dos códigos anteriores.
+- Código de recadastro de uso único, válido por 15 minutos.
+- Registro da operação na auditoria administrativa.
+- Notificação por e-mail sem exposição do código.
+- Preservação da senha e das permissões do usuário.
+- Manutenção da obrigatoriedade do MFA por perfil.
+- Recuperação da própria conta administrativa pelo
+  procedimento de emergência no terminal.
+
+### Migração
+
+Para atualizar uma instalação existente:
+
+    mpy scripts/mfa.py migrar
+    mpy scripts/mfa.py migrar --confirmar
+
+A migração cria a estrutura de notificações sem remover
+os fatores MFA existentes.
+
+### Testes automatizados
+
+- 82 suítes aprovadas.
+- 457 testes aprovados.
+- Nenhuma falha, erro ou teste ignorado.
+- Tempo registrado: 51,631 segundos.
+
+A homologação integral da instalação e restauração
+em servidor independente permanece pendente.

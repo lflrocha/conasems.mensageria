@@ -251,7 +251,8 @@ def init_admin(app):
         # Só as duas operações de importação autorizadas precisam de 55 MiB.
         request.max_content_length = DEFAULT_BODY_LIMIT
         if request.endpoint in ("admin.login", "admin.account_security",
-                                "admin.password_reset_request", "admin.password_reset_confirm"):
+                                "admin.password_reset_request", "admin.password_reset_confirm",
+                                "admin.user_mfa_reset"):
             request.max_content_length = LOGIN_BODY_LIMIT
         elif request.method == "POST":
             upload_permission = {

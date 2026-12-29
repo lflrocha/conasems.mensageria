@@ -33,4 +33,17 @@
     <div class="form-actions"><a class="btn btn-outline" href="{{ url_for('admin.users') }}">Cancelar</a><button class="btn btn-primary" type="submit">Salvar usuário</button></div>
   </form>
 </section>
+{% if not creating and current_user and item.active %}
+<section class="panel section-spacing">
+  <h2>Autenticação em dois fatores (MFA)</h2>
+  {% if item.mfa_reset_pending %}<p>Recadastro pendente.</p>
+  {% elif item.mfa_enrolled %}<p>MFA configurado.</p>
+  {% else %}<p>MFA ainda não configurado.</p>{% endif %}
+  {% if item.id == current_user.id %}
+    <p class="muted">Para recuperar o MFA da sua própria conta, use os códigos de recuperação ou o procedimento administrativo pelo terminal.</p>
+  {% elif item.mfa_enrolled or item.mfa_reset_pending %}
+    <a class="btn btn-outline" href="{{ url_for('admin.user_mfa_reset',user_id=item.id) }}">Redefinir MFA</a>
+  {% endif %}
+</section>
+{% endif %}
 {% endblock %}

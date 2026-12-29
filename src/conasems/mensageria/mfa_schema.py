@@ -29,9 +29,15 @@ CREATE TABLE IF NOT EXISTS admin_mfa_resets (
     digest TEXT NOT NULL,
     expires_at INTEGER NOT NULL
 );
+CREATE TABLE IF NOT EXISTS admin_mfa_reset_notices (
+    user_id INTEGER PRIMARY KEY REFERENCES admin_users(id) ON DELETE CASCADE,
+    actor_id INTEGER NOT NULL REFERENCES admin_users(id),
+    recipient TEXT NOT NULL,
+    requested_at INTEGER NOT NULL
+);
 """
 TABLES = ("admin_mfa_factors", "admin_mfa_recovery", "admin_mfa_challenges",
-          "admin_mfa_attempts", "admin_mfa_resets")
+          "admin_mfa_attempts", "admin_mfa_resets", "admin_mfa_reset_notices")
 
 
 def missing_tables(conn):

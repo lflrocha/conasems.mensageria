@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}MFA redefinido{% endblock %}
+{% block breadcrumb %}Administração / Usuários / MFA redefinido{% endblock %}
+{% block content %}
+<div class="page-heading"><h1>MFA redefinido</h1></div>
+<section class="panel">
+  <p>Conta: <strong>{{ item.name }}</strong> ({{ item.username }})</p>
+  <p>As sessões, o autenticador e os códigos antigos foram invalidados.</p>
+  <h2>Código de recadastro (uso único)</h2>
+  <p><code>{{ result.code }}</code></p>
+  <p>Válido por 15 minutos. Entregue por um canal seguro após confirmar a identidade.
+     O usuário deverá entrar com a própria senha e informar este código juntamente com o código do novo autenticador.</p>
+  <p>O código não será exibido novamente. Se expirar, solicite uma nova redefinição.</p>
+  {% if result.notification_queued %}
+    <p>Aviso de segurança por e-mail enfileirado (sem o código de recadastro).</p>
+  {% else %}<p>Aviso por e-mail não enfileirado; informe o usuário diretamente.</p>{% endif %}
+  <a class="btn btn-primary" href="{{ url_for('admin.user_edit',user_id=item.id) }}">Voltar ao cadastro</a>
+</section>
+{% endblock %}

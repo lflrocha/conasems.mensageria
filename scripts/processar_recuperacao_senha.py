@@ -4,6 +4,9 @@ import json
 import sys
 from dotenv import load_dotenv
 from conasems.mensageria.services.password_reset import ResetService
+from conasems.mensageria.services.mfa import MFAService
+from conasems.mensageria.services.admin_users import AdminUserService
+from conasems.mensageria.services.mfa_admin_reset import deliver_one
 
 def main():
     p=argparse.ArgumentParser(description=__doc__)
@@ -13,8 +16,9 @@ def main():
     try:
         service=ResetService()
         state=service.deliver_one()
-        print(json.dumps({"resultado":state}))
-        return 1 if state in ("uncertain","failed") else 0
+        notice=deliver_one(MFAService(AdminUserService.audit))
+        print(json.dumps({"resultado":state,"aviso_mfa":notice}))
+        return 1 if any(x in ("uncertain","failed") for x in (state,notice)) else 0
     except Exception as exc:
         print("Falha na fila de recuperação: "+type(exc).__name__,file=sys.stderr)
         return 1

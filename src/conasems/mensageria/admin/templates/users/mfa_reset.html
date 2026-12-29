@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Redefinir MFA{% endblock %}
+{% block breadcrumb %}Administração / Usuários / Redefinir MFA{% endblock %}
+{% block content %}
+<a class="back-link" href="{{ url_for('admin.user_edit',user_id=item.id) }}">← Voltar ao cadastro</a>
+<div class="page-heading"><h1>Redefinir MFA</h1></div>
+<section class="panel">
+  <p><strong>{{ item.name }}</strong> ({{ item.username }})</p>
+  <p>A redefinição revoga todas as sessões, códigos de recuperação e o autenticador anterior.
+     A senha do usuário não será alterada. Confirme a identidade do usuário por um canal confiável antes de continuar.</p>
+  <p>O código de recadastro será exibido uma única vez e terá validade de 15 minutos.
+     Entregue-o ao usuário por um canal seguro, separado da senha.</p>
+  <form method="post" action="{{ url_for('admin.user_mfa_reset',user_id=item.id) }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="version" value="{{ item.session_version }}">
+    <div class="form-field"><label for="current_password">Sua senha de administrador</label>
+      <input class="form-control" type="password" name="current_password" id="current_password" required maxlength="128" autocomplete="current-password">
+    </div>
+    <div class="form-field"><label for="code">Código atual do seu autenticador</label>
+      <input class="form-control" name="code" id="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required autocomplete="one-time-code">
+      <small class="muted">Se acabou de entrar, aguarde o próximo código.</small>
+    </div>
+    <p><label><input type="checkbox" name="confirm" value="1" required> Confirmo a identidade do usuário e autorizo a redefinição.</label></p>
+    <div class="form-actions"><a class="btn btn-outline" href="{{ url_for('admin.user_edit',user_id=item.id) }}">Cancelar</a><button class="btn btn-primary" type="submit">Redefinir MFA</button></div>
+  </form>
+</section>
+{% endblock %}

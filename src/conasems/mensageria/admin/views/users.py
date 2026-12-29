@@ -5,6 +5,9 @@ from flask_login import current_user, login_required, logout_user
 from ...storage import get_connection
 from ...exceptions import MensageriaError
 from ...services import user_management as service
+from ...services import mfa_admin_reset
+from ...services.admin_users import AdminUserService
+from .. import auth
 from ..permissions import permission_required
 from ...access_policy import GROUPS,ROLE_LABELS,role_allowed
 from ...services.inbox_replies import enabled as replies_enabled
@@ -69,6 +72,39 @@ def register_users(bp):
                 flash(str(exc),"warning")
                 return redirect(url_for("admin.user_edit",user_id=user_id),code=303)
         return render_template("users/form.html",item=item,creating=False)
+
+    @bp.route("/administracao/usuarios/<int:user_id>/mfa",methods=["GET","POST"])
+    @permission_required("users.manage")
+    def user_mfa_reset(user_id):
+        if user_id == current_user.id:
+            abort(403)
+        c = get_connection()
+        try:
+            service.administrator(c,current_user.id)
+            item = next((u for u in service.users(c) if u["id"]==user_id),None)
+        finally:
+            c.close()
+        if not item:
+            abort(404)
+        if not item["active"] or not (item["mfa_enrolled"] or item["mfa_reset_pending"]):
+            abort(409)
+        if request.method == "POST":
+            if request.form.get("confirm") != "1":
+                flash("Confirme a redefinição do MFA.","warning")
+                return redirect(url_for("admin.user_mfa_reset",user_id=user_id),code=303)
+            try:
+                result = mfa_admin_reset.reset(
+                    auth.mfa_service(),auth.session_service(),AdminUserService(),
+                    token=session.get("admin_session_token"),identity=current_user.get_id(),
+                    target_id=user_id,version=request.form.get("version",type=int),
+                    password=request.form.get("current_password",""),
+                    code=request.form.get("code",""),ip=auth.client_ip())
+            except MensageriaError as exc:
+                flash(str(exc),"warning")
+                return redirect(url_for("admin.user_mfa_reset",user_id=user_id),code=303)
+            # Never put reset codes in cookies, flash, query strings or logs.
+            return render_template("users/mfa_reset_result.html",item=item,result=result)
+        return render_template("users/mfa_reset.html",item=item)
 
     @bp.route("/administracao/usuarios/<int:user_id>/senha",methods=["GET","POST"])
     @permission_required("users.manage")
