@@ -159,6 +159,19 @@ class Tests(unittest.TestCase):
             (d/"manifesto.json").unlink()
             self.assertEqual(monitor.local_backup(now)[0],"problem")
 
+    def test_cloud_retention_alert_distinguishes_old_receipts(self):
+        with patch.object(monitor.external,"status",return_value={
+                "alerta":True,"retencao_sem_confirmacao":2}):
+            state, detail=monitor.remote_backup(0)
+            self.assertEqual(state,"problem")
+            self.assertIn("mais de 14 dias",detail)
+            self.assertIn(": 2.",detail)
+        with patch.object(monitor.external,"status",side_effect=PermissionError("private")):
+            state, detail=monitor.remote_backup(0)
+            self.assertEqual(state,"problem")
+            self.assertIn("rodízio local protegido",detail)
+            self.assertNotIn("private",detail)
+
     def test_periodic_detail_per_service(self):
         def unit(name):
             if name.endswith((".timer",".path")):

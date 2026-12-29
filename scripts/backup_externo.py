@@ -4,7 +4,9 @@ O serviço de transferência não abre o SQLite nem carrega a configuração da 
 """
 import argparse
 import base64
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
+from contextlib import contextmanager
+import fcntl
 import hashlib
 import io
 import json
@@ -24,6 +26,8 @@ BUCKET = "conasemsmensageria-backups"
 ACCOUNT = "mensageria-backup@conasemsmensageria.iam.gserviceaccount.com"
 STATE = Path("/var/lib/conasems-mensageria-backup-upload")
 LIMIT = 8
+# Margem de sete dias antes da expiração configurada de 90 dias no GCS.
+MAX_RECEIPT_AGE_DAYS = 83
 HEX = re.compile(r"[0-9a-f]{64}\Z")
 
 
@@ -265,6 +269,49 @@ def confirmed(directory, record):
     return True
 
 
+@contextmanager
+def retention_read_lock(state):
+    """O rodízio nunca cria nem modifica registros ou bloqueios do uploader."""
+    fd = None
+    acquired = False
+    try:
+        try:
+            backup.private_dir(state)
+            fd = os.open(state / ".backup.lock", os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+            st = os.fstat(fd)
+            if (stat.S_ISREG(st.st_mode) and st.st_uid == os.geteuid()
+                    and not st.st_mode & 0o077):
+                fcntl.flock(fd, fcntl.LOCK_SH | fcntl.LOCK_NB)
+                acquired = True
+        except (OSError, backup.BackupError):
+            pass
+        yield acquired
+    finally:
+        if fd is not None:
+            os.close(fd)
+
+
+def backup_created(name):
+    return datetime.strptime(name[7:23], "%Y%m%dT%H%M%SZ").replace(tzinfo=timezone.utc)
+
+
+def retention_confirmed(directory, state, now):
+    """Comprovante vinculado ao manifesto, sem alegar existência remota atual."""
+    try:
+        backup.private_dir(state)
+        st = backup.regular(state / (directory.name + ".json"))
+        if st.st_uid != os.geteuid() or st.st_mode & 0o077:
+            return False
+        record = receipt(state, directory.name)
+        if not confirmed(directory, record):
+            return False
+        at = backup.parse_timestamp(record.get("confirmado_em"))
+        return (backup_created(directory.name) <= at <= now
+                and now - at < timedelta(days=MAX_RECEIPT_AGE_DAYS))
+    except (TransferError, backup.BackupError, OSError, ValueError, TypeError):
+        return False
+
+
 def run_upload(root, state, writer, *, checksum=archive_checks, limit=LIMIT):
     backup.private_dir(state)
     report = {"bucket": BUCKET, "enviados": [], "ja_enviados": 0,
@@ -301,15 +348,23 @@ def run_upload(root, state, writer, *, checksum=archive_checks, limit=LIMIT):
     return report
 
 
-def status(root, state):
+def status(root, state, *, now=None):
+    now = now or backup.utcnow()
     backup.private_dir(state)
     report = {"bucket": BUCKET, "enviados_locais": 0, "pendentes": 0, "erros": [],
-              "ultimo_envio_confirmado": None, "registros_historicos": 0}
+              "ultimo_envio_confirmado": None, "registros_historicos": 0,
+              "retencao_sem_confirmacao": 0}
     local_names = set()
     paths = directories(root)
     report["ultimo_backup_local"] = paths[0].name if paths else None
     for directory in paths:
         local_names.add(directory.name)
+        try:
+            if (backup_created(directory.name) < now - timedelta(days=backup.RETENTION_DAYS)
+                    and not retention_confirmed(directory, state, now)):
+                report["retencao_sem_confirmacao"] += 1
+        except ValueError:
+            report["retencao_sem_confirmacao"] += 1
         try:
             record = receipt(state, directory.name)
             if confirmed(directory, record):
@@ -340,11 +395,11 @@ def status(root, state):
     latest = report["ultimo_envio_confirmado"]
     if latest:
         at = datetime.strptime(latest["backup"][7:23], "%Y%m%dT%H%M%SZ").replace(tzinfo=timezone.utc)
-        report["idade_ultimo_backup_confirmado_horas"] = round(max(0, (backup.utcnow() - at).total_seconds() / 3600), 2)
+        report["idade_ultimo_backup_confirmado_horas"] = round(max(0, (now - at).total_seconds() / 3600), 2)
     else:
         report["idade_ultimo_backup_confirmado_horas"] = None
     age = report["idade_ultimo_backup_confirmado_horas"]
-    report["alerta"] = bool(age is None or age > 8 or report["erros"] or not paths)
+    report["alerta"] = bool(age is None or age > 8 or report["erros"] or report["retencao_sem_confirmacao"] or not paths)
     report["verificacao_remota"] = False  # histórico de confirmação de upload, não inventário do bucket
     return report
 

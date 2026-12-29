@@ -169,9 +169,11 @@ class Tests(unittest.TestCase):
         originals=[self.create() for _ in range(5)]
         invalid=self.root/"backup-20200101T000000Z-aaaaaaaaaaaa"
         invalid.mkdir(mode=0o700)
-        removed, bad=backup.prune(self.root,now=backup.utcnow()+timedelta(days=15))
-        self.assertEqual(len(removed),2)
-        self.assertEqual(len(backup.scan(self.root)[0]),3)
+        removed, bad, retained, deferred=backup.prune(self.root,now=backup.utcnow()+timedelta(days=15))
+        self.assertEqual(removed,[])
+        self.assertEqual(len(retained),2)
+        self.assertTrue(deferred)
+        self.assertEqual(len(backup.scan(self.root)[0]),5)
         self.assertIn(invalid.name,bad)
         self.assertTrue(invalid.exists())
 

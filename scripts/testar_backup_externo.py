@@ -3,6 +3,7 @@ if __name__ == "__main__":
     from suporte_testes import executar_arquivo
     raise SystemExit(executar_arquivo(__file__))
 
+from datetime import timedelta
 import base64
 import hashlib
 import json
@@ -85,8 +86,8 @@ class Tests(unittest.TestCase):
         self.state.mkdir(mode=0o700)
         self.writer = Writer()
 
-    def make(self, suffix="000000000001"):
-        created = backup.utcnow().replace(microsecond=0)
+    def make(self, suffix="000000000001", age_days=0):
+        created = backup.utcnow().replace(microsecond=0) - timedelta(days=age_days)
         name = "backup-" + created.strftime("%Y%m%dT%H%M%SZ") + "-" + suffix
         path = self.root / name
         path.mkdir(mode=0o700)
@@ -175,6 +176,92 @@ class Tests(unittest.TestCase):
         self.run_batch(limit=1)
         self.assertEqual(external.status(self.root, self.state)["registros_historicos"], 2)
         self.assertFalse(self.run_batch()["sem_backups"])
+
+    def prune(self, *, now=None):
+        with backup.locked(self.root):
+            return backup.prune(self.root, upload_state=self.state, now=now)
+
+    def test_retention_only_confirmed_and_minimum_three(self):
+        old = [self.make(age_days=i) for i in (21, 20, 19, 18, 17)]
+        self.run_batch()
+        removed, invalid, retained, deferred = self.prune()
+        self.assertEqual(set(removed), {p.name for p in old[:2]})
+        self.assertFalse(invalid or retained or deferred)
+        self.assertEqual(set(external.directories(self.root)), set(old[2:]))
+        self.assertEqual(external.status(self.root,self.state)["registros_historicos"],5)
+
+    def test_retention_mixed_missing_error_and_corrupt_receipts(self):
+        old=[self.make(age_days=i) for i in (25,24,23,22,21,20)]
+        recent=[self.make(age_days=i) for i in (2,1,0)]
+        self.run_batch(limit=20)
+        # Ausente, erro, ilegível, hash divergente, permissões incorretas.
+        (self.state/(old[0].name+".json")).unlink()
+        external.atomic_receipt(self.state, {"backup":old[1].name,"bucket":external.BUCKET,
+                                "estado":"erro","tentativas":1})
+        (self.state/(old[2].name+".json")).write_bytes(b"invalid")
+        record=external.receipt(self.state,old[3].name)
+        record["manifesto_sha256"]="0"*64
+        external.atomic_receipt(self.state,record)
+        (self.state/(old[4].name+".json")).chmod(0o640)
+        (self.state/(recent[0].name+".json")).unlink()
+        removed, invalid, retained, deferred=self.prune()
+        self.assertEqual(removed,[old[5].name])
+        self.assertEqual(set(retained),{p.name for p in old[:5]})
+        self.assertFalse(invalid or deferred)
+        self.assertTrue(all(p.exists() for p in old[:5]+recent))
+        status=external.status(self.root,self.state)
+        self.assertEqual(status["retencao_sem_confirmacao"],5)
+        self.assertTrue(status["alerta"])
+
+    def test_retention_stale_or_invalid_confirmation(self):
+        a,b,c=[self.make(age_days=i) for i in (100,99,98)]
+        for i in (2,1,0): self.make(age_days=i)
+        self.run_batch()
+        for p, date in [(a,(backup.utcnow()-timedelta(days=84)).isoformat()),
+                        (b,"bad"),(c,(backup.utcnow()+timedelta(days=1)).isoformat())]:
+            rec=external.receipt(self.state,p.name)
+            rec["confirmado_em"]=date
+            external.atomic_receipt(self.state,rec)
+        removed, invalid, retained, deferred=self.prune()
+        self.assertEqual(removed,[])
+        self.assertEqual(set(retained),{a.name,b.name,c.name})
+        self.assertFalse(deferred)
+        self.assertTrue(external.status(self.root,self.state)["alerta"])
+
+    def test_retention_defers_when_state_is_unavailable_or_locked(self):
+        old=self.make(age_days=20)
+        for i in (2,1,0): self.make(age_days=i)
+        removed, invalid, retained, deferred=self.prune()
+        self.assertTrue(deferred)
+        self.assertEqual(retained,[old.name])
+        self.run_batch()
+        with backup.locked(self.state):
+            removed, invalid, retained, deferred=self.prune()
+            self.assertTrue(deferred)
+            self.assertEqual(removed,[])
+        self.assertTrue(old.exists())
+        removed, invalid, retained, deferred=self.prune()
+        self.assertEqual(removed,[old.name])
+
+    def test_retention_does_not_delete_tampered_ciphertext(self):
+        old=self.make(age_days=20)
+        for i in (2,1,0): self.make(age_days=i)
+        self.run_batch()
+        (old/backup.FILES[0]).write_bytes(b"tampered")
+        removed, invalid, retained, deferred=self.prune()
+        self.assertEqual(removed,[])
+        self.assertIn(old.name,invalid)
+        self.assertTrue(old.exists())
+
+    def test_old_pending_alert_even_with_recent_confirmation(self):
+        old=self.make(age_days=15)
+        recent=self.make()
+        self.run_batch(limit=1)
+        info=external.status(self.root,self.state)
+        self.assertEqual(info["ultimo_envio_confirmado"]["backup"],recent.name)
+        self.assertEqual(info["retencao_sem_confirmacao"],1)
+        self.assertTrue(info["alerta"])
+        self.assertTrue(old.exists())
 
     def test_archive_is_reproducible(self):
         p = self.make()

@@ -158,7 +158,13 @@ def local_backup(now):
 
 
 def remote_backup(now):
-    info=external.status(backup.ROOT,external.STATE)
+    try:
+        info=external.status(backup.ROOT,external.STATE)
+    except (external.TransferError, backup.BackupError, OSError, ValueError):
+        return "problem","Não foi possível consultar os comprovantes de upload; rodízio local protegido."
+    retained=info.get("retencao_sem_confirmacao",0)
+    if retained:
+        return "problem",f"Backups com mais de 14 dias sem comprovante externo válido e recente: {retained}. Preservados pelo rodízio."
     if info["alerta"]:
         return "problem","Cópia externa sem confirmação recente ou com erros registrados."
     # Não alertar enquanto um backup novo aguarda a próxima janela de upload.

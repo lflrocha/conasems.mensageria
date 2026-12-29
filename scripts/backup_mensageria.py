@@ -285,16 +285,39 @@ def scan(root):
     return valid, invalid
 
 
-def prune(root, *, days=RETENTION_DAYS, keep=MIN_KEEP, now=None):
+def prune(root, *, days=RETENTION_DAYS, keep=MIN_KEEP, now=None, upload_state=None):
+    """Expira somente cópias íntegras com comprovante externo válido e recente.
+    A raiz local já deve estar bloqueada pelo gerador.
+    """
+    root = private_dir(root)
     valid, invalid = scan(root)
-    cutoff = (now or utcnow()) - timedelta(days=days)
-    removed = []
-    for path, meta in valid[keep:]:
-        if parse_timestamp(meta["criado_em"]) < cutoff:
+    now = now or utcnow()
+    cutoff = now - timedelta(days=days)
+    candidates = [path for path, meta in valid[max(keep, MIN_KEEP):]
+                  if parse_timestamp(meta["criado_em"]) < cutoff]
+    removed, retained = [], []
+    if not candidates:
+        return removed, invalid, retained, False
+    # Importação tardia: verificar/preparar no Mac continuam independentes.
+    try:
+        import backup_externo as external
+    except ImportError:
+        return removed, invalid, [p.name for p in candidates], True
+    if upload_state is None:
+        if root != ROOT:
+            return removed, invalid, [p.name for p in candidates], True
+        upload_state = external.STATE
+    with external.retention_read_lock(Path(upload_state)) as acquired:
+        if not acquired:
+            return removed, invalid, [p.name for p in candidates], True
+        for path in candidates:
+            if not external.retention_confirmed(path, Path(upload_state), now):
+                retained.append(path.name)
+                continue
             shutil.rmtree(path)
             removed.append(path.name)
-    sync_path(root)
-    return removed, invalid
+        sync_path(root)
+    return removed, invalid, retained, False
 
 
 def create(root, source, env_path, mfa_path, recipients, *, encrypt=age_file, check_key=None):
@@ -336,10 +359,11 @@ def create(root, source, env_path, mfa_path, recipients, *, encrypt=age_file, ch
                 raise BackupError("Colisão de nome de backup.")
             stage.rename(output)
             sync_path(root)
-        removed, invalid = prune(root)
+        removed, invalid, retained, deferred = prune(root)
         return {"backup": name, "integridade_sqlite": "ok", "criptografia": "age",
                 "bytes": sum(x["bytes"] for x in meta["arquivos"].values()),
-                "removidos_por_retencao": len(removed), "conjuntos_invalidos_preservados": invalid}
+                "removidos_por_retencao": len(removed), "conjuntos_invalidos_preservados": invalid,
+                "preservados_por_protecao_externa": retained, "rodizio_adiado": deferred}
 
 
 def decrypt_verified(directory, identity, work, *, decrypt=age_file):

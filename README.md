@@ -1589,3 +1589,25 @@ Validação realizada em 29/12/2026:
 
 A homologação integral da instalação e restauração
 em servidor independente permanece pendente.
+
+### Proteção do rodízio de backups (v1.2.3)
+
+- Geração automática de backups criptografados a cada seis horas.
+- Retenção local de 14 dias, preservando no mínimo três backups.
+- Retenção de 90 dias no Google Cloud Storage.
+- Exclusão local condicionada à integridade do backup e à
+  existência de comprovante válido e recente de upload.
+- Margem de segurança de sete dias em relação à expiração
+  prevista da cópia externa.
+- Preservação de backups sem confirmação de envio, com
+  inconsistências ou comprovantes inválidos.
+- Adiamento do rodízio durante a execução do serviço de upload.
+- Monitoramento de backups antigos sem confirmação externa,
+  com registro de incidentes e notificações por e-mail.
+- Nenhuma alteração nas permissões da conta de serviço do
+  Google Cloud.
+
+O rodízio utiliza comprovantes locais de transferência,
+sem consultar diretamente a existência atual dos objetos
+no bucket.
+
